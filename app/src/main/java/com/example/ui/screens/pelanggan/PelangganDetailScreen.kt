@@ -1,0 +1,270 @@
+package com.example.ui.screens.pelanggan
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.data.entity.DepotProfile
+import com.example.data.entity.KasbonLog
+import com.example.data.entity.Kurir
+import com.example.data.entity.TransaksiDetail
+import com.example.ui.theme.ToyaBreakpoint
+import com.example.util.CrmFollowUpHelper
+import com.example.util.CustomerSpendStats
+import com.example.util.KaryawanScopeHelper
+import com.example.viewmodel.PelangganUiModel
+
+/**
+ * Layar penuh modal Detail Pelanggan dengan TopAppBar + tombol kembali yang jelas
+ * dan 3 tab ringkas (Ringkasan, Kasbon, Riwayat) agar daftar riwayat dapat digulir
+ * tanpa konflik gestur geser bottom sheet.
+ */
+@Composable
+fun PelangganDetailScreen(
+    pelangganUiModel: PelangganUiModel,
+    customerTransactions: List<TransaksiDetail>,
+    kasbonLogs: List<KasbonLog>,
+    stats: CustomerSpendStats?,
+    kurirList: List<Kurir> = emptyList(),
+    kurirById: Map<Int, String> = emptyMap(),
+    onDismiss: () -> Unit,
+    onPesanGalon: () -> Unit,
+    onBayarKasbon: () -> Unit,
+    onEdit: () -> Unit,
+    onPrintTagihan: () -> Unit,
+    onShareTagihan: () -> Unit,
+    onWhatsAppFollowUp: (() -> Unit)? = null,
+    onAddContactPhone: (() -> Unit)? = null,
+    lastContactedMillis: Long? = null,
+    isPassiveContext: Boolean = false,
+    onMarkContacted: (Int) -> Unit = {},
+    onClearContacted: (Int) -> Unit = {},
+    depotName: String? = null,
+    depotType: String = DepotProfile.TYPE_RO,
+    initialTabIndex: Int = 0
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        PelangganDetailContent(
+            pelangganUiModel = pelangganUiModel,
+            customerTransactions = customerTransactions,
+            kasbonLogs = kasbonLogs,
+            stats = stats,
+            kurirList = kurirList,
+            kurirById = kurirById,
+            onBack = onDismiss,
+            onPesanGalon = onPesanGalon,
+            onBayarKasbon = onBayarKasbon,
+            onEdit = onEdit,
+            onPrintTagihan = onPrintTagihan,
+            onShareTagihan = onShareTagihan,
+            onWhatsAppFollowUp = onWhatsAppFollowUp,
+            onAddContactPhone = onAddContactPhone,
+            lastContactedMillis = lastContactedMillis,
+            isPassiveContext = isPassiveContext,
+            onMarkContacted = onMarkContacted,
+            onClearContacted = onClearContacted,
+            depotName = depotName,
+            depotType = depotType,
+            initialTabIndex = initialTabIndex
+        )
+    }
+}
+
+/**
+ * Konten utama layar penuh Detail Pelanggan (stateless terhadap sumber data) yang dapat
+ * ditampilkan di dalam modal penuh maupun langsung di dalam uji UI Compose.
+ */
+@Composable
+fun PelangganDetailContent(
+    pelangganUiModel: PelangganUiModel,
+    customerTransactions: List<TransaksiDetail>,
+    kasbonLogs: List<KasbonLog>,
+    stats: CustomerSpendStats?,
+    kurirList: List<Kurir> = emptyList(),
+    kurirById: Map<Int, String> = emptyMap(),
+    onBack: () -> Unit,
+    onPesanGalon: () -> Unit,
+    onBayarKasbon: () -> Unit,
+    onEdit: () -> Unit,
+    onPrintTagihan: () -> Unit,
+    onShareTagihan: () -> Unit,
+    onWhatsAppFollowUp: (() -> Unit)? = null,
+    onAddContactPhone: (() -> Unit)? = null,
+    lastContactedMillis: Long? = null,
+    isPassiveContext: Boolean = false,
+    onMarkContacted: (Int) -> Unit = {},
+    onClearContacted: (Int) -> Unit = {},
+    depotName: String? = null,
+    depotType: String = DepotProfile.TYPE_RO,
+    initialTabIndex: Int = 0,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val pelanggan = pelangganUiModel.pelanggan
+    val cleanAlamat = remember(pelanggan.alamat) {
+        KaryawanScopeHelper.cleanPelangganAlamat(pelanggan.alamat)
+    }
+    var selectedTabIndex by rememberSaveable(pelanggan.id) {
+        mutableIntStateOf(initialTabIndex.coerceIn(0, 2))
+    }
+
+    val sortedTxs = remember(customerTransactions) {
+        customerTransactions
+            .filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
+            .sortedByDescending { it.transaksi.tanggal }
+    }
+    val sortedLogs = remember(kasbonLogs) {
+        kasbonLogs.sortedByDescending { it.tanggal }
+    }
+    val unpaidNotesCount = remember(sortedTxs) {
+        sortedTxs.count { it.transaksi.status.equals("Kasbon", ignoreCase = true) }
+    }
+    val kurirName = remember(pelanggan.id_kurir_langganan, kurirById, kurirList) {
+        pelanggan.id_kurir_langganan?.let { kid ->
+            kurirById[kid] ?: kurirList.find { it.id == kid }?.nama?.takeIf { it.isNotBlank() }
+        }
+    }
+    val loyaltyTier = remember(stats, pelangganUiModel.crmPrediction) {
+        CrmFollowUpHelper.classifyLoyaltyTier(
+            totalOrderAllTime = stats?.totalOrder ?: 0,
+            totalGalonAllTime = stats?.totalGalon ?: 0,
+            prediction = pelangganUiModel.crmPrediction
+        )
+    }
+
+    val triggerWhatsApp: () -> Unit = {
+        if (onWhatsAppFollowUp != null) {
+            onWhatsAppFollowUp()
+        } else {
+            val followUpCtx = CrmFollowUpHelper.resolveFollowUpContext(
+                prediction = pelangganUiModel.crmPrediction,
+                isPassiveTab = isPassiveContext
+            )
+            val passiveDays = if (isPassiveContext || CrmFollowUpHelper.isChurnRiskPrediction(pelangganUiModel.crmPrediction)) {
+                CrmFollowUpHelper.calculatePassiveDays(stats?.lastOrderMillis)
+            } else null
+            val msg = CrmFollowUpHelper.buildContextualWhatsAppMessage(
+                customerName = pelanggan.nama,
+                prediction = pelangganUiModel.crmPrediction,
+                followUpContext = followUpCtx,
+                passiveDays = passiveDays,
+                depotName = depotName,
+                depotType = depotType,
+                sisaKasbon = pelanggan.sisa_kasbon
+            )
+            CrmFollowUpHelper.launchWhatsAppFollowUp(
+                context = context,
+                pelanggan = pelanggan,
+                message = msg,
+                onMarkContacted = { onMarkContacted(pelanggan.id) }
+            )
+        }
+    }
+
+    val hasDebt = pelanggan.sisa_kasbon > 0.0
+
+    Scaffold(
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding()
+            .testTag("pelanggan_detail_screen"),
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            PelangganDetailTopBar(
+                customerName = pelanggan.nama,
+                onBack = onBack,
+                onEdit = onEdit
+            )
+        },
+        bottomBar = {
+            PelangganDetailBottomActionBar(
+                hasDebt = hasDebt,
+                onPesanGalon = onPesanGalon,
+                onBayarKasbon = onBayarKasbon
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .background(MaterialTheme.colorScheme.background),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            PelangganDetailProfileHeader(
+                pelangganUiModel = pelangganUiModel,
+                cleanAlamat = cleanAlamat,
+                stats = stats,
+                unpaidNotesCount = unpaidNotesCount,
+                transactionCount = sortedTxs.size,
+                selectedTabIndex = selectedTabIndex,
+                onSelectTab = { selectedTabIndex = it }
+            )
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = ToyaBreakpoint.contentMaxWidth)
+                    .fillMaxWidth()
+            ) {
+                when (selectedTabIndex) {
+                    0 -> PelangganDetailRingkasanTab(
+                        pelangganUiModel = pelangganUiModel,
+                        cleanAlamat = cleanAlamat,
+                        kurirName = kurirName,
+                        loyaltyTier = loyaltyTier,
+                        lastContactedMillis = lastContactedMillis,
+                        isPassiveContext = isPassiveContext,
+                        onWhatsAppClick = triggerWhatsApp,
+                        onEdit = onEdit,
+                        onPesanGalon = onPesanGalon,
+                        onAddContactPhone = onAddContactPhone,
+                        onMarkContacted = onMarkContacted,
+                        onClearContacted = onClearContacted
+                    )
+                    1 -> PelangganDetailKasbonTab(
+                        sisaKasbon = pelanggan.sisa_kasbon,
+                        unpaidNotesCount = unpaidNotesCount,
+                        sortedLogs = sortedLogs,
+                        onBayarKasbon = onBayarKasbon,
+                        onCatatKasbon = onPesanGalon,
+                        onPrintTagihan = onPrintTagihan,
+                        onShareTagihan = onShareTagihan
+                    )
+                    else -> PelangganDetailRiwayatTab(
+                        sortedTxs = sortedTxs,
+                        stats = stats,
+                        estimatedIntervalDays = pelangganUiModel.estimatedIntervalDays,
+                        avgGallonsPerOrder = pelangganUiModel.crmPrediction.avgGallonsPerOrder
+                    )
+                }
+            }
+        }
+    }
+}

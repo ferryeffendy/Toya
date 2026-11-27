@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-santoyar-d27ca405-39d8-4e8c-90f6-294e863fa128</string>
+    <string name="recaptcha_site_key" translatable="false">6LfKnhsuAAAAAKFEWOQMsbhxvoNRVJC6kKte9jH3</string>
+</resources>

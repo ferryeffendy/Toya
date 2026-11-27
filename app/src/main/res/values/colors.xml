@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Santoya RO — Tema Pure Azure & Leaf (Mode Terang) -->
+    <color name="toya_primary">#FF1668C4</color>
+    <color name="toya_primary_dark">#FF155EB3</color>
+    <color name="toya_secondary">#FF2F7A34</color>
+    <color name="toya_background">#FFF7FAFD</color>
+    <color name="toya_surface">#FFFFFFFF</color>
+    <color name="toya_splash_bg">#FFF7FAFD</color>
+    <color name="toya_splash_icon_bg">#FFFFFFFF</color>
+    <color name="black">#FF0F1B2D</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

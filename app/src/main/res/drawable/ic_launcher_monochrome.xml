@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.88"
+        android:scaleY="0.88">
+        <!-- Water Droplet Silhouette (carved cleanly for leaf separation) -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M48.5,24 C48.5,24 30,46.2 30,60.5 C30,72.4 38.2,80.5 48.2,81.4 C46.1,76.8 45.2,71.4 45.6,65.5 C46.4,54.2 53.5,44.4 64.2,39.6 C57.8,31.4 50.6,25.5 48.5,24 Z" />
+
+        <!-- Leaf Upper Half -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M78,43.5 C63.8,44.2 52.8,51.6 49.4,63.2 C47.9,68.4 48.2,74.0 50.2,79.0 C58.6,67.8 68.4,55.6 78,43.5 Z" />
+
+        <!-- Leaf Lower Half -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M79.2,45.4 C70.2,57.4 60.8,69.4 52.6,80.6 C58.8,81.8 65.8,80.2 71.2,75.2 C77.6,69.2 80.5,58.2 79.2,45.4 Z" />
+    </group>
+</vector>
