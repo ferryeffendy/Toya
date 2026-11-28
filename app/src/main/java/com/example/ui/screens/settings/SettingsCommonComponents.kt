@@ -26,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -98,6 +101,8 @@ fun SettingsMenuRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     badgeCount: Int = 0,
+    iconContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    iconContentColor: Color = iconColor,
     iconContent: (@Composable () -> Unit)? = null
 ) {
     Row(
@@ -105,13 +110,13 @@ fun SettingsMenuRow(
             .fillMaxWidth()
             .heightIn(min = ToyaSize.touchTarget)
             .clip(RoundedCornerShape(ToyaRadius.lg))
-            .pressClickEffect(onClick = onClick)
+            .pressClickEffect(role = Role.Button, onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
             shape = CircleShape,
-            color = iconColor.copy(alpha = 0.14f),
+            color = iconContainerColor,
             modifier = Modifier.size(44.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -121,7 +126,7 @@ fun SettingsMenuRow(
                     Icon(
                         imageVector = icon,
                         contentDescription = title,
-                        tint = iconColor,
+                        tint = iconContentColor,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -145,13 +150,13 @@ fun SettingsMenuRow(
                 if (badgeCount > 0) {
                     Surface(
                         shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = iconColor.copy(alpha = 0.16f)
+                        color = iconContainerColor
                     ) {
                         Text(
                             text = badgeCount.toString(),
                             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                             fontWeight = FontWeight.Bold,
-                            color = iconColor,
+                            color = iconContentColor,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }

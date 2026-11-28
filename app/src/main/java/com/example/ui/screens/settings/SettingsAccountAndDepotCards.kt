@@ -42,12 +42,17 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.entity.DepotProfile
 import com.example.data.entity.DepotProfileField
+import com.example.data.repository.ToyaThemeMode
 import com.example.ui.components.HydroCourierWaveIcon
 import com.example.ui.components.HydroGalonIcon
 import com.example.ui.components.HydroMaintenanceWrenchIcon
@@ -121,9 +126,10 @@ fun SettingsIdentityHeroCard(
             .fillMaxWidth()
             .testTag("card_depot_profile")
     ) {
-        val primaryTextColor = if (hasConfiguredDepot) Color.White else toyaColors.onWarningContainer
-        val secondaryTextColor = if (hasConfiguredDepot) Color.White.copy(alpha = 0.88f) else MaterialTheme.colorScheme.onSurface
-        val mutedTextColor = if (hasConfiguredDepot) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+        val heroOnSurface = toyaColors.onHero
+        val primaryTextColor = if (hasConfiguredDepot) heroOnSurface else toyaColors.onWarningContainer
+        val secondaryTextColor = if (hasConfiguredDepot) heroOnSurface.copy(alpha = 0.88f) else MaterialTheme.colorScheme.onSurface
+        val mutedTextColor = if (hasConfiguredDepot) heroOnSurface.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
 
         Box(modifier = Modifier.fillMaxWidth()) {
             if (hasConfiguredDepot) {
@@ -166,12 +172,12 @@ fun SettingsIdentityHeroCard(
                     Surface(
                         shape = CircleShape,
                         color = if (hasConfiguredDepot) {
-                            Color.White.copy(alpha = 0.20f)
+                            heroOnSurface.copy(alpha = 0.20f)
                         } else {
                             toyaColors.warning.copy(alpha = 0.16f)
                         },
                         border = if (hasConfiguredDepot) {
-                            BorderStroke(1.dp, Color.White.copy(alpha = 0.28f))
+                            BorderStroke(1.dp, heroOnSurface.copy(alpha = 0.28f))
                         } else {
                             null
                         },
@@ -183,7 +189,7 @@ fun SettingsIdentityHeroCard(
                                     text = initials,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White
+                                    color = heroOnSurface
                                 )
                             } else {
                                 Icon(
@@ -238,7 +244,7 @@ fun SettingsIdentityHeroCard(
                             Icon(
                                 imageVector = IconixtoIcons.Linear.ContentCopy,
                                 contentDescription = stringResource(R.string.depot_profile_copy_cd),
-                                tint = Color.White.copy(alpha = 0.90f),
+                                tint = heroOnSurface.copy(alpha = 0.90f),
                                 modifier = Modifier.size(ToyaIconSize.md)
                             )
                         }
@@ -253,7 +259,7 @@ fun SettingsIdentityHeroCard(
                         Icon(
                             imageVector = IconixtoIcons.Linear.Logout,
                             contentDescription = stringResource(R.string.settings_sign_out_cd),
-                            tint = if (hasConfiguredDepot) Color.White else MaterialTheme.colorScheme.error,
+                            tint = if (hasConfiguredDepot) heroOnSurface else MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(ToyaIconSize.md)
                         )
                     }
@@ -290,10 +296,12 @@ fun SettingsIdentityHeroCard(
                         stringResource(R.string.settings_profile_badge_owner)
                     }
                     val badgeColor = if (isOfflineMode) toyaColors.warning else toyaColors.success
+                    val badgeSolidContainer = if (isOfflineMode) toyaColors.warningContainer else toyaColors.successContainer
+                    val badgeSolidOnContainer = if (isOfflineMode) toyaColors.onWarningContainer else toyaColors.onSuccessContainer
                     Surface(
                         shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = if (hasConfiguredDepot) Color.White.copy(alpha = 0.18f) else badgeColor.copy(alpha = 0.12f),
-                        border = if (hasConfiguredDepot) BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)) else null
+                        color = if (hasConfiguredDepot) heroOnSurface.copy(alpha = 0.22f) else badgeSolidContainer,
+                        border = if (hasConfiguredDepot) BorderStroke(1.dp, heroOnSurface.copy(alpha = 0.30f)) else null
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -312,28 +320,21 @@ fun SettingsIdentityHeroCard(
                                 text = badgeText,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (hasConfiguredDepot) Color.White else badgeColor
+                                color = if (hasConfiguredDepot) heroOnSurface else badgeSolidOnContainer
                             )
                         }
                     }
 
-                    val depotTypeLabel = when {
-                        profile.depotType.equals(DepotProfile.TYPE_MINERAL, ignoreCase = true) ->
-                            stringResource(R.string.depot_type_mineral)
-                        profile.depotType.equals(DepotProfile.TYPE_BOTH, ignoreCase = true) ->
-                            stringResource(R.string.depot_type_both)
-                        else -> stringResource(R.string.depot_type_ro)
-                    }
                     Surface(
                         shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = if (hasConfiguredDepot) Color.White.copy(alpha = 0.16f) else toyaColors.pastelBlueCard,
-                        border = if (hasConfiguredDepot) BorderStroke(1.dp, Color.White.copy(alpha = 0.20f)) else null
+                        color = if (hasConfiguredDepot) heroOnSurface.copy(alpha = 0.16f) else toyaColors.pastelBlueCard,
+                        border = if (hasConfiguredDepot) BorderStroke(1.dp, heroOnSurface.copy(alpha = 0.20f)) else null
                     ) {
                         Text(
-                            text = depotTypeLabel,
+                            text = stringResource(R.string.depot_type_ro),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (hasConfiguredDepot) Color.White else toyaColors.onPastelCard,
+                            color = if (hasConfiguredDepot) heroOnSurface else toyaColors.onPastelCard,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
@@ -346,20 +347,20 @@ fun SettingsIdentityHeroCard(
                     Surface(
                         shape = RoundedCornerShape(ToyaRadius.pill),
                         color = if (hasConfiguredDepot) {
-                            Color.White.copy(alpha = 0.16f)
+                            heroOnSurface.copy(alpha = 0.16f)
                         } else if (profile.isProUser()) {
                             toyaColors.pastelGreenCard
                         } else {
                             toyaColors.surfaceContainerLow
                         },
-                        border = if (hasConfiguredDepot) BorderStroke(1.dp, Color.White.copy(alpha = 0.20f)) else null
+                        border = if (hasConfiguredDepot) BorderStroke(1.dp, heroOnSurface.copy(alpha = 0.20f)) else null
                     ) {
                         Text(
                             text = tierLabel,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = if (hasConfiguredDepot) {
-                                Color.White
+                                heroOnSurface
                             } else if (profile.isProUser()) {
                                 toyaColors.onPastelCard
                             } else {
@@ -372,8 +373,8 @@ fun SettingsIdentityHeroCard(
                     if (hasPendingProfileSync || isOfflineMode) {
                         Surface(
                             shape = RoundedCornerShape(ToyaRadius.pill),
-                            color = if (hasConfiguredDepot) Color.White.copy(alpha = 0.18f) else toyaColors.warningContainer,
-                            border = if (hasConfiguredDepot) BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)) else null
+                            color = if (hasConfiguredDepot) heroOnSurface.copy(alpha = 0.18f) else toyaColors.warningContainer,
+                            border = if (hasConfiguredDepot) BorderStroke(1.dp, heroOnSurface.copy(alpha = 0.22f)) else null
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -383,22 +384,22 @@ fun SettingsIdentityHeroCard(
                                 Icon(
                                     imageVector = IconixtoIcons.Linear.CloudQueue,
                                     contentDescription = null,
-                                    tint = if (hasConfiguredDepot) Color.White else toyaColors.onWarningContainer,
+                                    tint = if (hasConfiguredDepot) heroOnSurface else toyaColors.onWarningContainer,
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Text(
                                     text = stringResource(R.string.depot_profile_sync_pending_badge),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (hasConfiguredDepot) Color.White else toyaColors.onWarningContainer
+                                    color = if (hasConfiguredDepot) heroOnSurface else toyaColors.onWarningContainer
                                 )
                             }
                         }
                     } else if (hasConfiguredDepot) {
                         Surface(
                             shape = RoundedCornerShape(ToyaRadius.pill),
-                            color = Color.White.copy(alpha = 0.18f),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f))
+                            color = heroOnSurface.copy(alpha = 0.18f),
+                            border = BorderStroke(1.dp, heroOnSurface.copy(alpha = 0.22f))
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -408,14 +409,14 @@ fun SettingsIdentityHeroCard(
                                 Icon(
                                     imageVector = IconixtoIcons.Linear.CloudDone,
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = heroOnSurface,
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Text(
                                     text = stringResource(R.string.depot_profile_sync_synced_badge),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color.White
+                                    color = heroOnSurface
                                 )
                             }
                         }
@@ -425,8 +426,8 @@ fun SettingsIdentityHeroCard(
                 Spacer(modifier = Modifier.height(12.dp))
                 Surface(
                     shape = RoundedCornerShape(ToyaRadius.lg),
-                    color = if (hasConfiguredDepot) Color.White.copy(alpha = 0.14f) else toyaColors.surfaceContainerLow,
-                    border = if (hasConfiguredDepot) BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)) else null,
+                    color = if (hasConfiguredDepot) heroOnSurface.copy(alpha = 0.14f) else toyaColors.surfaceContainerLow,
+                    border = if (hasConfiguredDepot) BorderStroke(1.dp, heroOnSurface.copy(alpha = 0.22f)) else null,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("section_profile_completeness")
@@ -460,7 +461,7 @@ fun SettingsIdentityHeroCard(
                                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.Bold,
                                 color = if (hasConfiguredDepot) {
-                                    Color.White
+                                    heroOnSurface
                                 } else if (missingFields.isEmpty()) {
                                     toyaColors.success
                                 } else {
@@ -472,14 +473,14 @@ fun SettingsIdentityHeroCard(
                         LinearProgressIndicator(
                             progress = { completenessRatio },
                             color = if (hasConfiguredDepot) {
-                                Color.White
+                                heroOnSurface
                             } else if (missingFields.isEmpty()) {
                                 toyaColors.success
                             } else {
                                 MaterialTheme.colorScheme.primary
                             },
                             trackColor = if (hasConfiguredDepot) {
-                                Color.White.copy(alpha = 0.24f)
+                                heroOnSurface.copy(alpha = 0.24f)
                             } else {
                                 toyaColors.surfaceContainerLowest
                             },
@@ -557,8 +558,8 @@ fun SettingsIdentityHeroCard(
                             onClick = onEditDepotProfile,
                             shape = RoundedCornerShape(ToyaRadius.pill),
                             colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = Color.White.copy(alpha = 0.22f),
-                                contentColor = Color.White
+                                containerColor = heroOnSurface.copy(alpha = 0.22f),
+                                contentColor = heroOnSurface
                             ),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             modifier = Modifier
@@ -568,7 +569,7 @@ fun SettingsIdentityHeroCard(
                             Icon(
                                 imageVector = IconixtoIcons.Linear.Edit,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = heroOnSurface,
                                 modifier = Modifier.size(ToyaIconSize.md)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -635,11 +636,13 @@ fun SettingsOperationsCard(
                 title = stringResource(R.string.settings_menu_produk_title),
                 subtitle = stringResource(R.string.settings_menu_produk_subtitle, produkCount),
                 iconColor = MaterialTheme.toyaColors.success,
+                iconContainerColor = MaterialTheme.toyaColors.successContainer,
+                iconContentColor = MaterialTheme.toyaColors.onSuccessContainer,
                 onClick = onOpenProduk,
                 modifier = Modifier.testTag("settings_nav_produk_button"),
                 iconContent = {
                     HydroGalonIcon(
-                        tint = MaterialTheme.toyaColors.success,
+                        tint = MaterialTheme.toyaColors.onSuccessContainer,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -649,11 +652,13 @@ fun SettingsOperationsCard(
                 title = stringResource(R.string.settings_menu_kurir_title),
                 subtitle = stringResource(R.string.settings_menu_kurir_subtitle, kurirCount),
                 iconColor = MaterialTheme.colorScheme.primary,
+                iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 onClick = onOpenKurir,
                 modifier = Modifier.testTag("settings_nav_kurir_button"),
                 iconContent = {
                     HydroCourierWaveIcon(
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -674,16 +679,160 @@ fun SettingsOperationsCard(
                     )
                 },
                 iconColor = MaterialTheme.toyaColors.warning,
+                iconContainerColor = MaterialTheme.toyaColors.warningContainer,
+                iconContentColor = MaterialTheme.toyaColors.onWarningContainer,
                 badgeCount = perawatanDueCount,
                 onClick = onOpenPerawatan,
                 modifier = Modifier.testTag("settings_nav_perawatan_button"),
                 iconContent = {
                     HydroMaintenanceWrenchIcon(
-                        tint = MaterialTheme.toyaColors.warning,
+                        tint = MaterialTheme.toyaColors.onWarningContainer,
                         modifier = Modifier.size(22.dp)
                     )
                 }
             )
+        }
+    }
+}
+
+@Composable
+fun SettingsAppearanceCard(
+    selectedMode: ToyaThemeMode,
+    onSelectMode: (ToyaThemeMode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val toyaColors = MaterialTheme.toyaColors
+    Card(
+        shape = RoundedCornerShape(ToyaRadius.bentoCard),
+        colors = CardDefaults.cardColors(containerColor = toyaColors.surfaceContainerLowest),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("card_settings_appearance")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = IconixtoIcons.Linear.Palette,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_theme_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_theme_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(ToyaRadius.lg),
+                color = toyaColors.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val options = listOf(
+                        Triple(
+                            ToyaThemeMode.SYSTEM,
+                            stringResource(R.string.settings_theme_system),
+                            Pair(IconixtoIcons.Linear.PhoneAndroid, "btn_theme_mode_system")
+                        ),
+                        Triple(
+                            ToyaThemeMode.LIGHT,
+                            stringResource(R.string.settings_theme_light),
+                            Pair(IconixtoIcons.Linear.LightMode, "btn_theme_mode_light")
+                        ),
+                        Triple(
+                            ToyaThemeMode.DARK,
+                            stringResource(R.string.settings_theme_dark),
+                            Pair(IconixtoIcons.Linear.DarkMode, "btn_theme_mode_dark")
+                        )
+                    )
+                    options.forEach { (mode, label, iconAndTag) ->
+                        val isSelected = selectedMode == mode
+                        Surface(
+                            onClick = { onSelectMode(mode) },
+                            shape = RoundedCornerShape(ToyaRadius.md),
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = ToyaSize.touchTarget)
+                                .semantics {
+                                    role = Role.RadioButton
+                                    selected = isSelected
+                                }
+                                .testTag(iconAndTag.second)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = iconAndTag.first,
+                                    contentDescription = null,
+                                    tint = if (isSelected) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

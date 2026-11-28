@@ -42,39 +42,15 @@ jobs:
           {
             "project_info": {
               "project_number": "000000000000",
-              "project_id": "santoya-compile-check",
-              "storage_bucket": "santoya-compile-check.appspot.com"
+              "project_id": "toya-compile-check",
+              "storage_bucket": "toya-compile-check.appspot.com"
             },
             "client": [
               {
                 "client_info": {
                   "mobilesdk_app_id": "1:000000000000:android:0000000000000001",
                   "android_client_info": {
-                    "package_name": "com.aistudio.santoyaro.kxmpzq"
-                  }
-                },
-                "oauth_client": [
-                  {
-                    "client_id": "000000000000-dummy.apps.googleusercontent.com",
-                    "client_type": 3
-                  }
-                ],
-                "api_key": [
-                  {
-                    "current_key": "AIzaSyDUMMYDUMMYDUMMYDUMMYDUMMYDUMMY"
-                  }
-                ],
-                "services": {
-                  "appinvite_service": {
-                    "other_platform_oauth_client": []
-                  }
-                }
-              },
-              {
-                "client_info": {
-                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
-                  "android_client_info": {
-                    "package_name": "com.aistudio.companion.kzpmrw"
+                    "package_name": "id.toya.pos"
                   }
                 },
                 "oauth_client": [
@@ -112,14 +88,8 @@ jobs:
           name: lint-report
           path: app/build/reports/lint-results-debug.html
 
-      - name: Unit test terpilih
-        run: |
-          ./gradlew testDebugUnitTest \
-            --tests "com.example.KaryawanScopeUnitTest" \
-            --tests "com.example.ExampleRobolectricTest" \
-            --tests "com.example.data.repository.OfflineSyncQueueUnitTest" \
-            --tests "com.example.data.database.AppDatabaseMigrationTest" \
-            --stacktrace
+      - name: Seluruh Unit Test
+        run: ./gradlew testDebugUnitTest --stacktrace
 
   rules:
     runs-on: ubuntu-latest

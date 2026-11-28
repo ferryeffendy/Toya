@@ -12,6 +12,8 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -36,6 +38,12 @@ jobs:
       - name: Pastikan gradlew executable
         run: chmod +x gradlew
 
+      - name: Siapkan debug.keystore
+        run: |
+          if [ -f debug.keystore.base64 ] && [ ! -f debug.keystore ]; then
+            tr -d '\r\n' < debug.keystore.base64 | base64 --decode > debug.keystore
+          fi
+
       - name: Siapkan google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -43,23 +51,22 @@ jobs:
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
             echo "Menggunakan GOOGLE_SERVICES_JSON dari GitHub Secrets."
-          elif [ -f "gradle/firebase-google-services.json" ]; then
-            cp gradle/firebase-google-services.json app/google-services.json
-            echo "::warning::Secret GOOGLE_SERVICES_JSON belum diisi; menggunakan fallback gradle/firebase-google-services.json."
+          elif [ -f app/google-services.json ]; then
+            echo "Menggunakan app/google-services.json dari repositori."
           else
             cat > app/google-services.json <<'JSON'
           {
             "project_info": {
               "project_number": "000000000000",
-              "project_id": "santoya-offline-build",
-              "storage_bucket": "santoya-offline-build.appspot.com"
+              "project_id": "toya-offline-build",
+              "storage_bucket": "toya-offline-build.appspot.com"
             },
             "client": [
               {
                 "client_info": {
                   "mobilesdk_app_id": "1:000000000000:android:0000000000000001",
                   "android_client_info": {
-                    "package_name": "com.aistudio.santoyaro.kxmpzq"
+                    "package_name": "id.toya.pos"
                   }
                 },
                 "oauth_client": [
@@ -84,19 +91,28 @@ jobs:
           }
           JSON
             echo "::warning::Secret GOOGLE_SERVICES_JSON belum diisi; membangun APK dengan konfigurasi Firebase dummy (mode offline)."
-            {
-              echo "### Perhatian: Konfigurasi Firebase Fallback"
-              echo ""
-              echo "Secret \`GOOGLE_SERVICES_JSON\` belum diisi di **Settings > Secrets and variables > Actions**."
-              echo "APK debug tetap dibangun menggunakan konfigurasi fallback agar artefak siap diuji secara offline."
-            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace
 
-      - name: Upload APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publikasikan APK Langsung ke GitHub Releases (Unduh 1-Tap dari HP)
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk SantoyaRO-debug.apk
+          if gh release view latest-debug >/dev/null 2>&1; then
+            gh release upload latest-debug SantoyaRO-debug.apk --clobber
+          else
+            gh release create latest-debug SantoyaRO-debug.apk \
+              --title "SantoyaRO Debug Terbaru" \
+              --notes "APK debug otomatis untuk testing langsung di HP (tanpa ekstrak ZIP)." \
+              --prerelease
+          fi

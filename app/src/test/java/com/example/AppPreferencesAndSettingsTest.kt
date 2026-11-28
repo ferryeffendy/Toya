@@ -2,15 +2,18 @@ package com.example
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToKey
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.entity.DepotProfile
 import com.example.data.repository.AppPreferencesRepository
 import com.example.data.repository.AppPreferencesState
 import com.example.data.repository.ReceiptPaperWidth
+import com.example.data.repository.ToyaThemeMode
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.ToyaTheme
@@ -76,6 +79,13 @@ class AppPreferencesAndSettingsTest {
         assertNull(reset.printerAddress)
         assertNull(reset.printerName)
         assertFalse(reset.hasCustomPrinter())
+        assertEquals(ToyaThemeMode.LIGHT, reset.themeMode)
+
+        repo.setThemeMode(ToyaThemeMode.DARK)
+        assertEquals(ToyaThemeMode.DARK, repo.preferencesFlow.first().themeMode)
+
+        repo.setThemeMode(ToyaThemeMode.SYSTEM)
+        assertEquals(ToyaThemeMode.SYSTEM, repo.preferencesFlow.first().themeMode)
     }
 
     @Test
@@ -112,6 +122,14 @@ class AppPreferencesAndSettingsTest {
         composeTestRule.onNodeWithTag("chip_default_payment_qris").assertDoesNotExist()
         composeTestRule.onNodeWithTag("switch_auto_show_receipt").assertDoesNotExist()
         composeTestRule.onNodeWithTag("btn_open_icon_diagnostic").assertDoesNotExist()
+
+        // Appearance selector controls exist in SettingsScreen
+        composeTestRule.onNodeWithTag("settings_list")
+            .performScrollToKey("settings_appearance")
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("btn_theme_mode_system").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_theme_mode_light").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_theme_mode_dark").assertIsDisplayed()
     }
 
     @Test
@@ -188,4 +206,62 @@ class AppPreferencesAndSettingsTest {
 
         backupFile.delete()
     }
+
+    @Test
+    fun `deleteCloudAccountAndLocalData fails fast without wiping local data when offline or cloud fails`() = runTest {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val db = androidx.room.Room.inMemoryDatabaseBuilder(app, com.example.data.database.AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val repository = com.example.data.repository.ToyaRepository(
+                db = db,
+                context = app
+            )
+            repository.insertPelanggan(
+                com.example.data.entity.Pelanggan(
+                    nama = "Pelanggan Penting",
+                    alamat = "Jl. Merdeka",
+                    no_hp = "08123456789"
+                )
+            )
+            assertEquals(1, db.pelangganDao().count())
+
+            // Cloud user (non-offline UID) when cloud provider fails must fail fast and preserve local data
+            val engineOffline = com.example.util.RealtimeSyncEngine(
+                context = app,
+                db = db,
+                firestoreProvider = { throw IllegalStateException("Firestore unavailable in offline unit test") }
+            )
+            val result = engineOffline.deleteCloudAccountAndLocalData(
+                uid = "cloud_uid_123"
+            )
+            assertTrue("Expected failure when cloud deletion fails", result.isFailure)
+            assertEquals(
+                "Local data must NOT be wiped when cloud deletion fails",
+                1,
+                db.pelangganDao().count()
+            )
+            assertEquals(8, com.example.util.SyncCollections.ALL_DEPOT_COLLECTIONS.size)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `privacy policy resources include Crashlytics, retention, and web URL disclosures`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val crashlyticsTitle = context.getString(R.string.privacy_policy_section_crashlytics_title)
+        val crashlyticsBody = context.getString(R.string.privacy_policy_section_crashlytics_body)
+        val retentionBody = context.getString(R.string.privacy_policy_section_retention_body)
+        val privacyUrl = context.getString(R.string.privacy_policy_web_url)
+        val deleteUrl = context.getString(R.string.account_deletion_web_url)
+
+        assertTrue(crashlyticsTitle.contains("Crashlytics", ignoreCase = true))
+        assertTrue(crashlyticsBody.contains("Firebase Crashlytics", ignoreCase = true))
+        assertTrue(retentionBody.contains("Google LLC", ignoreCase = true))
+        assertTrue(privacyUrl.startsWith("https://"))
+        assertTrue(deleteUrl.startsWith("https://"))
+    }
 }
+

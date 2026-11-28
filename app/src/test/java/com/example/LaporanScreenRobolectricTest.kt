@@ -200,8 +200,7 @@ class LaporanScreenRobolectricTest {
                     total_komisi = 15_000.0,
                     metode_bayar = "Cash",
                     status = "Lunas",
-                    syncId = "tx_lap_1",
-                    waterType = Transaksi.WATER_TYPE_RO
+                    syncId = "tx_lap_1"
                 )
             )
             db.transaksiDao().insert(
@@ -217,8 +216,7 @@ class LaporanScreenRobolectricTest {
                     metode_bayar = "Cash",
                     status = "Kasbon",
                     sisaKasbon = 35_000L,
-                    syncId = "tx_lap_2",
-                    waterType = Transaksi.WATER_TYPE_MINERAL
+                    syncId = "tx_lap_2"
                 )
             )
             db.pengeluaranDao().insert(
@@ -266,6 +264,25 @@ class LaporanScreenRobolectricTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("laporan_screen").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_laporan_calendar").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("row_laporan_period_summary_metrics").assertIsDisplayed()
+
+        // Verify all 5 period tabs are rendered in a single horizontal row
+        val chipTags = listOf(
+            "chip_periode_hari_ini",
+            "chip_periode_minggu_ini",
+            "chip_periode_bulan_ini",
+            "chip_periode_tahun_ini",
+            "chip_periode_semua"
+        )
+        val chipTopCoords = chipTags.map { tag ->
+            composeTestRule.onNodeWithTag(tag).assertIsDisplayed()
+            composeTestRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.top
+        }
+        org.junit.Assert.assertTrue(
+            "All 5 period tabs must align on a single horizontal row",
+            chipTopCoords.distinct().size == 1
+        )
 
         // Switch periods, sub-tabs, and scroll down through cards + detail tabs
         composeTestRule.onNodeWithTag("chip_periode_hari_ini").performClick()

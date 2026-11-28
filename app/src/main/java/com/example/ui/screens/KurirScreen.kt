@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -82,6 +84,7 @@ import com.example.ui.components.rememberIsImeVisible
 import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaFieldDefaults
 import com.example.ui.theme.ToyaNumericFontFamily
+import com.example.ui.theme.ToyaOperationalTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
@@ -143,11 +146,16 @@ fun KurirScreen(
             },
             modifier = Modifier.fillMaxSize()
         ) {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.TopCenter
+            ) {
                 val columns = if (maxWidth >= ToyaBreakpoint.compactMax) 2 else 1
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(columns),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .widthIn(max = ToyaBreakpoint.contentMaxWidth),
                     contentPadding = PaddingValues(
                         start = ToyaSpacing.pageHorizontal,
                         end = ToyaSpacing.pageHorizontal,
@@ -365,24 +373,31 @@ fun KurirScreen(
                                                 ) {
                                                     HydroCourierWaveIcon(
                                                         tint = MaterialTheme.colorScheme.primary,
-                                                        modifier = Modifier.size(14.dp)
+                                                        modifier = Modifier.size(13.dp)
                                                     )
                                                     Text(
-                                                        text = stringResource(
-                                                            R.string.kurir_total_deliveries_fmt,
-                                                            FormatUtils.formatNumber(compSummary.totalGallons),
-                                                            compSummary.totalOrders
-                                                        ),
-                                                        style = MaterialTheme.typography.titleSmall.copy(
-                                                            fontFamily = ToyaNumericFontFamily,
-                                                            fontFeatureSettings = "tnum"
-                                                        ),
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                        text = stringResource(R.string.kurir_metric_deliveries_label),
+                                                        style = ToyaOperationalTypography.metaLabel,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
                                                 }
+                                                Text(
+                                                    text = stringResource(
+                                                        R.string.kurir_metric_deliveries_value_fmt,
+                                                        FormatUtils.formatNumber(compSummary.totalGallons),
+                                                        compSummary.totalOrders
+                                                    ),
+                                                    style = MaterialTheme.typography.titleSmall.copy(
+                                                        fontFamily = ToyaNumericFontFamily,
+                                                        fontFeatureSettings = "tnum"
+                                                    ),
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
                                             }
                                         }
 
@@ -396,12 +411,15 @@ fun KurirScreen(
                                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
+                                                Text(
+                                                    text = stringResource(R.string.kurir_metric_commission_label),
+                                                    style = ToyaOperationalTypography.metaLabel,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
                                                 ToyaAdaptiveCurrencyText(
                                                     amount = compSummary.totalKomisi,
-                                                    customText = stringResource(
-                                                        R.string.kurir_total_commission_fmt,
-                                                        FormatUtils.formatRupiah(compSummary.totalKomisi)
-                                                    ),
                                                     style = MaterialTheme.typography.titleSmall.copy(
                                                         fontFamily = ToyaNumericFontFamily
                                                     ),
@@ -425,48 +443,32 @@ fun KurirScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .padding(horizontal = 12.dp, vertical = 9.dp),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                    modifier = Modifier.weight(1f)
+                                                Surface(
+                                                    shape = CircleShape,
+                                                    color = colors.surfaceContainerLowest,
+                                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                                    modifier = Modifier.size(28.dp)
                                                 ) {
-                                                    Surface(
-                                                        shape = CircleShape,
-                                                        color = colors.surfaceContainerLowest,
-                                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                                        modifier = Modifier.size(28.dp)
-                                                    ) {
-                                                        Box(contentAlignment = Alignment.Center) {
-                                                            Icon(
-                                                                imageVector = IconixtoIcons.Linear.People,
-                                                                contentDescription = null,
-                                                                tint = MaterialTheme.colorScheme.primary,
-                                                                modifier = Modifier.size(14.dp)
-                                                            )
-                                                        }
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        Icon(
+                                                            imageVector = IconixtoIcons.Linear.People,
+                                                            contentDescription = null,
+                                                            tint = MaterialTheme.colorScheme.primary,
+                                                            modifier = Modifier.size(14.dp)
+                                                        )
                                                     }
-                                                    Text(
-                                                        text = stringResource(R.string.kurir_google_email_fmt, displayEmail),
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = MaterialTheme.colorScheme.onSurface,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                        modifier = Modifier.weight(1f)
-                                                    )
                                                 }
                                                 Text(
-                                                    text = if (isActive) {
-                                                        stringResource(R.string.kurir_badge_active)
-                                                    } else {
-                                                        stringResource(R.string.kurir_badge_blocked)
-                                                    },
+                                                    text = stringResource(R.string.kurir_google_email_fmt, displayEmail),
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = if (isActive) colors.success else colors.danger
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f)
                                                 )
                                             }
                                         }

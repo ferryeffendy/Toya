@@ -1,5 +1,6 @@
 package com.example.util
 
+import com.example.data.entity.KasbonLog
 import com.example.data.entity.Kurir
 import com.example.data.entity.Pelanggan
 import com.example.data.entity.Produk
@@ -340,35 +341,104 @@ object KaryawanScopeHelper {
 
     /**
      * Menghitung ringkasan performa harian & bulanan kurir, termasuk setoran uang tunai fisik hari ini
-     * (tidak menghitung pembayaran non-tunai/Transfer yang langsung masuk ke rekening pemilik).
+     * (menghitung penjualan tunai awal/DP tunai + pelunasan/cicilan kasbon tunai hari ini,
+     * serta mengecualikan pembayaran non-tunai/Transfer yang langsung masuk ke rekening pemilik).
      */
     fun summarizeKaryawanDashboardMetrics(
         transaksiList: List<TransaksiDetail>,
         activeKurir: Kurir?,
-        nowMillis: Long = System.currentTimeMillis()
+        nowMillis: Long = System.currentTimeMillis(),
+        kasbonLogs: List<KasbonLog> = emptyList(),
+        ownedPelangganIds: Set<Int>? = null,
+        isKaryawan: Boolean = activeKurir != null
     ): KaryawanDashboardMetrics {
-        val activeTxs = transaksiList.filter { !isDeletedTransaksi(it.transaksi) }
-        val courierTxs = if (activeKurir != null) {
-            activeTxs.filter { it.transaksi.id_kurir == activeKurir.id }
-        } else {
-            activeTxs
+        if (isKaryawan && activeKurir == null) {
+            return KaryawanDashboardMetrics()
         }
+
+        val allCourierTxsIncludingDeleted = if (activeKurir != null) {
+            transaksiList.filter { it.transaksi.id_kurir == activeKurir.id }
+        } else {
+            transaksiList
+        }
+        val courierTxs = allCourierTxsIncludingDeleted.filter { !isDeletedTransaksi(it.transaksi) }
+        val courierTxIds = courierTxs.mapTo(hashSetOf()) { it.transaksi.id }
+        val courierTxSyncIds = courierTxs.mapNotNullTo(hashSetOf()) { it.transaksi.syncId.takeIf { s -> s.isNotBlank() } }
+        val courierCustomerIds = if (ownedPelangganIds != null) {
+            ownedPelangganIds
+        } else {
+            courierTxs.mapTo(hashSetOf()) { it.transaksi.id_pelanggan }
+        }
+
+        val effectiveLogs = LaporanFinanceCalculator.filterEffectiveKasbonLogs(transaksiList, kasbonLogs)
+        val scopedLogs = if (activeKurir == null) {
+            effectiveLogs
+        } else {
+            effectiveLogs.filter { log ->
+                val refSyncIds = LaporanFinanceCalculator.extractReferencedSyncIds(log.transaksiSyncIds)
+                if (refSyncIds.isNotEmpty()) {
+                    refSyncIds.any { it in courierTxSyncIds }
+                } else {
+                    val refIds = LaporanFinanceCalculator.extractReferencedNotaIds(log.catatan)
+                    if (refIds.isNotEmpty()) {
+                        refIds.any { it in courierTxIds }
+                    } else {
+                        log.id_pelanggan in courierCustomerIds
+                    }
+                }
+            }
+        }
+
         val todayStart = FormatUtils.getStartOfDay(nowMillis)
         val todayEnd = FormatUtils.getEndOfDay(nowMillis)
         val monthStart = FormatUtils.getStartOfMonth(nowMillis)
 
+        val initialCashByTxId = LaporanFinanceCalculator.computeInitialCashByTxId(
+            allActiveTransaksi = allCourierTxsIncludingDeleted,
+            allKasbonLogs = scopedLogs
+        )
+        val referencedByLogsTxIds = scopedLogs.flatMapTo(hashSetOf()) {
+            LaporanFinanceCalculator.extractReferencedNotaIds(it.catatan)
+        }
+        val referencedByLogsSyncIds = scopedLogs.flatMapTo(hashSetOf()) {
+            LaporanFinanceCalculator.extractReferencedSyncIds(it.transaksiSyncIds)
+        }
+
         val todayTxs = courierTxs.filter { it.transaksi.tanggal in todayStart..todayEnd }
         val monthTxs = courierTxs.filter { it.transaksi.tanggal in monthStart..todayEnd }
 
-        val setoranTunaiHariIni = todayTxs.sumOf { detail ->
+        val setoranDariTransaksiHariIni = todayTxs.sumOf { detail ->
             val tx = detail.transaksi
-            val isNonCash = LaporanFinanceCalculator.isNonCashPaymentMethod(tx.metode_bayar)
-            when {
-                isNonCash -> 0.0
-                tx.status.equals("Lunas", ignoreCase = true) -> tx.total_harga.coerceAtLeast(0.0)
-                else -> tx.uangMuka.coerceAtLeast(0L).toDouble()
+            val initialCash = (initialCashByTxId[tx.id] ?: 0.0).let {
+                if (it.isFinite()) it.coerceAtLeast(0.0) else 0.0
+            }
+            if (initialCash <= 0.0) {
+                0.0
+            } else {
+                val wasLaterSettled = tx.status.equals("Lunas", ignoreCase = true) && (
+                    tx.id in referencedByLogsTxIds ||
+                        tx.syncId in referencedByLogsSyncIds ||
+                        (tx.tanggalBayar != null && tx.tanggalBayar != tx.tanggal && initialCash < tx.total_harga - 0.5)
+                    )
+                val isInitialNonCash = !wasLaterSettled && LaporanFinanceCalculator.isNonCashPaymentMethod(tx.metode_bayar)
+                if (isInitialNonCash) 0.0 else initialCash
             }
         }
+
+        val setoranDariKasbonTunaiHariIni = scopedLogs.sumOf { log ->
+            if (
+                log.tanggal in todayStart..todayEnd &&
+                log.jumlah_bayar.isFinite() &&
+                log.jumlah_bayar > 0.0 &&
+                !LaporanFinanceCalculator.isNonCashPaymentMethod(log.metode_bayar)
+            ) {
+                log.jumlah_bayar
+            } else {
+                0.0
+            }
+        }
+
+        val setoranTunaiHariIni = setoranDariTransaksiHariIni + setoranDariKasbonTunaiHariIni
         val todayComp = KomisiCalculator.summarizeCourierCompensation(activeKurir, todayTxs)
         val monthComp = KomisiCalculator.summarizeCourierCompensation(activeKurir, monthTxs)
 

@@ -494,4 +494,74 @@ class KaryawanScopeUnitTest {
             )
         )
     }
+
+    @Test
+    fun `summarizeKaryawanDashboardMetrics handles cash kasbon settlements, transfer installments, cash DP settled via transfer, and unresolved staff`() {
+        val fitri = sampleKurir(id = 1, nama = "Fitri", email = "fitri@gmail.com", rate = 1_000.0)
+        val pFitri = samplePelanggan(10, "Bu Ani", idKurirLangganan = 1)
+
+        val todayCal = Calendar.getInstance().apply {
+            set(2026, Calendar.MAY, 15, 14, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val todayNoon = todayCal.timeInMillis
+        val yesterdayNoon = todayNoon - 24 * 3_600_000L
+
+        // 1. Nota kemarin Rp 20.000 kasbon -> dilunasi tunai hari ini (Cash)
+        val txYesterdaySettledCash = sampleTx(101, yesterdayNoon, pFitri, fitri, jumlah = 4, hargaSatuan = 5_000.0, status = "Lunas").let {
+            it.copy(transaksi = it.transaksi.copy(uangMuka = 20_000L, tanggalBayar = todayNoon, metode_bayar = "Cash"))
+        }
+        val logCashOldNote = com.example.data.entity.KasbonLog(
+            id = 1, id_pelanggan = pFitri.id, tanggal = todayNoon,
+            jumlah_bayar = 20_000.0, sisa_kasbon_sebelum = 20_000.0, sisa_kasbon_sesudah = 0.0,
+            metode_bayar = "Cash", catatan = "Pelunasan Kasbon (Cash) • Nota #101"
+        )
+
+        // 2. Nota hari ini Rp 30.000 DP awal tunai Rp 10.000, lalu dicicil Rp 5.000 via Transfer hari ini -> uangMuka jadi 15.000
+        val txTodayDpTransferInstallment = sampleTx(102, todayNoon - 7_200_000L, pFitri, fitri, jumlah = 6, hargaSatuan = 5_000.0, status = "Kasbon", uangMuka = 15_000L).let {
+            it.copy(transaksi = it.transaksi.copy(metode_bayar = "Bayar Sebagian", sisaKasbon = 15_000L))
+        }
+        val logTransferInstallment = com.example.data.entity.KasbonLog(
+            id = 2, id_pelanggan = pFitri.id, tanggal = todayNoon - 3_600_000L,
+            jumlah_bayar = 5_000.0, sisa_kasbon_sebelum = 20_000.0, sisa_kasbon_sesudah = 15_000.0,
+            metode_bayar = "Transfer", catatan = "Pelunasan Kasbon (Transfer) • Nota #102"
+        )
+
+        // 3. Nota hari ini Rp 25.000 DP awal tunai Rp 10.000, lalu dilunasi sisa Rp 15.000 via Transfer hari ini
+        val txTodayDpSettledTransfer = sampleTx(103, todayNoon - 5_400_000L, pFitri, fitri, jumlah = 5, hargaSatuan = 5_000.0, status = "Lunas").let {
+            it.copy(transaksi = it.transaksi.copy(metode_bayar = "Transfer", uangMuka = 25_000L, sisaKasbon = 0L, tanggalBayar = todayNoon - 1_800_000L))
+        }
+        val logTransferFinal = com.example.data.entity.KasbonLog(
+            id = 3, id_pelanggan = pFitri.id, tanggal = todayNoon - 1_800_000L,
+            jumlah_bayar = 15_000.0, sisa_kasbon_sebelum = 15_000.0, sisa_kasbon_sesudah = 0.0,
+            metode_bayar = "Transfer", catatan = "Pelunasan Kasbon (Transfer) • Nota #103"
+        )
+
+        val metrics = KaryawanScopeHelper.summarizeKaryawanDashboardMetrics(
+            transaksiList = listOf(txYesterdaySettledCash, txTodayDpTransferInstallment, txTodayDpSettledTransfer),
+            activeKurir = fitri,
+            nowMillis = todayNoon,
+            kasbonLogs = listOf(logCashOldNote, logTransferInstallment, logTransferFinal),
+            ownedPelangganIds = setOf(pFitri.id),
+            isKaryawan = true
+        )
+
+        // Setoran Tunai = 20.000 (pelunasan cash nota kemarin) + 10.000 (DP cash #102) + 10.000 (DP cash #103) = 40.000
+        assertEquals(40_000.0, metrics.setoranTunaiHariIni, 0.01)
+        assertEquals(2, metrics.pesananHariIni)
+        assertEquals(11, metrics.galonHariIni)
+
+        // Unresolved staff (isKaryawan = true, activeKurir = null) wajib mengembalikan metrik 0
+        val unresolvedMetrics = KaryawanScopeHelper.summarizeKaryawanDashboardMetrics(
+            transaksiList = listOf(txYesterdaySettledCash, txTodayDpTransferInstallment, txTodayDpSettledTransfer),
+            activeKurir = null,
+            nowMillis = todayNoon,
+            kasbonLogs = listOf(logCashOldNote, logTransferInstallment, logTransferFinal),
+            ownedPelangganIds = emptySet(),
+            isKaryawan = true
+        )
+        assertEquals(0.0, unresolvedMetrics.setoranTunaiHariIni, 0.01)
+        assertEquals(0, unresolvedMetrics.pesananHariIni)
+        assertEquals(0, unresolvedMetrics.galonHariIni)
+    }
 }

@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import com.example.ui.icons.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -82,20 +84,20 @@ fun PelangganFormDialog(
     onDismiss: () -> Unit,
     onConfirm: (nama: String, alamat: String, noHp: String, hargaKhusus: Double?, idKurirLangganan: Int?) -> Unit
 ) {
-    var nama by remember(pelanggan?.id, initialNama) {
+    var nama by rememberSaveable(pelanggan?.id, initialNama) {
         mutableStateOf(pelanggan?.nama ?: initialNama)
     }
-    var alamat by remember(pelanggan?.id) {
+    var alamat by rememberSaveable(pelanggan?.id) {
         mutableStateOf(KaryawanScopeHelper.cleanPelangganAlamat(pelanggan?.alamat ?: ""))
     }
     var noHp by rememberSaveable(pelanggan?.id) { mutableStateOf(pelanggan?.no_hp ?: "") }
-    var hargaKhususStr by remember(pelanggan?.id) {
+    var hargaKhususStr by rememberSaveable(pelanggan?.id) {
         mutableStateOf(
             pelanggan?.harga_khusus?.takeIf { it > 0.0 }?.toLong()?.toString() ?: ""
         )
     }
     val lockedKurirId = if (isKaryawan && activeKaryawan != null) activeKaryawan.id else null
-    var selectedKurirId by remember(lockedKurirId, pelanggan?.id) {
+    var selectedKurirId by rememberSaveable(lockedKurirId, pelanggan?.id) {
         mutableStateOf<Int?>(lockedKurirId ?: pelanggan?.id_kurir_langganan)
     }
     val hasExistingOptionalData = remember(pelanggan?.id) {
@@ -800,15 +802,22 @@ fun DeletePelangganConfirmDialog(
     val toyaColors = MaterialTheme.toyaColors
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(ToyaRadius.xxl),
         containerColor = toyaColors.sheetSurface,
         icon = {
-            Icon(
-                imageVector = IconixtoIcons.Linear.Warning,
-                contentDescription = stringResource(R.string.cd_warning),
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(36.dp)
-            )
+            ToyaIconBadge(
+                containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.10f),
+                borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.25f),
+                size = 46.dp,
+                cornerRadius = ToyaRadius.md
+            ) {
+                Icon(
+                    imageVector = IconixtoIcons.Linear.Warning,
+                    contentDescription = stringResource(R.string.cd_warning),
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         },
         title = {
             Text(
@@ -822,7 +831,10 @@ fun DeletePelangganConfirmDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
                     text = when {
                         isAuditDeleted -> {
@@ -843,7 +855,7 @@ fun DeletePelangganConfirmDialog(
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(ToyaRadius.md),
                     color = toyaColors.surfaceContainerLow,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
@@ -878,7 +890,7 @@ fun DeletePelangganConfirmDialog(
 
                 if (pelanggan.sisa_kasbon > 0) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(ToyaRadius.md),
                         color = MaterialTheme.colorScheme.errorContainer,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.28f)),
                         modifier = Modifier.fillMaxWidth()
@@ -921,7 +933,7 @@ fun DeletePelangganConfirmDialog(
                     onConfirm(isAuditDeleted)
                 },
                 enabled = !hasBlockingKasbon,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(ToyaRadius.pill),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
@@ -948,8 +960,8 @@ fun DeletePelangganConfirmDialog(
         dismissButton = {
             OutlinedButton(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = RoundedCornerShape(ToyaRadius.pill),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),

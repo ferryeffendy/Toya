@@ -128,8 +128,6 @@ data class LaporanPeriodSummary(
     val filteredExp: List<Pengeluaran>,
     val filteredKasbonLogs: List<KasbonLogDetail>,
     val totalGalon: Int,
-    val totalGalonRo: Int = 0,
-    val totalGalonMineral: Int = 0,
     val totalOmzetPenjualan: Double,
     val penjualanTunaiLangsung: Double,
     val pelunasanKasbonPeriode: Double,
@@ -171,6 +169,7 @@ object LaporanFinanceCalculator {
 
     private val INDONESIAN_LOCALE: Locale = Locale.forLanguageTag("id-ID")
     private val NOTA_REF_REGEX = Regex("(?:Nota\\s+#|,\\s*#)(\\d+)", RegexOption.IGNORE_CASE)
+    private val NOTA_ALLOC_REGEX = Regex("(?:Nota\\s+#|,\\s*#)(\\d+)(?:\\s*\\(Rp[\\s\\u00A0]*([0-9.,]+)\\))?", RegexOption.IGNORE_CASE)
     private val DESA_PREFIX_REGEX = Regex("(?i)^(jl\\.?\\s*raya|jalan\\s*raya|jl\\.?|jalan|desa|ds\\.?|kp\\.?|kampung|kel\\.?|kelurahan|dusun|dsn\\.?|perum\\.?|perumahan)\\s+")
     private val DESA_HOUSE_NUMBER_REGEX = Regex("(?i)\\s+(no\\.?|nomor|blok|rt|rw|#)\\s*[0-9a-zA-Z/.-]+.*$")
     private val DESA_TRAILING_NUM_REGEX = Regex("\\s+#?[0-9]+$")
@@ -179,6 +178,90 @@ object LaporanFinanceCalculator {
     private val DAY_FULL_FORMATTER = DateTimeFormatter.ofPattern("dd MMM yyyy", INDONESIAN_LOCALE)
     private val MONTH_LABEL_FORMATTER = DateTimeFormatter.ofPattern("MMM yy", INDONESIAN_LOCALE)
     private val MONTH_FULL_FORMATTER = DateTimeFormatter.ofPattern("MMMM yyyy", INDONESIAN_LOCALE)
+
+    /**
+     * Memformat persentase margin laba untuk pil Ringkasan Hari Ini agar angka negatif ekstrem
+     * (misalnya kas masuk sangat kecil dengan pengeluaran besar) tetap ringkas & tidak merusak tata letak.
+     */
+    fun formatDashboardMarginPercent(totalKasMasuk: Double, marginLabaPersen: Double): String {
+        if (!totalKasMasuk.isFinite() || totalKasMasuk <= 0.0 || !marginLabaPersen.isFinite()) return ""
+        return when {
+            marginLabaPersen < -999.0 -> "-999%+"
+            marginLabaPersen > 100.0 -> FormatUtils.formatPercent(100.0, decimals = 0)
+            else -> FormatUtils.formatPercent(marginLabaPersen, decimals = 0)
+        }
+    }
+
+    /**
+     * Menyaring atau menyesuaikan [allKasbonLogs] terhadap transaksi yang sudah dihapus (soft-deleted)
+     * agar pelunasan/cicilan atas nota terhapus tidak menjadi kas masuk fiktif ("ghost cash").
+     */
+    fun filterEffectiveKasbonLogs(
+        allTransaksi: List<TransaksiDetail>,
+        allKasbonLogs: List<KasbonLog>
+    ): List<KasbonLog> {
+        if (allKasbonLogs.isEmpty()) return emptyList()
+        val deletedTxs = allTransaksi
+            .asSequence()
+            .map { it.transaksi }
+            .filter { KaryawanScopeHelper.isDeletedTransaksi(it) }
+            .toList()
+        if (deletedTxs.isEmpty()) return allKasbonLogs
+
+        val deletedTxIds = deletedTxs.mapTo(HashSet()) { it.id }
+        val deletedTxSyncIds = deletedTxs.mapNotNullTo(HashSet()) { it.syncId.takeIf { s -> s.isNotBlank() } }
+
+        val result = ArrayList<KasbonLog>(allKasbonLogs.size)
+        for (log in allKasbonLogs) {
+            val syncAllocations = extractReferencedSyncAllocations(log.transaksiSyncIds)
+            if (syncAllocations.isNotEmpty()) {
+                val deletedRefs = syncAllocations.filter { (syncId, _) -> syncId in deletedTxSyncIds }
+                when {
+                    deletedRefs.isEmpty() -> result.add(log)
+                    deletedRefs.size == syncAllocations.size -> {
+                        // Seluruh nota yang dirujuk log ini sudah dihapus -> kecualikan dari arus kas
+                    }
+                    else -> {
+                        val deletedAllocatedAmount = deletedRefs.sumOf { it.second ?: 0.0 }
+                        if (deletedAllocatedAmount > 0.0) {
+                            val remainingAmount = (log.jumlah_bayar - deletedAllocatedAmount).coerceAtLeast(0.0)
+                            if (remainingAmount > 0.0001) {
+                                result.add(log.copy(jumlah_bayar = remainingAmount))
+                            }
+                        } else {
+                            result.add(log)
+                        }
+                    }
+                }
+                continue
+            }
+
+            val allocations = extractReferencedNotaAllocations(log.catatan)
+            if (allocations.isEmpty()) {
+                result.add(log)
+                continue
+            }
+            val deletedRefs = allocations.filter { (id, _) -> id in deletedTxIds }
+            when {
+                deletedRefs.isEmpty() -> result.add(log)
+                deletedRefs.size == allocations.size -> {
+                    // Seluruh nota yang dirujuk log ini sudah dihapus -> kecualikan dari arus kas
+                }
+                else -> {
+                    val deletedAllocatedAmount = deletedRefs.sumOf { it.second ?: 0.0 }
+                    if (deletedAllocatedAmount > 0.0) {
+                        val remainingAmount = (log.jumlah_bayar - deletedAllocatedAmount).coerceAtLeast(0.0)
+                        if (remainingAmount > 0.0001) {
+                            result.add(log.copy(jumlah_bayar = remainingAmount))
+                        }
+                    } else {
+                        result.add(log)
+                    }
+                }
+            }
+        }
+        return result
+    }
 
     /**
      * Menghitung uang tunai/DP murni yang diterima pada saat transaksi dibuat (`tx.tanggal`),
@@ -190,25 +273,31 @@ object LaporanFinanceCalculator {
     ): Map<Int, Double> {
         if (allActiveTransaksi.isEmpty()) return emptyMap()
 
-        val logsByCustomer = allKasbonLogs
+        val effectiveLogs = filterEffectiveKasbonLogs(allActiveTransaksi, allKasbonLogs)
+        val activeOnly = allActiveTransaksi.filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
+        if (activeOnly.isEmpty()) return emptyMap()
+
+        val logsByCustomer = effectiveLogs
             .filter { it.jumlah_bayar > 0.0 }
             .groupBy { it.id_pelanggan }
 
-        val result = HashMap<Int, Double>(allActiveTransaksi.size)
-        val txsByCustomer = allActiveTransaksi.groupBy { it.transaksi.id_pelanggan }
+        val result = HashMap<Int, Double>(activeOnly.size)
+        val txsByCustomer = activeOnly.groupBy { it.transaksi.id_pelanggan }
 
         txsByCustomer.forEach { (customerId, customerDetails) ->
             val customerLogs = logsByCustomer[customerId].orEmpty()
                 .sortedWith(compareBy<KasbonLog> { it.tanggal }.thenBy { it.id })
 
             val explicitlyReferencedIds = customerLogs.flatMapTo(mutableSetOf()) { extractReferencedNotaIds(it.catatan) }
+            val explicitlyReferencedSyncIds = customerLogs.flatMapTo(mutableSetOf()) { extractReferencedSyncIds(it.transaksiSyncIds) }
             val candidateNotes = mutableListOf<Transaksi>()
 
             customerDetails.forEach { detail ->
                 val tx = detail.transaksi
                 val isImmediateLunas = tx.status.equals("Lunas", ignoreCase = true) &&
                     (tx.tanggalBayar == null || tx.tanggalBayar == tx.tanggal) &&
-                    tx.id !in explicitlyReferencedIds
+                    tx.id !in explicitlyReferencedIds &&
+                    tx.syncId !in explicitlyReferencedSyncIds
 
                 if (isImmediateLunas) {
                     result[tx.id] = tx.total_harga.coerceAtLeast(0.0)
@@ -231,27 +320,63 @@ object LaporanFinanceCalculator {
             }
 
             val candidateById = candidateNotes.associateBy { it.id }
+            val candidateBySyncId = candidateNotes.associateBy { it.syncId }
             val sortedCandidates = candidateNotes.sortedWith(compareBy<Transaksi> { it.tanggal }.thenBy { it.id })
             val unreferencedLogs = mutableListOf<KasbonLog>()
 
-            // Tahap 1: Alokasikan log yang eksplisit menyebut ID nota pada perangkat yang sama
+            // Tahap 1: Alokasikan log yang eksplisit menyebut syncId nota (lintas perangkat) atau ID nota lokal.
+            // Prioritaskan nominal per-nota eksplisit jika tersedia; jika format lama tanpa nominal,
+            // potong dari nota terbaru ke terlama (LIFO pada matchedNotes) karena pada FIFO hanya nota terakhir
+            // yang bisa terbayar sebagian, sementara nota sebelumnya bisa memiliki DP awal.
             customerLogs.forEach { log ->
-                val matchedNotes = extractReferencedNotaIds(log.catatan)
-                    .mapNotNull { candidateById[it] }
-                    .distinctBy { it.id }
-                    .sortedWith(compareBy<Transaksi> { it.tanggal }.thenBy { it.id })
+                val syncAllocations = extractReferencedSyncAllocations(log.transaksiSyncIds)
+                val matchedBySyncId = if (syncAllocations.isNotEmpty()) {
+                    syncAllocations
+                        .mapNotNull { (syncId, explicitAmt) ->
+                            candidateBySyncId[syncId]?.let { it to explicitAmt }
+                        }
+                        .distinctBy { it.first.id }
+                } else {
+                    emptyList()
+                }
+                val matchedAllocations = matchedBySyncId.ifEmpty {
+                    val rawAllocations = extractReferencedNotaAllocations(log.catatan)
+                    rawAllocations
+                        .mapNotNull { (notaId, explicitAmt) ->
+                            candidateById[notaId]?.let { it to explicitAmt }
+                        }
+                        .distinctBy { it.first.id }
+                }
 
-                if (matchedNotes.isEmpty()) {
+                if (matchedAllocations.isEmpty()) {
                     unreferencedLogs.add(log)
                 } else {
                     var remainingLogAmount = log.jumlah_bayar
-                    for (note in matchedNotes) {
+                    for ((note, explicitAmt) in matchedAllocations) {
                         if (remainingLogAmount <= 0.0001) break
-                        val currentAvail = recordedPaidById[note.id] ?: 0.0
-                        if (currentAvail > 0.0) {
-                            val deducted = minOf(currentAvail, remainingLogAmount)
-                            recordedPaidById[note.id] = (currentAvail - deducted).coerceAtLeast(0.0)
-                            remainingLogAmount -= deducted
+                        if (explicitAmt != null && explicitAmt > 0.0) {
+                            val currentAvail = recordedPaidById[note.id] ?: 0.0
+                            if (currentAvail > 0.0) {
+                                val deducted = minOf(currentAvail, explicitAmt, remainingLogAmount)
+                                recordedPaidById[note.id] = (currentAvail - deducted).coerceAtLeast(0.0)
+                                remainingLogAmount -= deducted
+                            }
+                        }
+                    }
+
+                    if (remainingLogAmount > 0.0001) {
+                        val fallbackNotes = matchedAllocations
+                            .map { it.first }
+                            .sortedWith(compareBy<Transaksi> { it.tanggal }.thenBy { it.id })
+                            .reversed()
+                        for (note in fallbackNotes) {
+                            if (remainingLogAmount <= 0.0001) break
+                            val currentAvail = recordedPaidById[note.id] ?: 0.0
+                            if (currentAvail > 0.0) {
+                                val deducted = minOf(currentAvail, remainingLogAmount)
+                                recordedPaidById[note.id] = (currentAvail - deducted).coerceAtLeast(0.0)
+                                remainingLogAmount -= deducted
+                            }
                         }
                     }
                 }
@@ -307,7 +432,8 @@ object LaporanFinanceCalculator {
         precomputedInitialCashByTxId: Map<Int, Double>? = null
     ): LaporanPeriodSummary {
         val activeAllTx = allTransaksi.filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
-        val initialCashByTxId = precomputedInitialCashByTxId ?: computeInitialCashByTxId(activeAllTx, allKasbonLogs)
+        val effectiveKasbonLogs = filterEffectiveKasbonLogs(allTransaksi, allKasbonLogs)
+        val initialCashByTxId = precomputedInitialCashByTxId ?: computeInitialCashByTxId(allTransaksi, effectiveKasbonLogs)
 
         val filteredTx = activeAllTx
             .filter { it.transaksi.tanggal in startTime..endTime }
@@ -318,7 +444,7 @@ object LaporanFinanceCalculator {
             .sortedWith(compareByDescending<Pengeluaran> { it.tanggal }.thenByDescending { it.id })
 
         val customerNameById = buildCustomerNameMap(allPelanggan, activeAllTx)
-        val filteredLogsRaw = allKasbonLogs
+        val filteredLogsRaw = effectiveKasbonLogs
             .filter { it.tanggal in startTime..endTime && it.jumlah_bayar > 0.0 }
             .sortedWith(compareByDescending<KasbonLog> { it.tanggal }.thenByDescending { it.id })
 
@@ -331,7 +457,6 @@ object LaporanFinanceCalculator {
 
         // Agregasi metrik transaksi dalam satu lintasan (single-pass) untuk menekan GC & iterasi ganda.
         var totalGalon = 0
-        var totalGalonMineral = 0
         var totalOmzetPenjualan = 0.0
         var penjualanTunaiLangsung = 0.0
         var kasTunaiDariJual = 0.0
@@ -346,11 +471,6 @@ object LaporanFinanceCalculator {
             val tx = detail.transaksi
             val qty = tx.jumlah
             totalGalon += qty
-            if (tx.waterType.equals(Transaksi.WATER_TYPE_MINERAL, ignoreCase = true) ||
-                detail.produk?.nama_produk?.contains("mineral", ignoreCase = true) == true
-            ) {
-                totalGalonMineral += qty
-            }
             if (tx.total_harga.isFinite()) {
                 totalOmzetPenjualan += tx.total_harga
             }
@@ -362,7 +482,11 @@ object LaporanFinanceCalculator {
             val initialCash = if (rawInitial.isFinite()) rawInitial.coerceAtLeast(0.0) else 0.0
             penjualanTunaiLangsung += initialCash
             if (initialCash > 0.0) {
-                if (isNonCashPaymentMethod(tx.metode_bayar)) {
+                val wasLaterSettledDp = tx.status.equals("Lunas", ignoreCase = true) &&
+                    tx.tanggalBayar != null &&
+                    tx.tanggalBayar != tx.tanggal &&
+                    initialCash < tx.total_harga - 0.5
+                if (!wasLaterSettledDp && isNonCashPaymentMethod(tx.metode_bayar)) {
                     kasTransferDariJual += initialCash
                 } else {
                     kasTunaiDariJual += initialCash
@@ -383,7 +507,6 @@ object LaporanFinanceCalculator {
                 }
             }
         }
-        val totalGalonRo = (totalGalon - totalGalonMineral).coerceAtLeast(0)
 
         var pelunasanKasbonPeriode = 0.0
         var kasTunaiDariKasbon = 0.0
@@ -463,8 +586,6 @@ object LaporanFinanceCalculator {
             filteredExp = filteredExp,
             filteredKasbonLogs = filteredKasbonLogs,
             totalGalon = totalGalon,
-            totalGalonRo = totalGalonRo,
-            totalGalonMineral = totalGalonMineral,
             totalOmzetPenjualan = totalOmzetPenjualan,
             penjualanTunaiLangsung = penjualanTunaiLangsung,
             pelunasanKasbonPeriode = pelunasanKasbonPeriode,
@@ -583,7 +704,8 @@ object LaporanFinanceCalculator {
         val prevEnd = previousYm.atEndOfMonth().plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli() - 1L
 
         val activeAllTx = allTransaksi.filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
-        val initialCashMap = computeInitialCashByTxId(activeAllTx, allKasbonLogs)
+        val effectiveLogs = filterEffectiveKasbonLogs(allTransaksi, allKasbonLogs)
+        val initialCashMap = computeInitialCashByTxId(allTransaksi, effectiveLogs)
 
         var bulanIniKas = 0.0
         var bulanLaluKas = 0.0
@@ -597,7 +719,7 @@ object LaporanFinanceCalculator {
                 in prevStart..prevEnd -> bulanLaluKas += initial
             }
         }
-        for (log in allKasbonLogs) {
+        for (log in effectiveLogs) {
             val amount = log.jumlah_bayar
             if (!amount.isFinite() || amount <= 0.0) continue
             when (log.tanggal) {
@@ -633,11 +755,12 @@ object LaporanFinanceCalculator {
         val monthEnd = ym.atEndOfMonth().plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli() - 1L
 
         val activeAllTx = allTransaksi.filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
-        val initialCashMap = computeInitialCashByTxId(activeAllTx, allKasbonLogs)
+        val effectiveLogs = filterEffectiveKasbonLogs(allTransaksi, allKasbonLogs)
+        val initialCashMap = computeInitialCashByTxId(allTransaksi, effectiveLogs)
         val core = computePeriodCoreTotals(
             activeAllTx = activeAllTx,
             allPengeluaran = allPengeluaran,
-            allKasbonLogs = allKasbonLogs,
+            allKasbonLogs = effectiveLogs,
             startTime = monthStart,
             endTime = monthEnd,
             initialCashByTxId = initialCashMap
@@ -762,8 +885,8 @@ object LaporanFinanceCalculator {
         allKasbonLogs: List<KasbonLog>,
         zoneId: ZoneId = ZoneId.systemDefault()
     ): List<FinancialTrendPoint> {
-        val activeAllTx = allTransaksi.filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
-        val initialCashMap = computeInitialCashByTxId(activeAllTx, allKasbonLogs)
+        val effectiveLogs = filterEffectiveKasbonLogs(allTransaksi, allKasbonLogs)
+        val initialCashMap = computeInitialCashByTxId(allTransaksi, effectiveLogs)
         val filteredLogs = summary.filteredKasbonLogs.map { it.log }
         return buildTrendPoints(
             filteredTx = summary.filteredTx,
@@ -877,10 +1000,49 @@ object LaporanFinanceCalculator {
         return false
     }
 
-    private fun extractReferencedNotaIds(catatan: String?): List<Int> {
+    internal fun extractReferencedSyncIds(transaksiSyncIds: String?): List<String> {
+        return extractReferencedSyncAllocations(transaksiSyncIds).map { it.first }
+    }
+
+    internal fun extractReferencedSyncAllocations(transaksiSyncIds: String?): List<Pair<String, Double?>> {
+        if (transaksiSyncIds.isNullOrBlank()) return emptyList()
+        return transaksiSyncIds.split(',')
+            .mapNotNull { token ->
+                val clean = token.trim()
+                if (clean.isEmpty()) return@mapNotNull null
+                val sepIdx = clean.lastIndexOf(':')
+                if (sepIdx > 0) {
+                    val syncId = clean.substring(0, sepIdx).trim()
+                    if (syncId.isEmpty()) return@mapNotNull null
+                    val amt = clean.substring(sepIdx + 1).trim().toDoubleOrNull()
+                        ?.takeIf { it.isFinite() && it > 0.0 }
+                    syncId to amt
+                } else {
+                    clean to null
+                }
+            }
+    }
+
+    internal fun extractReferencedNotaIds(catatan: String?): List<Int> {
         if (catatan.isNullOrBlank()) return emptyList()
         return NOTA_REF_REGEX.findAll(catatan)
             .mapNotNull { it.groupValues.getOrNull(1)?.toIntOrNull() }
+            .toList()
+    }
+
+    internal fun extractReferencedNotaAllocations(catatan: String?): List<Pair<Int, Double?>> {
+        if (catatan.isNullOrBlank()) return emptyList()
+        return NOTA_ALLOC_REGEX.findAll(catatan)
+            .mapNotNull { match ->
+                val id = match.groupValues.getOrNull(1)?.toIntOrNull() ?: return@mapNotNull null
+                val rawAmt = match.groupValues.getOrNull(2).orEmpty()
+                val parsedAmt = if (rawAmt.isNotBlank()) {
+                    rawAmt.replace(".", "").replace(",", ".").toDoubleOrNull()
+                } else {
+                    null
+                }
+                id to parsedAmt
+            }
             .toList()
     }
 
@@ -1117,6 +1279,7 @@ object LaporanFinanceCalculator {
         zoneId: ZoneId = ZoneId.systemDefault()
     ): DashboardSevenDayTrend {
         val activeTx = allTransaksi.filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
+        val effectiveLogs = filterEffectiveKasbonLogs(allTransaksi, allKasbonLogs)
         val today = Instant.ofEpochMilli(nowMillis).atZone(zoneId).toLocalDate()
         val windowStart = today.minusDays(6)
         val prevWindowStart = today.minusDays(13)
@@ -1125,7 +1288,7 @@ object LaporanFinanceCalculator {
         val windowStartMillis = prevWindowStart.atStartOfDay(zoneId).toInstant().toEpochMilli()
         val windowEndMillis = today.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli() - 1L
 
-        val initialCashByTxId = computeInitialCashByTxId(activeTx, allKasbonLogs)
+        val initialCashByTxId = computeInitialCashByTxId(allTransaksi, effectiveLogs)
 
         data class DayAccumulator(
             var kasMasuk: Double = 0.0,
@@ -1159,7 +1322,7 @@ object LaporanFinanceCalculator {
             }
         }
 
-        for (log in allKasbonLogs) {
+        for (log in effectiveLogs) {
             if (log.tanggal !in windowStartMillis..windowEndMillis) continue
             val logDate = Instant.ofEpochMilli(log.tanggal).atZone(zoneId).toLocalDate()
             val paid = log.jumlah_bayar.coerceAtLeast(0.0)

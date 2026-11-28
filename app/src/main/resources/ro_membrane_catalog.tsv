@@ -1,0 +1,182 @@
+# Katalog Datasheet Membran RO (TSV UTF-8)
+# Record types: BRAND, ALIAS, STALE_GPD, SPEC
+BRAND	Vontron
+BRAND	DuPont FilmTec
+BRAND	CSM (Toray)
+BRAND	LG Chem
+BRAND	Hydranautics
+BRAND	Toray
+BRAND	KeenSen
+BRAND	Nanovita
+BRAND	Hidrotek
+BRAND	Luso
+BRAND	Oltremare
+
+ALIAS	re4040ul	CSM (Toray)	RE4040-BLN
+ALIAS	csmre4040ul	CSM (Toray)	RE4040-BLN
+ALIAS	re4021ul	CSM (Toray)	RE4021-BLN
+ALIAS	csmre4021ul	CSM (Toray)	RE4021-BLN
+ALIAS	bw308040	DuPont FilmTec	BW30-400
+ALIAS	filmtecbw308040	DuPont FilmTec	BW30-400
+ALIAS	dupontfilmtecbw308040	DuPont FilmTec	BW30-400
+ALIAS	ulp1812100	Vontron	ULP2012-100
+ALIAS	vontronulp1812100	Vontron	ULP2012-100
+ALIAS	lusoulp4040	Hidrotek	ULP-4040
+ALIAS	nanovita4040	Nanovita	ULP-4040
+ALIAS	nanovitaulp4040	Nanovita	ULP-4040
+ALIAS	sw4040	Vontron	SW21-4040
+ALIAS	vontronsw4040	Vontron	SW21-4040
+ALIAS	sw8040	Vontron	SW22-8040
+ALIAS	vontronsw8040	Vontron	SW22-8040
+ALIAS	filmtecsw4040	DuPont FilmTec	SW30-4040
+ALIAS	filmtecsw304040	DuPont FilmTec	SW30-4040
+ALIAS	dupontsw304040	DuPont FilmTec	SW30-4040
+ALIAS	bln4040	CSM (Toray)	RE4040-BLN
+ALIAS	blf4040	CSM (Toray)	RE4040-BLF
+ALIAS	blf4021	CSM (Toray)	RE4021-BLF
+ALIAS	tm710	Toray	TM710D
+ALIAS	tmg10	Toray	TMG10D
+ALIAS	tm720d	Toray	TM720D-400
+ALIAS	tmg20d	Toray	TMG20D-400
+ALIAS	espa1	Hydranautics	ESPA1-4040
+ALIAS	espa2	Hydranautics	ESPA2-4040
+ALIAS	espa4	Hydranautics	ESPA4-4040
+ALIAS	cpa2	Hydranautics	CPA2-4040
+ALIAS	cpa3	Hydranautics	CPA3
+ALIAS	bw30440	DuPont FilmTec	BW30HR-440i
+ALIAS	bw30fr400	DuPont FilmTec	BW30FR-400/34
+ALIAS	lchr4040	DuPont FilmTec	LC HR-4040
+ALIAS	taptec4040	DuPont FilmTec	TapTec LC HF-4040
+ALIAS	181250	Vontron	ULP1812-50
+ALIAS	vontron181250	Vontron	ULP1812-50
+ALIAS	181275	Vontron	ULP1812-75
+ALIAS	2812200	Vontron	ULP2812-200
+ALIAS	3012200	Vontron	ULP2812-200
+ALIAS	3012300	Vontron	ULP3012-300
+ALIAS	3013400	Vontron	ULP3013-400
+ALIAS	3013600	Vontron	ULP3013-600
+ALIAS	3013800	Vontron	ULP3013-800
+ALIAS	32131000	Vontron	ULP3213-1000
+ALIAS	luso4040	Luso	LP-4040
+
+STALE_GPD	ulp214040	2400
+STALE_GPD	lp214040	2800
+STALE_GPD	lp214021	1000
+STALE_GPD	ulp228040	10500
+STALE_GPD	ulp328040	12100
+STALE_GPD	re4040bln	2400
+STALE_GPD	re4021bln	950
+STALE_GPD	lgbw4040es	2400
+STALE_GPD	lgbw4040ues	2400
+STALE_GPD	keensenulp4040	2400
+STALE_GPD	low14040	2500
+
+# SPEC columns: id, brand, modelCode, category, gpdPerUnit, psiHint, maxFeedTdsPpm, maxFeedTdsHint, nominalRejectionPercent, minRejectionPercent, testPressurePsi, testFeedNaClPpm, activeAreaSqFt, operatingPhRange, cipSafePhRange, cipMaxTempCelsius, maxOperatingPressurePsi, freeChlorineMaxPpm, notes, applicationType, testRecoveryPercent, feedSpacerMil
+SPEC	vontron_ulp21_4040	Vontron	ULP21-4040	SIZE_4040	2600	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.5	99.0	150	1500	100	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Vontron (100 ft²): 2.600 GPD / 99,5%. Catatan: batch lama 85 ft² = 2.400 GPD / 99,0%.			
+SPEC	vontron_ulp31_4040	Vontron	ULP31-4040	SIZE_4040	2000	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.6	99.0	150	1500	100	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Seri Ultra Low Pressure rejeksi tinggi (99,6%) untuk kemurnian air lebih ketat pada 150 PSI.			
+SPEC	vontron_lp21_4040	Vontron	LP21-4040	SIZE_4040	2400	225 PSI	8000	Aplikasi payau s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.3	225	2000	90	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Vontron LP21-4040 (90 ft²): 2.400 GPD pada 225 PSI untuk air payau / TDS tinggi.			
+SPEC	vontron_lp22_4040	Vontron	LP22-4040	SIZE_4040	2800	225 PSI	8000	Aplikasi payau debit tinggi s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.3	225	2000	100	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Vontron LP22-4040 (100 ft²): 2.800 GPD @ 225 PSI untuk air payau berkapasitas besar.			
+SPEC	vontron_xlp11_4040	Vontron	XLP11-4040	SIZE_4040	2000	100 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 500 ppm NaCl)	98.0	97.5	100	500	85	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Vontron XLP11-4040 (85 ft²): 2.000 GPD / 98,0% pada 100 PSI. Varian 100 ft² = 2.600 GPD / 99,2%.			
+SPEC	vontron_ulp21_4021	Vontron	ULP21-4021	SIZE_4021	950	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl, Rec. 8%)	99.0	98.5	150	1500	36	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Vontron ULP21-4021 (36 ft²): 950 GPD (3,6 m³/hari) pada 150 PSI.			
+SPEC	vontron_lp21_4021	Vontron	LP21-4021	SIZE_4021	900	225 PSI	5000	Aplikasi s.d. 5.000 ppm (Uji lab 2.000 ppm NaCl, Rec. 8%)	99.5	99.0	225	2000	36	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Vontron LP21-4021 (36 ft²): 900 GPD (3,4 m³/hari) pada 225 PSI.			
+SPEC	vontron_xlp11_4021	Vontron	XLP11-4021	SIZE_4021	950	100 PSI	1000	Aplikasi hemat energi < 1.000 ppm (Uji lab 500 ppm NaCl, Rec. 8%)	98.5	97.5	100	500	36	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Vontron XLP11-4021 (36 ft²): 950 GPD @ 100 PSI untuk depot air baku PDAM.			
+SPEC	vontron_ulp22_8040	Vontron	ULP22-8040	SIZE_8040	12100	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.0	98.5	150	1500	400	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Vontron ULP22-8040 (400 ft²): 12.100 GPD (45,8 m³/hari) pada 150 PSI.			
+SPEC	vontron_ulp32_8040	Vontron	ULP32-8040	SIZE_8040	10500	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.5	99.0	150	1500	400	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Vontron ULP32-8040 (400 ft²): 10.500 GPD (39,7 m³/hari) dengan rejeksi tinggi 99,5%.			
+SPEC	vontron_lp21_8040	Vontron	LP21-8040	SIZE_8040	9600	225 PSI	8000	Aplikasi payau s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.3	225	2000	365	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Vontron LP21-8040 (365 ft²): 9.600 GPD (36,3 m³/hari) pada 225 PSI.			
+SPEC	vontron_lp22_8040	Vontron	LP22-8040	SIZE_8040	10500	225 PSI	8000	Aplikasi payau industri s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.3	225	2000	400	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Vontron LP22-8040 (400 ft²): 10.500 GPD (39,7 m³/hari) @ 225 PSI.			
+SPEC	vontron_fr22_8040	Vontron	FR22-8040	SIZE_8040	10000	225 PSI	5000	Aplikasi anti-fouling s.d. 5.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.0	225	2000	400	pH 3,0 – 10,0	pH 1,0 – 12,0	45	600	0.1	Datasheet resmi Vontron FR22-8040 (34 mil spacer): 10.000 GPD @ 225 PSI untuk air keruh / biofouling.	FOULING_RESISTANT		34
+SPEC	vontron_xlp12_8040	Vontron	XLP12-8040	SIZE_8040	12800	100 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 500 ppm NaCl)	99.2	97.5	100	500	400	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Vontron XLP12-8040 (400 ft²): 12.800 GPD (48,4 m³/hari) pada 100 PSI.			
+SPEC	vontron_ulp1812_50	Vontron	ULP1812-50	RUMAHAN	50	60 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 250 ppm NaCl)	99.0	97.0	60	250		pH 3,0 – 10,0	pH 2,0 – 12,0	45	300	0.1	Datasheet resmi Vontron ULP1812-50: 50 GPD (0,19 m³/hari) pada 60 PSI untuk dispenser / rumah tangga.			
+SPEC	vontron_ulp1812_75	Vontron	ULP1812-75	RUMAHAN	75	60 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 250 ppm NaCl)	97.5	96.0	60	250		pH 3,0 – 10,0	pH 2,0 – 12,0	45	300	0.1	Datasheet resmi Vontron ULP1812-75: 75 GPD pada 60 PSI (elemen rumahan dianjurkan diganti baru, bukan CIP).			
+SPEC	vontron_ulp2012_100	Vontron	ULP2012-100	RUMAHAN	100	60 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 250 ppm NaCl)	97.5	95.0	60	250		pH 3,0 – 10,0	pH 2,0 – 12,0	45	300	0.1	Datasheet resmi Vontron ULP2012-100 (kode resmi 100 GPD diameter 2 inci): 100 GPD pada 60 PSI.			
+SPEC	vontron_ulp2812_200	Vontron	ULP2812-200	RUMAHAN	200	70 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 250 ppm NaCl)	97.0	95.0	70	250		pH 3,0 – 10,0	pH 2,0 – 12,0	45	300	0.1	Datasheet resmi Vontron ULP2812-200: 200 GPD @ 70 PSI untuk mesin RO kafe / kantor.			
+SPEC	vontron_ulp3012_300	Vontron	ULP3012-300	RUMAHAN	300	80 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 250 ppm NaCl)	97.0	95.0	80	250		pH 3,0 – 10,0	pH 2,0 – 12,0	45	300	0.1	Datasheet resmi Vontron ULP3012-300: 300 GPD @ 80 PSI untuk restoran / minuman kekinian.			
+SPEC	vontron_ulp3013_400	Vontron	ULP3013-400	RUMAHAN	400	100 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 500 ppm NaCl)	95.0	93.0	100	500		pH 3,0 – 10,0	pH 2,0 – 12,0	45	300	0.1	Datasheet resmi Vontron ULP3013-400: 400 GPD pada 100 PSI untuk mesin RO komersial ringan / kafe.			
+SPEC	vontron_ulp3013_600	Vontron	ULP3013-600	RUMAHAN	600	100 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 500 ppm NaCl)	98.0	96.0	100	500		pH 3,0 – 10,0	pH 2,0 – 12,0	45	300	0.1	Datasheet resmi Vontron ULP3013-600: 600 GPD pada 100 PSI (rejeksi stabil 98,0%).			
+SPEC	vontron_ulp3013_800	Vontron	ULP3013-800	RUMAHAN	800	100 PSI	1000	Aplikasi tankless < 1.000 ppm (Uji lab 250 ppm NaCl, Rec. 50%)	97.0	95.0	100	250		pH 3,0 – 10,0	pH 2,0 – 12,0	45	300	0.1	Datasheet resmi Vontron ULP3013-800: 800 GPD (3,02 m³/hari) @ 100 PSI, recovery uji 50% untuk RO langsung minum.		50	
+SPEC	vontron_ulp3213_1000	Vontron	ULP3213-1000	RUMAHAN	1000	100 PSI	1000	Aplikasi tankless 1.000 GPD < 1.000 ppm (Uji lab 500 ppm NaCl)	97.0	95.0	100	500		pH 3,0 – 10,0	pH 2,0 – 12,0	45	300	0.1	Datasheet resmi Vontron ULP3213-1000: 1.000 GPD @ 100 PSI untuk kafe / mesin RO mini depot.		50	
+SPEC	vontron_sw21_4040	Vontron	SW21-4040	SIZE_4040	1900	800 PSI	40000	Aplikasi air laut / payau tinggi s.d. 40.000 ppm (Uji lab 32.000 ppm NaCl)	99.5	99.2	800	32000	85	pH 3,0 – 10,0	pH 1,0 – 12,0	45	1000	0.1	Datasheet resmi Vontron SW21-4040 (85 ft²): 1.900 GPD @ 800 PSI, rejeksi 99,5% untuk desalinasi air laut & payau tinggi.			
+SPEC	vontron_sw31_4040	Vontron	SW31-4040	SIZE_4040	1800	800 PSI	40000	Aplikasi air laut rejeksi tinggi s.d. 40.000 ppm (Uji lab 32.000 ppm NaCl)	99.7	99.5	800	32000	85	pH 3,0 – 10,0	pH 1,0 – 12,0	45	1000	0.1	Datasheet resmi Vontron SW31-4040 (85 ft²): 1.800 GPD @ 800 PSI, rejeksi tinggi 99,7%.			
+SPEC	vontron_sw11_4040	Vontron	SW11-4040	SIZE_4040	1600	800 PSI	35000	Aplikasi air laut s.d. 35.000 ppm (Uji lab 32.000 ppm NaCl)	99.2	99.0	800	32000	85	pH 3,0 – 10,0	pH 1,0 – 12,0	45	1000	0.1	Datasheet resmi Vontron SW11-4040 (85 ft²): 1.600 GPD @ 800 PSI.			
+SPEC	vontron_sw22_8040	Vontron	SW22-8040	SIZE_8040	9000	800 PSI	40000	Aplikasi desalinasi industri s.d. 40.000 ppm (Uji lab 32.000 ppm NaCl)	99.5	99.3	800	32000	400	pH 3,0 – 10,0	pH 1,0 – 12,0	45	1000	0.1	Datasheet resmi Vontron SW22-8040 (400 ft²): 9.000 GPD (34 m³/hari) @ 800 PSI.			
+SPEC	vontron_sw32_8040	Vontron	SW32-8040	SIZE_8040	8500	800 PSI	40000	Aplikasi desalinasi industri rejeksi tinggi s.d. 40.000 ppm (Uji lab 32.000 ppm NaCl)	99.7	99.5	800	32000	400	pH 3,0 – 10,0	pH 1,0 – 12,0	45	1000	0.1	Datasheet resmi Vontron SW32-8040 (400 ft²): 8.500 GPD (32,2 m³/hari) @ 800 PSI, rejeksi 99,7%.			
+SPEC	vontron_sw21_4021	Vontron	SW21-4021	SIZE_4021	650	800 PSI	40000	Aplikasi air laut 4021 s.d. 40.000 ppm (Uji lab 32.000 ppm NaCl)	99.5	99.0	800	32000	36	pH 3,0 – 10,0	pH 1,0 – 12,0	45	1000	0.1	Datasheet resmi Vontron SW21-4021 (36 ft²): 650 GPD @ 800 PSI.			
+SPEC	vontron_sw11_2540	Vontron	SW11-2540	SIZE_4021	700	800 PSI	35000	Aplikasi air laut kapal / compact s.d. 35.000 ppm (Uji lab 32.000 ppm NaCl)	99.2	99.0	800	32000	28	pH 3,0 – 10,0	pH 1,0 – 12,0	45	1000	0.1	Datasheet resmi Vontron SW11-2540: 700 GPD @ 800 PSI.			
+SPEC	vontron_ulp11_4040	Vontron	ULP11-4040	SIZE_4040	2400	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.0	98.5	150	1500	85	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Vontron ULP11-4040 (85 ft²): 2.400 GPD @ 150 PSI.			
+SPEC	vontron_ulp11_4021	Vontron	ULP11-4021	SIZE_4021	900	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	98.5	98.0	150	1500	36	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Vontron ULP11-4021 (36 ft²): 900 GPD @ 150 PSI.			
+SPEC	vontron_fr21_4040	Vontron	FR21-4040	SIZE_4040	2200	225 PSI	2000	Aplikasi anti-fouling air keruh < 2.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.2	225	2000	85	pH 3,0 – 10,0	pH 1,0 – 12,0	45	600	0.1	Datasheet resmi Vontron FR21-4040 (34 mil spacer): 2.200 GPD @ 225 PSI dengan permukaan tahan kotoran / fouling.	FOULING_RESISTANT		34
+SPEC	filmtec_tw30_4040	DuPont FilmTec	TW30-4040	SIZE_4040	2400	225 PSI	2000	Aplikasi air baku < 2.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.0	225	2000	87	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi DuPont FilmTec TW30-4040 (87 ft²): 2.400 GPD / 99,5%, toleransi CIP 30 mnt pH 1–13.			
+SPEC	filmtec_bw30_4040	DuPont FilmTec	BW30-4040	SIZE_4040	2400	225 PSI	8000	Aplikasi payau s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.0	225	2000	78	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi DuPont FilmTec BW30-4040 (78 ft²): 2.400 GPD pada 225 PSI untuk air payau / kapur tinggi.			
+SPEC	filmtec_lchr_4040	DuPont FilmTec	LC HR-4040	SIZE_4040	2900	225 PSI	8000	Aplikasi komersial debit & rejeksi tinggi s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.7	99.5	225	2000	94	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi DuPont FilmTec LC HR-4040 (94 ft²): 2.900 GPD / 99,7% (min 99,5%) @ 225 PSI.			
+SPEC	filmtec_xle_4040	DuPont FilmTec	XLE-4040	SIZE_4040	2600	100 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 500 ppm NaCl)	99.0	97.0	100	500	87	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi DuPont FilmTec XLE-4040 (87 ft²): 2.600 GPD pada 100 PSI. Varian XLE PRO-4040 = 2.750 GPD @ 125 PSI.			
+SPEC	filmtec_taptec_hf4040	DuPont FilmTec	TapTec LC HF-4040	SIZE_4040	2800	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.0	98.5	150	1500	85	pH 3,0 – 10,0	pH 2,0 – 12,0	35	600	0.1	Datasheet resmi DuPont TapTec LC HF-4040: 2.800 GPD @ 150 PSI dengan batas suhu operasi & CIP ketat maks. 35°C.			
+SPEC	filmtec_bw30_400	DuPont FilmTec	BW30-400	SIZE_8040	10500	225 PSI	8000	Aplikasi payau s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.0	225	2000	400	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi DuPont FilmTec BW30-400 (kode resmi 8040, 400 ft²): 10.500 GPD pada 225 PSI.			
+SPEC	filmtec_bw30hr_440i	DuPont FilmTec	BW30HR-440i	SIZE_8040	12650	225 PSI	8000	Aplikasi industri kapasitas & rejeksi tinggi s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.7	99.4	225	2000	440	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi DuPont FilmTec BW30HR-440i (440 ft², iLEC): 12.650 GPD / 99,7% (min 99,4%) @ 225 PSI.			
+SPEC	filmtec_bw30fr_400_34	DuPont FilmTec	BW30FR-400/34	SIZE_8040	10500	225 PSI	8000	Aplikasi anti-fouling 34 mil s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.0	225	2000	400	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi DuPont FilmTec BW30FR-400/34 (spacer 34 mil): 10.500 GPD @ 225 PSI tahan biofouling.	FOULING_RESISTANT		34
+SPEC	filmtec_tw30_1812_50	DuPont FilmTec	TW30-1812-50	RUMAHAN	50	50 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 250 ppm NaCl)	98.0	96.0	50	250		pH 2,0 – 11,0	pH 2,0 – 11,0	45	300	0.1	Datasheet resmi DuPont FilmTec TW30-1812-50: 50 GPD (7,9 L/jam) pada 50 PSI untuk RO rumahan.			
+SPEC	filmtec_tw30_1812_75	DuPont FilmTec	TW30-1812-75	RUMAHAN	75	50 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 250 ppm NaCl)	98.0	96.0	50	250		pH 2,0 – 11,0	pH 2,0 – 11,0	45	300	0.1	Datasheet resmi DuPont FilmTec TW30-1812-75: 75 GPD pada 50 PSI (elemen rumahan maks. 300 PSI).			
+SPEC	filmtec_tw30_1812_100hr	DuPont FilmTec	TW30-1812-100HR	RUMAHAN	100	50 PSI	1000	Aplikasi rejeksi tinggi < 1.000 ppm (Uji lab 500 ppm NaCl)	99.0	97.5	50	500		pH 2,0 – 11,0	pH 2,0 – 11,0	45	300	0.1	Datasheet resmi DuPont FilmTec TW30-1812-100HR: 100 GPD / 99,0% pada 50 PSI.			
+SPEC	filmtec_sw30_4040	DuPont FilmTec	SW30-4040	SIZE_4040	1950	800 PSI	45000	Aplikasi desalinasi air laut s.d. 45.000 ppm (Uji lab 32.000 ppm NaCl)	99.4	99.2	800	32000	80	pH 2,0 – 11,0	pH 1,0 – 13,0	45	1000	0.1	Datasheet resmi DuPont FilmTec SW30-4040 (80 ft²): 1.950 GPD @ 800 PSI untuk air laut & payau tinggi.			
+SPEC	filmtec_sw30hr_380	DuPont FilmTec	SW30HR-380	SIZE_8040	6600	800 PSI	45000	Aplikasi air laut industri rejeksi tinggi s.d. 45.000 ppm (Uji lab 32.000 ppm NaCl)	99.7	99.5	800	32000	380	pH 2,0 – 11,0	pH 1,0 – 13,0	45	1200	0.1	Datasheet resmi DuPont FilmTec SW30HR-380 (380 ft²): 6.600 GPD @ 800 PSI, rejeksi 99,7%.			
+SPEC	filmtec_sw30_2540	DuPont FilmTec	SW30-2540	SIZE_4021	700	800 PSI	45000	Aplikasi air laut kapal / compact s.d. 45.000 ppm (Uji lab 32.000 ppm NaCl)	99.4	99.2	800	32000	29	pH 2,0 – 11,0	pH 1,0 – 13,0	45	1000	0.1	Datasheet resmi DuPont FilmTec SW30-2540 (29 ft²): 700 GPD @ 800 PSI.			
+SPEC	filmtec_sw30xle_400	DuPont FilmTec	SW30XLE-400	SIZE_8040	9000	700 PSI	45000	Aplikasi desalinasi hemat energi s.d. 45.000 ppm (Uji lab 32.000 ppm NaCl)	99.7	99.5	700	32000	400	pH 2,0 – 11,0	pH 1,0 – 13,0	45	1200	0.1	Datasheet resmi DuPont FilmTec SW30XLE-400 (400 ft²): 9.000 GPD @ 700 PSI.			
+SPEC	filmtec_tw30_4021	DuPont FilmTec	TW30-4021	SIZE_4021	900	225 PSI	2000	Aplikasi tap water < 2.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.0	225	2000	35	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi DuPont FilmTec TW30-4021 (35 ft²): 900 GPD @ 225 PSI.			
+SPEC	filmtec_bw30_4021	DuPont FilmTec	BW30-4021	SIZE_4021	900	225 PSI	8000	Aplikasi payau s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.0	225	2000	35	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi DuPont FilmTec BW30-4021 (35 ft²): 900 GPD @ 225 PSI.			
+SPEC	filmtec_bw30_365	DuPont FilmTec	BW30-365	SIZE_8040	9500	225 PSI	8000	Aplikasi payau industri s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.0	225	2000	365	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi DuPont FilmTec BW30-365 (365 ft²): 9.500 GPD @ 225 PSI.			
+SPEC	filmtec_lc_le4040	DuPont FilmTec	LC LE-4040	SIZE_4040	2500	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.2	99.0	150	1500	85	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi DuPont FilmTec LC LE-4040: 2.500 GPD @ 150 PSI (Low Energy commercial).			
+SPEC	csm_re4040_bln	CSM (Toray)	RE4040-BLN	SIZE_4040	2600	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.4	99.0	150	1500	85	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.05	Datasheet resmi CSM Toray RE4040-BLN (85 ft²): 2.600 GPD pada 150 PSI, klorin bebas < 0,05 ppm.			
+SPEC	csm_re4040_blf	CSM (Toray)	RE4040-BLF	SIZE_4040	2500	100 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 500 ppm NaCl)	99.2	99.0	100	500	85	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.05	Datasheet resmi CSM Toray RE4040-BLF (Ultra Low Pressure, 85 ft²): 2.500 GPD pada 100 PSI / 500 ppm NaCl.			
+SPEC	csm_re4040_be	CSM (Toray)	RE4040-BE	SIZE_4040	2400	225 PSI	8000	Aplikasi payau s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.7	99.4	225	2000	85	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.05	Datasheet resmi CSM Toray RE4040-BE (Brackish High Rejection, 85 ft²): 2.400 GPD / 99,7% (min 99,4%).			
+SPEC	csm_re4040_te	CSM (Toray)	RE4040-TE	SIZE_4040	2400	225 PSI	2000	Aplikasi tap water < 2.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.0	225	2000	85	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.05	Datasheet resmi CSM Toray RE4040-TE (Tap Water, 85 ft²): 2.400 GPD pada 225 PSI.			
+SPEC	csm_re4021_bln	CSM (Toray)	RE4021-BLN	SIZE_4021	1050	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.2	99.0	150	1500	35	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.05	Datasheet resmi CSM Toray RE4021-BLN (35 ft²): 1.050 GPD (4,0 m³/hari) pada 150 PSI.			
+SPEC	csm_re4021_blf	CSM (Toray)	RE4021-BLF	SIZE_4021	1200	150 PSI	2000	Aplikasi high-flow 4021 < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.2	99.0	150	1500	35	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.05	Datasheet resmi CSM Toray RE4021-BLF (35 ft²): 1.200 GPD (4,5 m³/hari) @ 150 PSI.			
+SPEC	csm_re4021_be	CSM (Toray)	RE4021-BE	SIZE_4021	1000	225 PSI	6000	Aplikasi payau s.d. 6.000 ppm (Uji lab 2.000 ppm NaCl)	99.7	99.4	225	2000	35	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.05	Datasheet resmi CSM Toray RE4021-BE (35 ft²): 1.000 GPD (3,8 m³/hari) rejeksi 99,7% pada 225 PSI.			
+SPEC	csm_re4021_te	CSM (Toray)	RE4021-TE	SIZE_4021	1000	225 PSI	2000	Aplikasi tap water < 2.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.0	225	2000	35	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.05	Datasheet resmi CSM Toray RE4021-TE (35 ft²): 1.000 GPD @ 225 PSI.			
+SPEC	csm_re8040_bln	CSM (Toray)	RE8040-BLN	SIZE_8040	12000	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.2	99.0	150	1500	400	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.05	Datasheet resmi CSM Toray RE8040-BLN (400 ft²): 12.000 GPD (45,4 m³/hari) pada 150 PSI.			
+SPEC	csm_re4040_shn	CSM (Toray)	RE4040-SHN	SIZE_4040	1500	800 PSI	40000	Aplikasi air laut desalinasi s.d. 40.000 ppm (Uji lab 32.000 ppm NaCl)	99.75	99.5	800	32000	85	pH 2,0 – 11,0	pH 1,0 – 13,0	45	1000	0.05	Datasheet resmi CSM Toray RE4040-SHN (Seawater, 85 ft²): 1.500 GPD / 99,75% @ 800 PSI.			
+SPEC	csm_re8040_shn	CSM (Toray)	RE8040-SHN	SIZE_8040	6500	800 PSI	40000	Aplikasi air laut industri s.d. 40.000 ppm (Uji lab 32.000 ppm NaCl)	99.75	99.5	800	32000	400	pH 2,0 – 11,0	pH 1,0 – 13,0	45	1200	0.05	Datasheet resmi CSM Toray RE8040-SHN (400 ft²): 6.500 GPD / 99,75% @ 800 PSI.			
+SPEC	csm_re4040_fln	CSM (Toray)	RE4040-FLN	SIZE_4040	2600	150 PSI	2000	Aplikasi anti-fouling < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.5	99.2	150	1500	85	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.05	Datasheet resmi CSM Toray RE4040-FLN (Fouling Resistant, 34 mil): 2.600 GPD @ 150 PSI.	FOULING_RESISTANT		34
+SPEC	csm_re8040_fln	CSM (Toray)	RE8040-FLN	SIZE_8040	11500	150 PSI	2000	Aplikasi anti-fouling industri < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.5	99.2	150	1500	400	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.05	Datasheet resmi CSM Toray RE8040-FLN (Fouling Resistant 34 mil): 11.500 GPD @ 150 PSI.	FOULING_RESISTANT		34
+SPEC	csm_re8040_blf	CSM (Toray)	RE8040-BLF	SIZE_8040	12000	100 PSI	1000	Aplikasi hemat energi s.d. 1.000 ppm (Uji lab 500 ppm NaCl)	99.2	99.0	100	500	400	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.05	Datasheet resmi CSM Toray RE8040-BLF (Ultra Low Pressure): 12.000 GPD @ 100 PSI.			
+SPEC	csm_re8040_be	CSM (Toray)	RE8040-BE	SIZE_8040	10500	225 PSI	8000	Aplikasi payau rejeksi tinggi s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.7	99.4	225	2000	400	pH 2,0 – 11,0	pH 1,0 – 13,0	45	600	0.05	Datasheet resmi CSM Toray RE8040-BE: 10.500 GPD @ 225 PSI, rejeksi 99,7%.			
+SPEC	csm_re1812_50	CSM (Toray)	RE1812-50	RUMAHAN	50	60 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 200 ppm NaCl)	98.0	96.0	60	200		pH 2,0 – 11,0	pH 2,0 – 12,0	45	300	0.05	Datasheet resmi CSM Toray RE1812-50: 50 GPD @ 60 PSI untuk RO rumah tangga.			
+SPEC	csm_re2012_100	CSM (Toray)	RE2012-100	RUMAHAN	100	60 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 200 ppm NaCl)	98.0	96.0	60	200		pH 2,0 – 11,0	pH 2,0 – 12,0	45	300	0.05	Datasheet resmi CSM Toray RE2012-100: 100 GPD @ 60 PSI untuk RO dispenser / pantry.			
+SPEC	lg_bw4040_es	LG Chem	LG BW 4040 ES	SIZE_4040	2500	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.2	150	2000	85	pH 2,0 – 11,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi LG Chem NanoH2O BW 4040 ES (TFN, 85 ft²): 2.500 GPD / 99,5% (min 99,2%) @ 150 PSI.	ULTRA_LOW_PRESSURE		
+SPEC	lg_bw4021_es	LG Chem	LG BW 4021 ES	SIZE_4021	950	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 2.000 ppm NaCl, Rec. 8%)	99.5	99.2	150	2000	36	pH 2,0 – 11,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi LG Chem NanoH2O BW 4021 ES (TFN, 36 ft²): 950 GPD / 99,5% @ 150 PSI.	ULTRA_LOW_PRESSURE		
+SPEC	lg_bw4040_r	LG Chem	LG BW 4040 R	SIZE_4040	2500	225 PSI	8000	Aplikasi payau s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.6	99.3	225	2000	85	pH 2,0 – 11,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi LG Chem NanoH2O BW 4040 R (High Rejection, 85 ft²): 2.500 GPD / 99,6% @ 225 PSI.			
+SPEC	lg_bw4040_ues	LG Chem	LG BW 4040 UES	SIZE_4040	2700	100 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 500 ppm NaCl)	99.0	98.0	100	500	85	pH 2,0 – 11,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi LG Chem NanoH2O BW 4040 UES (Ultra Energy Saving, 85 ft²): 2.700 GPD @ 100 PSI.	ULTRA_LOW_PRESSURE		
+SPEC	lg_bw400_es	LG Chem	LG BW 400 ES	SIZE_8040	10500	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 2.000 ppm NaCl)	99.6	99.5	150	2000	400	pH 2,0 – 11,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi LG Chem NanoH2O BW 400 ES (8040, 400 ft²): 10.500 GPD / 99,6% (min 99,5%) @ 150 PSI.	ULTRA_LOW_PRESSURE		
+SPEC	lg_sw4040_r	LG Chem	LG SW 4040 R	SIZE_4040	1600	800 PSI	45000	Aplikasi desalinasi air laut s.d. 45.000 ppm (Uji lab 32.000 ppm NaCl)	99.8	99.6	800	32000	85	pH 2,0 – 11,0	pH 2,0 – 12,0	45	1000	0.1	Datasheet resmi LG Chem NanoH2O SW 4040 R (TFN): 1.600 GPD / rejeksi sangat tinggi 99,8% @ 800 PSI.			
+SPEC	lg_sw4040_gr	LG Chem	LG SW 4040 GR	SIZE_4040	1800	800 PSI	45000	Aplikasi desalinasi air laut debit tinggi s.d. 45.000 ppm (Uji lab 32.000 ppm NaCl)	99.7	99.5	800	32000	85	pH 2,0 – 11,0	pH 2,0 – 12,0	45	1000	0.1	Datasheet resmi LG Chem NanoH2O SW 4040 GR: 1.800 GPD / rejeksi 99,7% @ 800 PSI.			
+SPEC	lg_sw8040_r	LG Chem	LG SW 8040 R	SIZE_8040	6000	800 PSI	45000	Aplikasi desalinasi industri s.d. 45.000 ppm (Uji lab 32.000 ppm NaCl)	99.8	99.7	800	32000	400	pH 2,0 – 11,0	pH 2,0 – 12,0	45	1200	0.1	Datasheet resmi LG Chem NanoH2O SW 8040 R (400 ft²): 6.000 GPD / 99,8% @ 800 PSI.			
+SPEC	lg_bw4040_afr	LG Chem	LG BW 4040 AFR	SIZE_4040	2500	225 PSI	8000	Aplikasi payau anti-fouling s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.6	99.3	225	2000	85	pH 2,0 – 11,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi LG Chem NanoH2O BW 4040 AFR (Anti-Fouling Resistant, 34 mil): 2.500 GPD @ 225 PSI.	FOULING_RESISTANT		34
+SPEC	lg_bw400_ues	LG Chem	LG BW 400 UES	SIZE_8040	11500	100 PSI	1000	Aplikasi hemat energi s.d. 1.000 ppm (Uji lab 500 ppm NaCl)	99.0	98.0	100	500	400	pH 2,0 – 11,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi LG Chem NanoH2O BW 400 UES (8040): 11.500 GPD @ 100 PSI.	ULTRA_LOW_PRESSURE		
+SPEC	lg_bw400_r	LG Chem	LG BW 400 R	SIZE_8040	10500	225 PSI	8000	Aplikasi payau industri rejeksi tinggi s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.6	99.5	225	2000	400	pH 2,0 – 11,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi LG Chem NanoH2O BW 400 R (8040, 400 ft²): 10.500 GPD @ 225 PSI.			
+SPEC	hydranautics_espa1_4040	Hydranautics	ESPA1-4040	SIZE_4040	2600	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.3	99.0	150	1500	85	pH 2,0 – 10,0	pH 1,0 – 12,0	45	600	0.1	Datasheet resmi Hydranautics (Nitto) ESPA1-4040 (85 ft²): 2.600 GPD / 99,3% (min 99,0%) @ 150 PSI.			
+SPEC	hydranautics_espa2_4040	Hydranautics	ESPA2-4040	SIZE_4040	1900	150 PSI	2000	Aplikasi rejeksi ekstra ketat < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.6	99.4	150	1500	85	pH 2,0 – 10,0	pH 1,0 – 12,0	45	600	0.1	Datasheet resmi Hydranautics ESPA2-4040 (85 ft²): 1.900 GPD / 99,6% (min 99,4%) @ 150 PSI.			
+SPEC	hydranautics_espa4_4040	Hydranautics	ESPA4-4040	SIZE_4040	2500	100 PSI	1000	Aplikasi Ultra Low Pressure < 1.000 ppm (Uji lab 500 ppm NaCl)	99.2	99.0	100	500	85	pH 2,0 – 10,0	pH 1,0 – 12,0	45	600	0.1	Datasheet resmi Hydranautics ESPA4-4040 (85 ft²): 2.500 GPD / 99,2% @ 100 PSI (hemat listrik pompa).			
+SPEC	hydranautics_cpa2_4040	Hydranautics	CPA2-4040	SIZE_4040	2250	225 PSI	8000	Aplikasi payau s.d. 8.000 ppm (Uji lab 1.500 ppm NaCl)	99.5	99.2	225	1500	85	pH 2,0 – 10,0	pH 1,0 – 12,0	45	600	0.1	Datasheet resmi Hydranautics (Nitto) CPA2-4040 (85 ft²): 2.250 GPD / 99,5% (min 99,2%) @ 225 PSI.			
+SPEC	hydranautics_espa2_ld	Hydranautics	ESPA2-LD	SIZE_8040	10000	150 PSI	2000	Aplikasi industri Low Fouling (34 mil) < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.6	99.4	150	1500	400	pH 2,0 – 10,0	pH 1,0 – 12,0	45	600	0.1	Datasheet resmi Hydranautics ESPA2-LD (400 ft², 34 mil spacer): 10.000 GPD / 99,6% @ 150 PSI.	FOULING_RESISTANT		34
+SPEC	hydranautics_cpa3	Hydranautics	CPA3	SIZE_8040	11000	225 PSI	8000	Aplikasi payau industri rejeksi tinggi s.d. 8.000 ppm (Uji lab 1.500 ppm NaCl)	99.7	99.6	225	1500	400	pH 2,0 – 10,0	pH 1,0 – 12,0	45	600	0.1	Datasheet resmi Hydranautics CPA3 (400 ft²): 11.000 GPD / 99,7% (min 99,6%) @ 225 PSI.			
+SPEC	hydranautics_swc4_4040	Hydranautics	SWC4-4040	SIZE_4040	1900	800 PSI	45000	Aplikasi desalinasi air laut s.d. 45.000 ppm (Uji lab 32.000 ppm NaCl)	99.8	99.6	800	32000	85	pH 2,0 – 10,0	pH 1,0 – 12,0	45	1000	0.1	Datasheet resmi Hydranautics SWC4-4040 (85 ft²): 1.900 GPD / 99,8% @ 800 PSI.			
+SPEC	hydranautics_swc5_max	Hydranautics	SWC5-MAX	SIZE_8040	9000	800 PSI	45000	Aplikasi air laut industri s.d. 45.000 ppm (Uji lab 32.000 ppm NaCl)	99.8	99.7	800	32000	440	pH 2,0 – 10,0	pH 1,0 – 12,0	45	1200	0.1	Datasheet resmi Hydranautics SWC5-MAX (440 ft²): 9.000 GPD / 99,8% @ 800 PSI.			
+SPEC	toray_tm710d	Toray	TM710D	SIZE_4040	2600	225 PSI	8000	Aplikasi payau industri s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.8	99.5	225	2000	87	pH 2,0 – 11,0	pH 1,0 – 12,0	45	600	0.05	Datasheet resmi Toray Romembra TM710D (87 ft²): 2.600 GPD @ 225 PSI, rejeksi 99,8%.			
+SPEC	toray_tmg10d	Toray	TMG10D	SIZE_4040	2650	150 PSI	2000	Aplikasi Low Pressure < 2.000 ppm (Uji lab 2.000 ppm NaCl)	99.7	99.5	150	2000	87	pH 2,0 – 11,0	pH 1,0 – 12,0	45	600	0.05	Datasheet resmi Toray Romembra TMG10D (87 ft²): 2.650 GPD (10 m³/hari) / 99,7% @ 150 PSI.	ULTRA_LOW_PRESSURE		
+SPEC	toray_tm720d_400	Toray	TM720D-400	SIZE_8040	11000	225 PSI	8000	Aplikasi payau industri s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.8	99.65	225	2000	400	pH 2,0 – 11,0	pH 1,0 – 12,0	45	600	0.05	Datasheet resmi Toray Romembra TM720D-400 (400 ft²): 11.000 GPD (41,6 m³/hari) / 99,8% @ 225 PSI.			
+SPEC	toray_tmg20d_400	Toray	TMG20D-400	SIZE_8040	11000	110 PSI	2000	Aplikasi hemat energi < 2.000 ppm (Uji lab 500 ppm NaCl)	99.5	99.0	110	500	400	pH 2,0 – 11,0	pH 1,0 – 12,0	45	600	0.05	Datasheet resmi Toray Romembra TMG20D-400 (400 ft²): 11.000 GPD @ 110 PSI.			
+SPEC	toray_tm810v	Toray	TM810V	SIZE_4040	1600	800 PSI	45000	Aplikasi air laut s.d. 45.000 ppm (Uji lab 32.000 ppm NaCl)	99.8	99.5	800	32000	87	pH 2,0 – 11,0	pH 1,0 – 12,0	45	1000	0.05	Datasheet resmi Toray Romembra TM810V (Seawater): 1.600 GPD @ 800 PSI.			
+SPEC	keensen_ulp_4040	KeenSen	ULP-4040	SIZE_4040	2600	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.0	98.5	150	1500	90	pH 3,0 – 10,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi KeenSen ULP-4040: 2.600 GPD / 99,0% (min 98,5%) pada 150 PSI.			
+SPEC	keensen_ulp_4021	KeenSen	ULP-4021	SIZE_4021	950	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl, Rec. 8%)	99.2	99.0	150	1500	36	pH 3,0 – 10,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi KeenSen ULP-4021 (36 ft²): 950 GPD (3,6 m³/hari) / 99,2% @ 150 PSI.			
+SPEC	keensen_ulp_8040	KeenSen	ULP-8040	SIZE_8040	10500	150 PSI	2000	Aplikasi industri < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.5	99.3	150	1500	400	pH 3,0 – 10,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi KeenSen ULP-8040 (400 ft²): 10.500 GPD / 99,5% @ 150 PSI.			
+SPEC	keensen_xlp_4040	KeenSen	XLP-4040	SIZE_4040	2400	100 PSI	1000	Aplikasi hemat energi < 1.000 ppm (Uji lab 500 ppm NaCl)	98.5	98.0	100	500	90	pH 3,0 – 10,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi KeenSen XLP-4040: 2.400 GPD @ 100 PSI untuk depot tekanan rendah.			
+SPEC	keensen_bw_4040	KeenSen	BW-4040	SIZE_4040	2400	225 PSI	8000	Aplikasi payau s.d. 8.000 ppm (Uji lab 2.000 ppm NaCl)	99.5	99.0	225	2000	85	pH 3,0 – 10,0	pH 1,0 – 13,0	45	600	0.1	Datasheet resmi KeenSen BW-4040: 2.400 GPD @ 225 PSI.			
+SPEC	keensen_sw_4040	KeenSen	SW-4040	SIZE_4040	1900	800 PSI	40000	Aplikasi air laut s.d. 40.000 ppm (Uji lab 32.000 ppm NaCl)	99.5	99.2	800	32000	85	pH 3,0 – 10,0	pH 1,0 – 13,0	45	1000	0.1	Datasheet resmi KeenSen SW-4040 (Seawater): 1.900 GPD @ 800 PSI.			
+SPEC	oltremare_low1_4040	Oltremare	LOW1-4040	SIZE_4040	2600	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.3	99.0	150	1500	85	pH 3,0 – 10,0	pH 1,0 – 12,0	45	600	0.1	Datasheet resmi Oltremare (Mann+Hummel) LOW1-4040 (85 ft²): 2.600 GPD / 99,3% (min 99,0%) @ 150 PSI.			
+SPEC	oltremare_low4_8040	Oltremare	LOW4-8040	SIZE_8040	11500	150 PSI	2000	Aplikasi industri < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.5	99.0	150	1500	400	pH 3,0 – 10,0	pH 1,0 – 12,0	45	600	0.1	Datasheet resmi Oltremare LOW4-8040 (400 ft²): 11.500 GPD @ 150 PSI.			
+SPEC	hidrotek_ulp4040	Hidrotek	ULP-4040	SIZE_4040	2200	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.0	98.0	150	1500	85	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet resmi Hidrotek ULP-4040 (85 ft²): 2.200 GPD / 99,0% (min 98,0%) pada 150 PSI.			
+SPEC	hidrotek_ulp4021	Hidrotek	ULP-4021	SIZE_4021	900	150 PSI	2000	Aplikasi < 2.000 ppm (Uji lab 1.500 ppm NaCl, Rec. 8%)	98.5	98.0	150	1500	36	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Datasheet Hidrotek ULP-4021 (36 ft²): 900 GPD / 98,5% @ 150 PSI.			
+SPEC	hidrotek_ro1812_75	Hidrotek	RO-1812-75	RUMAHAN	75	60 PSI	1000	Aplikasi < 1.000 ppm (Uji lab 250 ppm NaCl)	97.5	95.5	60	250		pH 3,0 – 10,0	pH 2,0 – 12,0	45	300	0.1	Datasheet Hidrotek RO-1812-75: 75 GPD @ 60 PSI untuk sistem under-sink rumahan.			
+SPEC	nanovita_ulp_4040	Nanovita	ULP-4040	SIZE_4040	2400	150 PSI	2000	Aplikasi depot air < 2.000 ppm (Uji lab 1.500 ppm NaCl)	99.0	98.0	150	1500	85	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Spesifikasi Nanovita ULP-4040 untuk depot air minum: 2.400 GPD @ 150 PSI.			
+SPEC	nanovita_ulp_4021	Nanovita	ULP-4021	SIZE_4021	950	150 PSI	2000	Aplikasi depot ringkas < 2.000 ppm (Uji lab 1.500 ppm NaCl, Rec. 8%)	99.0	98.0	150	1500	36	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Spesifikasi Nanovita ULP-4021: 950 GPD @ 150 PSI.			
+SPEC	nanovita_lp_4040	Nanovita	LP-4040	SIZE_4040	2400	225 PSI	6000	Aplikasi air payau ringan s.d. 6.000 ppm (Uji lab 2.000 ppm NaCl)	99.4	99.0	225	2000	85	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Spesifikasi Nanovita LP-4040: 2.400 GPD @ 225 PSI untuk air sumur payau.			
+SPEC	luso_lp_4040	Luso	LP-4040	SIZE_4040	2400	225 PSI	5000	Aplikasi depot air sumur / payau s.d. 5.000 ppm (Uji lab 2.000 ppm NaCl)	99.2	98.5	225	2000	85	pH 3,0 – 10,0	pH 2,0 – 12,0	45	600	0.1	Spesifikasi Luso LP-4040 untuk depot RO: 2.400 GPD @ 225 PSI.			

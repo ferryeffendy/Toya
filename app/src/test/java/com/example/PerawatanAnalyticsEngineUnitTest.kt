@@ -44,7 +44,7 @@ class PerawatanAnalyticsEngineUnitTest {
         assertEquals(320.0, parsedStructured.tdsBakuPpm ?: 0.0, 0.01)
         assertEquals(96.5, parsedStructured.rejectionPercent ?: 0.0, 0.01)
         assertEquals(8.2, parsedStructured.flowDropPercent ?: 0.0, 0.01)
-        assertEquals(TdsWaterQuality.LAYAK, parsedStructured.quality)
+        assertEquals(TdsWaterQuality.MURNI, parsedStructured.quality)
 
         val manualLog = PerawatanLog(
             id = 2,
@@ -60,6 +60,12 @@ class PerawatanAnalyticsEngineUnitTest {
         assertEquals(8.5, parsedManual!!.tdsJadiPpm, 0.01)
         assertNull(parsedManual.tdsBakuPpm)
         assertEquals(TdsWaterQuality.MURNI, parsedManual.quality)
+
+        // Standar WHO: 50 < TDS <= 300 ppm -> LAYAK, > 300 ppm -> PERLU_CEK
+        assertEquals(TdsWaterQuality.MURNI, PerawatanAnalyticsEngine.classifyTdsQuality(50.0))
+        assertEquals(TdsWaterQuality.LAYAK, PerawatanAnalyticsEngine.classifyTdsQuality(120.0))
+        assertEquals(TdsWaterQuality.LAYAK, PerawatanAnalyticsEngine.classifyTdsQuality(300.0))
+        assertEquals(TdsWaterQuality.PERLU_CEK, PerawatanAnalyticsEngine.classifyTdsQuality(301.0))
 
         val cipLogWithoutTds = PerawatanLog(
             id = 3,
@@ -180,33 +186,13 @@ class PerawatanAnalyticsEngineUnitTest {
             )
         )
 
-        val roOnlySummary = PerawatanAnalyticsEngine.computeDepotHealthSummary(
-            depotProfile = DepotProfile(depotType = DepotProfile.TYPE_RO),
+        val roSummary = PerawatanAnalyticsEngine.computeDepotHealthSummary(
             stats = healthyStats,
             latestTdsPoint = pureTds
         )
-        assertTrue(roOnlySummary.supportsRo)
-        assertFalse(roOnlySummary.supportsMineral)
-        assertEquals(100, roOnlySummary.score)
-        assertEquals(DepotHealthLevel.PRIMA, roOnlySummary.level)
-        assertNotNull(roOnlySummary.tdsScore)
-        assertNull(roOnlySummary.torenScore)
-
-        val mineralLowStock = PerawatanAnalyticsEngine.computeDepotHealthSummary(
-            depotProfile = DepotProfile(
-                depotType = DepotProfile.TYPE_MINERAL,
-                tankCapacityLiters = 5000.0,
-                currentTankStockLiters = 400.0
-            ),
-            stats = healthyStats,
-            latestTdsPoint = pureTds
-        )
-        assertFalse(mineralLowStock.supportsRo)
-        assertTrue(mineralLowStock.supportsMineral)
-        assertNull(mineralLowStock.tdsScore)
-        assertNotNull(mineralLowStock.torenScore)
-        assertTrue(mineralLowStock.isTorenLowStock)
-        assertTrue(mineralLowStock.score < 100)
+        assertEquals(100, roSummary.score)
+        assertEquals(DepotHealthLevel.PRIMA, roSummary.level)
+        assertNotNull(roSummary.tdsScore)
 
         val overdueStats = PerawatanScheduleStats(
             totalCount = 4,
@@ -226,16 +212,11 @@ class PerawatanAnalyticsEngineUnitTest {
                 syncId = "tds2"
             )
         )
-        val bothCritical = PerawatanAnalyticsEngine.computeDepotHealthSummary(
-            depotProfile = DepotProfile(
-                depotType = DepotProfile.TYPE_BOTH,
-                tankCapacityLiters = 5000.0,
-                currentTankStockLiters = 300.0
-            ),
+        val roCritical = PerawatanAnalyticsEngine.computeDepotHealthSummary(
             stats = overdueStats,
             latestTdsPoint = badTds
         )
-        assertEquals(DepotHealthLevel.SEGERA_CEK, bothCritical.level)
-        assertTrue(bothCritical.score < 55)
+        assertEquals(DepotHealthLevel.SEGERA_CEK, roCritical.level)
+        assertTrue(roCritical.score < 55)
     }
 }

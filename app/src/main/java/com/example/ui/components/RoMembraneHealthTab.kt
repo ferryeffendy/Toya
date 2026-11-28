@@ -1,10 +1,13 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -12,15 +15,30 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.entity.PerawatanItem
@@ -29,8 +47,13 @@ import com.example.ui.components.ro.RoBaselineComparisonSection
 import com.example.ui.components.ro.RoHealthStatusBanner
 import com.example.ui.components.ro.RoOperatingInputCard
 import com.example.ui.components.ro.RoThresholdGuideCard
+import com.example.ui.icons.*
 import com.example.ui.theme.ToyaBreakpoint
+import com.example.ui.theme.ToyaCardDefaults
+import com.example.ui.theme.ToyaRadius
+import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
+import com.example.ui.theme.toyaColors
 import com.example.util.RoMembraneCategory
 import com.example.util.RoMembraneInternetSpec
 import com.example.util.RoMembranePreset
@@ -38,13 +61,11 @@ import com.example.util.RoMembraneResult
 import com.example.viewmodel.RoMembraneUiState
 
 /**
- * Panel Cek Kesehatan Membran RO (Orchestrator Ramping):
- * Mengoordinasikan sub-komponen stateless di `ui/components/ro/`:
- * - [RoHealthStatusBanner]: Ringkasan status rejeksi garam, normalisasi debit, peringatan CIP & cek terakhir
- * - [RoBaselineComparisonSection]: Pencarian katalog, perbandingan datasheet & ukuran membran
- * - [RoOperatingInputCard]: Input tekanan pompa, suhu, GPD, TDS & debit dengan host stopwatch terisolasi
- * serta tetap terintegrasi penuh dengan [RoMembraneResultCard], [RoMembraneCatalogSheet],
- * dan [RoMembraneCustomSpecSheet].
+ * Panel Cek Kesehatan Membran RO (Orchestrator Ramping dengan Wizard 3 Langkah pada layar kompak):
+ * - Langkah 1 (Membran): Pencarian katalog, datasheet, dan ukuran membran
+ * - Langkah 2 (Ukur): Input TDS air baku/jadi, tekanan pompa, suhu, GPD & debit aktual
+ * - Langkah 3 (Hasil): Kartu diagnosis, simpan riwayat, tautan CIP & panduan ambang batas
+ * Pada layar lebar/tablet (>= 600dp), tetap menampilkan tata letak 2 kolom berdampingan.
  */
 @Composable
 fun RoMembraneHealthTab(
@@ -77,6 +98,8 @@ fun RoMembraneHealthTab(
     linkedCekTdsSchedule: PerawatanItem? = null,
     modifier: Modifier = Modifier
 ) {
+    var currentStep by rememberSaveable { mutableIntStateOf(0) }
+    var previousResult by remember { mutableStateOf(state.result) }
     var showThresholdGuide by remember { mutableStateOf(false) }
     var showCatalogSheet by remember { mutableStateOf(false) }
     var catalogStartInComparison by remember { mutableStateOf(false) }
@@ -85,6 +108,28 @@ fun RoMembraneHealthTab(
     var customEditorPrefillBrand by remember { mutableStateOf("") }
     var customEditorPrefillModel by remember { mutableStateOf("") }
     var customEditorPrefillGpd by remember { mutableStateOf("") }
+
+    val hasMeasureError = state.tdsBakuError != null ||
+        state.tdsJadiError != null ||
+        state.gpdError != null ||
+        state.flowAktualError != null ||
+        state.operatingPsiError != null ||
+        state.feedTempError != null
+
+    // Pindah otomatis ke langkah Hasil saat diagnosis baru selesai dihitung
+    LaunchedEffect(state.result) {
+        if (state.result != null && state.result != previousResult) {
+            currentStep = 2
+        }
+        previousResult = state.result
+    }
+
+    // Kembali otomatis ke langkah Ukur bila ada kesalahan validasi input
+    LaunchedEffect(hasMeasureError) {
+        if (hasMeasureError) {
+            currentStep = 1
+        }
+    }
 
     val openCustomEditor: (RoMembraneInternetSpec?, String, String, String) -> Unit =
         { initial, brandPrefill, modelPrefill, gpdPrefill ->
@@ -102,6 +147,25 @@ fun RoMembraneHealthTab(
 
     val specCopiedMsg = stringResource(R.string.ro_calc_spec_copied_snackbar)
     val compareCopiedMsg = stringResource(R.string.ro_calc_spec_comparison_copied_snackbar)
+
+    val wizardSteps = listOf(
+        PerawatanWizardStepSpec(
+            label = stringResource(R.string.ro_wizard_step_1),
+            isCompleted = currentStep > 0 || state.activeSpec != null,
+            testTag = "step_ro_wizard_0"
+        ),
+        PerawatanWizardStepSpec(
+            label = stringResource(R.string.ro_wizard_step_2),
+            isCompleted = state.result != null,
+            hasError = hasMeasureError,
+            testTag = "step_ro_wizard_1"
+        ),
+        PerawatanWizardStepSpec(
+            label = stringResource(R.string.ro_wizard_step_3),
+            isCompleted = state.result != null && currentStep == 2,
+            testTag = "step_ro_wizard_2"
+        )
+    )
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isWide = maxWidth >= ToyaBreakpoint.compactMax
@@ -217,88 +281,147 @@ fun RoMembraneHealthTab(
                     }
                 }
             } else {
-                item(key = "ro_operating_input_card") {
-                    RoOperatingInputCard(
-                        tdsBakuInput = state.tdsBakuInput,
-                        tdsJadiInput = state.tdsJadiInput,
-                        gpdPerUnitInput = state.gpdPerUnitInput,
-                        actualFlowLpmInput = state.actualFlowLpmInput,
-                        operatingPsiInput = state.operatingPsiInput,
-                        feedTempCelsiusInput = state.feedTempCelsiusInput,
-                        activeSpec = state.activeSpec,
-                        isGpdOverriddenFromSpec = state.isGpdOverriddenFromSpec,
-                        tdsBakuError = state.tdsBakuError,
-                        tdsJadiError = state.tdsJadiError,
-                        gpdError = state.gpdError,
-                        flowAktualError = state.flowAktualError,
-                        operatingPsiError = state.operatingPsiError,
-                        feedTempError = state.feedTempError,
-                        onTdsBakuChange = onTdsBakuChange,
-                        onTdsJadiChange = onTdsJadiChange,
-                        onGpdChange = onGpdChange,
-                        onResetGpdToSpec = onResetGpdToSpec,
-                        onActualFlowChange = onActualFlowChange,
-                        onOperatingPsiChange = onOperatingPsiChange,
-                        onFeedTempChange = onFeedTempChange,
-                        onOpenCustomEditorFromDrift = { activeSpec, parsedGpdInt ->
-                            openCustomEditor(
-                                activeSpec.copy(gpdPerUnit = parsedGpdInt),
-                                activeSpec.brand,
-                                activeSpec.modelCode,
-                                parsedGpdInt.toString()
-                            )
-                        },
-                        onCalculate = onCalculate,
-                        onReset = onReset
+                item(key = "ro_wizard_stepper") {
+                    PerawatanWizardStepperBar(
+                        steps = wizardSteps,
+                        currentStep = currentStep,
+                        onSelectStep = { currentStep = it }
                     )
                 }
 
-                item(key = "ro_baseline_comparison_section") {
-                    RoBaselineComparisonSection(
-                        brandQuery = state.brandQuery,
-                        typeQuery = state.typeQuery,
-                        tdsBakuInput = state.tdsBakuInput,
-                        gpdPerUnitInput = state.gpdPerUnitInput,
-                        selectedCategory = state.selectedCategory,
-                        activeSpec = state.activeSpec,
-                        cachedSpecs = state.cachedSpecs,
-                        compareSpecIds = state.compareSpecIds,
-                        onBrandQueryChange = onBrandQueryChange,
-                        onSelectBrand = onSelectBrand,
-                        onTypeQueryChange = onTypeQueryChange,
-                        onSelectModelSpec = onSelectModelSpec,
-                        onSelectCategory = onSelectCategory,
-                        onOpenCatalog = openCatalog,
-                        onOpenCustomEditor = openCustomEditor,
-                        onToggleCompareSpec = onToggleCompareSpec,
-                        onCopiedSpec = { onShowMessage(specCopiedMsg) }
-                    )
-                }
+                item(key = "ro_wizard_body") {
+                    AnimatedContent(
+                        targetState = currentStep,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "ro_wizard_step_content"
+                    ) { step ->
+                        when (step) {
+                            0 -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    RoBaselineComparisonSection(
+                                        brandQuery = state.brandQuery,
+                                        typeQuery = state.typeQuery,
+                                        tdsBakuInput = state.tdsBakuInput,
+                                        gpdPerUnitInput = state.gpdPerUnitInput,
+                                        selectedCategory = state.selectedCategory,
+                                        activeSpec = state.activeSpec,
+                                        cachedSpecs = state.cachedSpecs,
+                                        compareSpecIds = state.compareSpecIds,
+                                        onBrandQueryChange = onBrandQueryChange,
+                                        onSelectBrand = onSelectBrand,
+                                        onTypeQueryChange = onTypeQueryChange,
+                                        onSelectModelSpec = onSelectModelSpec,
+                                        onSelectCategory = onSelectCategory,
+                                        onOpenCatalog = openCatalog,
+                                        onOpenCustomEditor = openCustomEditor,
+                                        onToggleCompareSpec = onToggleCompareSpec,
+                                        onCopiedSpec = { onShowMessage(specCopiedMsg) }
+                                    )
+                                    PerawatanWizardNavFooter(
+                                        showBack = false,
+                                        onBack = {},
+                                        nextLabel = stringResource(R.string.ro_wizard_next_to_measure),
+                                        onNext = { currentStep = 1 },
+                                        nextTestTag = "btn_ro_wizard_next_measure"
+                                    )
+                                }
+                            }
 
-                item(key = "ro_result_card") {
-                    AnimatedVisibility(
-                        visible = state.result != null,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically()
-                    ) {
-                        state.result?.let { res ->
-                            RoMembraneResultCard(
-                                result = res,
-                                isSavedToHistory = state.isSavedToHistory,
-                                linkedCekTdsSchedule = linkedCekTdsSchedule,
-                                onSaveToHistory = onSaveToHistory,
-                                onOpenCip = onOpenCipFromDiagnosis,
-                                onCopiedResult = onCopiedResult
-                            )
+                            1 -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    val activeName = state.activeSpec?.let { "${it.brand} ${it.modelCode}" }
+                                        ?: state.brandQuery.ifBlank { state.typeQuery }
+                                            .ifBlank { stringResource(R.string.ro_wizard_step_1) }
+                                    val gpdDisplay = state.gpdPerUnitInput.ifBlank {
+                                        state.activeSpec?.gpdPerUnit?.toString() ?: "-"
+                                    }
+                                    RoActiveSpecCompactChip(
+                                        summaryText = stringResource(
+                                            R.string.ro_wizard_active_spec_chip,
+                                            activeName,
+                                            gpdDisplay
+                                        ),
+                                        onChangeClick = { currentStep = 0 }
+                                    )
+                                    RoOperatingInputCard(
+                                        tdsBakuInput = state.tdsBakuInput,
+                                        tdsJadiInput = state.tdsJadiInput,
+                                        gpdPerUnitInput = state.gpdPerUnitInput,
+                                        actualFlowLpmInput = state.actualFlowLpmInput,
+                                        operatingPsiInput = state.operatingPsiInput,
+                                        feedTempCelsiusInput = state.feedTempCelsiusInput,
+                                        activeSpec = state.activeSpec,
+                                        isGpdOverriddenFromSpec = state.isGpdOverriddenFromSpec,
+                                        tdsBakuError = state.tdsBakuError,
+                                        tdsJadiError = state.tdsJadiError,
+                                        gpdError = state.gpdError,
+                                        flowAktualError = state.flowAktualError,
+                                        operatingPsiError = state.operatingPsiError,
+                                        feedTempError = state.feedTempError,
+                                        onTdsBakuChange = onTdsBakuChange,
+                                        onTdsJadiChange = onTdsJadiChange,
+                                        onGpdChange = onGpdChange,
+                                        onResetGpdToSpec = onResetGpdToSpec,
+                                        onActualFlowChange = onActualFlowChange,
+                                        onOperatingPsiChange = onOperatingPsiChange,
+                                        onFeedTempChange = onFeedTempChange,
+                                        onOpenCustomEditorFromDrift = { activeSpec, parsedGpdInt ->
+                                            openCustomEditor(
+                                                activeSpec.copy(gpdPerUnit = parsedGpdInt),
+                                                activeSpec.brand,
+                                                activeSpec.modelCode,
+                                                parsedGpdInt.toString()
+                                            )
+                                        },
+                                        onCalculate = onCalculate,
+                                        onReset = onReset
+                                    )
+                                    PerawatanWizardNavFooter(
+                                        showBack = true,
+                                        onBack = { currentStep = 0 },
+                                        backTestTag = "btn_ro_wizard_back_membrane"
+                                    )
+                                }
+                            }
+
+                            else -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    val result = state.result
+                                    if (result != null) {
+                                        RoMembraneResultCard(
+                                            result = result,
+                                            isSavedToHistory = state.isSavedToHistory,
+                                            linkedCekTdsSchedule = linkedCekTdsSchedule,
+                                            onSaveToHistory = onSaveToHistory,
+                                            onOpenCip = onOpenCipFromDiagnosis,
+                                            onCopiedResult = onCopiedResult
+                                        )
+                                        RoThresholdGuideCard(
+                                            expanded = showThresholdGuide,
+                                            onToggle = { showThresholdGuide = !showThresholdGuide }
+                                        )
+                                        PerawatanWizardNavFooter(
+                                            showBack = true,
+                                            onBack = { currentStep = 1 },
+                                            backTestTag = "btn_ro_wizard_back_measure"
+                                        )
+                                    } else {
+                                        PerawatanWizardEmptyResultCard(
+                                            title = stringResource(R.string.ro_wizard_empty_result_title),
+                                            subtitle = stringResource(R.string.ro_wizard_empty_result_subtitle),
+                                            ctaLabel = stringResource(R.string.ro_wizard_empty_result_cta),
+                                            onCtaClick = { currentStep = 1 },
+                                            testTag = "card_ro_wizard_empty_result"
+                                        )
+                                        RoThresholdGuideCard(
+                                            expanded = showThresholdGuide,
+                                            onToggle = { showThresholdGuide = !showThresholdGuide }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
-                }
-
-                item(key = "ro_threshold_guide") {
-                    RoThresholdGuideCard(
-                        expanded = showThresholdGuide,
-                        onToggle = { showThresholdGuide = !showThresholdGuide }
-                    )
                 }
             }
         }
@@ -335,5 +458,61 @@ fun RoMembraneHealthTab(
             onSaveSpec = onSaveCustomSpec,
             onDismiss = { showCustomSpecSheet = false }
         )
+    }
+}
+
+@Composable
+private fun RoActiveSpecCompactChip(
+    summaryText: String,
+    onChangeClick: () -> Unit
+) {
+    val toyaColors = MaterialTheme.toyaColors
+    Surface(
+        shape = RoundedCornerShape(ToyaRadius.lg),
+        color = toyaColors.pastelBlueCard,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("chip_ro_active_spec_summary")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = IconixtoIcons.Linear.Science,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = summaryText,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = toyaColors.onPastelCard,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            TextButton(
+                onClick = onChangeClick,
+                modifier = Modifier
+                    .heightIn(min = ToyaSize.touchTarget)
+                    .testTag("btn_ro_change_spec")
+            ) {
+                Text(
+                    text = stringResource(R.string.perawatan_wizard_step_change),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
     }
 }

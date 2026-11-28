@@ -36,7 +36,6 @@ import com.example.data.entity.Pengeluaran
 import com.example.data.entity.PerawatanItem
 import com.example.data.entity.PerawatanLog
 import com.example.data.entity.Produk
-import com.example.data.entity.TangkiRefill
 import com.example.data.entity.Transaksi
 import com.example.data.entity.TransaksiDetail
 import com.example.ui.components.FloatingBottomNav
@@ -300,8 +299,7 @@ class UiLayoutRegressionRobolectricTest {
                 total_komisi = 4_500.0,
                 metode_bayar = "Cash",
                 status = "Lunas",
-                syncId = "tx_receipt_ui_1",
-                waterType = Transaksi.WATER_TYPE_RO
+                syncId = "tx_receipt_ui_1"
             ),
             pelanggan = Pelanggan(
                 id = 1,
@@ -1052,13 +1050,15 @@ class UiLayoutRegressionRobolectricTest {
         composeTestRule.onNodeWithTag("btn_toggle_quick_add_pengeluaran")
             .assertIsDisplayed()
             .assertWithinViewport("btn_toggle_quick_add_pengeluaran", minHeightDp = 48.dp)
+
+        // Uji perluas Catat Cepat (default diciutkan agar daftar pengeluaran langsung terlihat)
+        composeTestRule.onNodeWithTag("btn_toggle_quick_add_pengeluaran").performClick()
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("btn_quick_save_pengeluaran")
             .assertIsDisplayed()
             .assertWithinViewport("btn_quick_save_pengeluaran", minHeightDp = 48.dp)
 
-        // Uji ciutkan/perluas Catat Cepat
-        composeTestRule.onNodeWithTag("btn_toggle_quick_add_pengeluaran").performClick()
-        composeTestRule.waitForIdle()
+        // Uji ciutkan kembali Catat Cepat
         composeTestRule.onNodeWithTag("btn_toggle_quick_add_pengeluaran").performClick()
         composeTestRule.waitForIdle()
 
@@ -1081,7 +1081,7 @@ class UiLayoutRegressionRobolectricTest {
 
     @Test
     @Config(sdk = [36], qualifiers = "w360dp-h640dp-xxhdpi")
-    fun `perawatanScreen on 360x640 with fontScale 1_3f renders hero cards, bento tiles, schedule, history, ro, cip, and toren tabs cleanly`() {
+    fun `perawatanScreen on 360x640 with fontScale 1_3f renders hero cards, bento tiles, schedule, history, ro, and cip tabs cleanly`() {
         val now = System.currentTimeMillis()
         val oneDayMs = 86_400_000L
         runBlocking(Dispatchers.IO) {
@@ -1117,17 +1117,7 @@ class UiLayoutRegressionRobolectricTest {
                     syncId = "log_ui_1"
                 )
             )
-            db.tangkiRefillDao().insert(
-                TangkiRefill(
-                    id = 1,
-                    tanggal = now - oneDayMs,
-                    volumeLiter = 5000.0,
-                    totalHarga = 250_000.0,
-                    namaPemasok = "Sumber Tirta",
-                    catatan = "Pengisian rutin toren",
-                    syncId = "refill_ui_1"
-                )
-            )
+            Unit
         }
 
         val viewModel = ToyaViewModel(app)
@@ -1137,9 +1127,7 @@ class UiLayoutRegressionRobolectricTest {
             depotName = "Depot Toya Murni",
             phoneNumber = "081234567890",
             address = "Jl. Sumber Air No. 1",
-            receiptFooter = "Terima kasih",
-            depotType = DepotProfile.TYPE_BOTH,
-            tankCapacityLiters = 5000.0
+            receiptFooter = "Terima kasih"
         )
         val perawatanViewModel = PerawatanViewModel(app, viewModel.sharedDeps)
 
@@ -1160,17 +1148,17 @@ class UiLayoutRegressionRobolectricTest {
         }
         composeTestRule.waitForIdle()
 
-        // 4 tab atas tampil rapi & memenuhi target sentuh >= 48dp
+        // 3 tab atas khusus RO tampil rapi & memenuhi target sentuh >= 48dp (tab Stok Toren sudah dihapus)
         listOf(
             "tab_jadwal_perawatan",
             "tab_riwayat_perawatan",
-            "tab_cek_membran_perawatan",
-            "tab_stok_toren_perawatan"
+            "tab_cek_membran_perawatan"
         ).forEach { tag ->
             composeTestRule.onNodeWithTag(tag)
                 .assertIsDisplayed()
                 .assertWithinViewport(tag, minHeightDp = 48.dp)
         }
+        composeTestRule.onNodeWithTag("tab_stok_toren_perawatan").assertDoesNotExist()
 
         // Tab 0: Jadwal — Hero Overview + Panduan + Kartu Jadwal
         composeTestRule.onNodeWithTag("perawatan_summary_banner")
@@ -1225,12 +1213,5 @@ class UiLayoutRegressionRobolectricTest {
         composeTestRule.onNodeWithTag("card_cip_hero_banner")
             .assertIsDisplayed()
             .assertWithinViewport("card_cip_hero_banner")
-
-        // Tab 3: Stok Toren
-        composeTestRule.onNodeWithTag("tab_stok_toren_perawatan").performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("card_toren_stock_indicator")
-            .assertIsDisplayed()
-            .assertWithinViewport("card_toren_stock_indicator")
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -102,8 +103,8 @@ fun AuthScreen(
             val window = (context as? Activity)?.window
             if (window != null) {
                 val controller = WindowCompat.getInsetsController(window, view)
-                controller.isAppearanceLightStatusBars = true
-                controller.isAppearanceLightNavigationBars = true
+                controller.isAppearanceLightStatusBars = !isDarkTheme
+                controller.isAppearanceLightNavigationBars = !isDarkTheme
             }
         }
     }
@@ -112,6 +113,7 @@ fun AuthScreen(
     val activeCredentialManager = credentialManager ?: remember(context) { CredentialManager.create(context) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
 
     val toyaColors = MaterialTheme.toyaColors
 
@@ -178,7 +180,7 @@ fun AuthScreen(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
-                        color = Color.White,
+                        color = MaterialTheme.toyaColors.surfaceContainerLowest,
                         border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
                         shadowElevation = ToyaCardDefaults.elevation,
                         modifier = Modifier.size(if (isExpanded) 88.dp else 80.dp)
@@ -275,6 +277,15 @@ fun AuthScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     val signInShape = RoundedCornerShape(ToyaRadius.pill)
+                    val signInBrush = remember(toyaColors.oceanHeroStart, toyaColors.oceanHeroEnd, isLoading) {
+                        val alpha = if (isLoading) 0.65f else 1f
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                toyaColors.oceanHeroStart.copy(alpha = alpha),
+                                toyaColors.oceanHeroEnd.copy(alpha = alpha)
+                            )
+                        )
+                    }
                     Button(
                         onClick = {
                             if (isLoading) return@Button
@@ -291,10 +302,10 @@ fun AuthScreen(
                         enabled = !isLoading,
                         shape = signInShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
-                            disabledContentColor = MaterialTheme.colorScheme.onPrimary
+                            containerColor = Color.Transparent,
+                            contentColor = toyaColors.onHero,
+                            disabledContainerColor = Color.Transparent,
+                            disabledContentColor = toyaColors.onHero
                         ),
                         elevation = ButtonDefaults.buttonElevation(
                             defaultElevation = 0.dp,
@@ -304,12 +315,13 @@ fun AuthScreen(
                             .fillMaxWidth()
                             .heightIn(min = 56.dp)
                             .clip(signInShape)
+                            .background(brush = signInBrush, shape = signInShape)
                             .testTag("google_sign_in_button")
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
+                                color = toyaColors.onHero,
                                 strokeWidth = 2.dp
                             )
                             Spacer(modifier = Modifier.width(12.dp))
@@ -546,6 +558,29 @@ fun AuthScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    androidx.compose.material3.TextButton(
+                        onClick = { showPrivacyPolicyDialog = true },
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("auth_privacy_policy_button")
+                    ) {
+                        Icon(
+                            imageVector = IconixtoIcons.Linear.Shield,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.auth_privacy_policy_link),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
 
@@ -616,6 +651,12 @@ fun AuthScreen(
                 }
             }
         }
+    }
+
+    if (showPrivacyPolicyDialog) {
+        com.example.ui.screens.settings.SettingsPrivacyPolicyDialog(
+            onDismiss = { showPrivacyPolicyDialog = false }
+        )
     }
 }
 

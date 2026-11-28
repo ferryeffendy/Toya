@@ -26,6 +26,9 @@ interface PengeluaranDao {
     @Query("SELECT * FROM pengeluaran WHERE tanggal >= :startTime AND tanggal <= :endTime ORDER BY tanggal DESC")
     fun getByRange(startTime: Long, endTime: Long): Flow<List<Pengeluaran>>
 
+    @Query("SELECT * FROM pengeluaran WHERE tanggal >= :startTime ORDER BY tanggal DESC")
+    fun observeFrom(startTime: Long): Flow<List<Pengeluaran>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(pengeluaran: Pengeluaran): Long
 

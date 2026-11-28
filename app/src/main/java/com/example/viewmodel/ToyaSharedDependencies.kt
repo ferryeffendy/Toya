@@ -15,7 +15,6 @@ import com.example.data.entity.Pengeluaran
 import com.example.data.entity.PerawatanItem
 import com.example.data.entity.PerawatanLog
 import com.example.data.entity.Produk
-import com.example.data.entity.TangkiRefill
 import com.example.data.entity.TransaksiDetail
 import com.example.data.repository.AppPreferencesRepository
 import com.example.data.repository.AppPreferencesState
@@ -49,17 +48,18 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
-enum class ToyaScreen {
-    DASHBOARD,
-    TRANSAKSI,
-    PELANGGAN,
-    KURIR,
-    PRODUK,
-    PENGELUARAN,
-    LAPORAN,
-    SETTINGS,
-    PERAWATAN
+enum class ToyaScreen(val ownerOnly: Boolean = false) {
+    DASHBOARD(ownerOnly = false),
+    TRANSAKSI(ownerOnly = false),
+    PELANGGAN(ownerOnly = false),
+    KURIR(ownerOnly = true),
+    PRODUK(ownerOnly = true),
+    PENGELUARAN(ownerOnly = true),
+    LAPORAN(ownerOnly = true),
+    SETTINGS(ownerOnly = true),
+    PERAWATAN(ownerOnly = true)
 }
 
 @Immutable
@@ -173,9 +173,6 @@ class ToyaSharedDependencies(val application: Application) {
     val allKasbonTransaksi: StateFlow<List<TransaksiDetail>> = repository.allKasbonTransaksiWithDetail
         .stateIn(sharedScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val allTangkiRefill: StateFlow<List<TangkiRefill>> = repository.allTangkiRefill
-        .stateIn(sharedScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
     val allPerawatanRaw: StateFlow<List<PerawatanItem>> = repository.allPerawatan
         .stateIn(sharedScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -279,12 +276,15 @@ class ToyaSharedDependencies(val application: Application) {
     private val _previousScreen = MutableStateFlow<ToyaScreen?>(null)
 
     fun navigateTo(screen: ToyaScreen) {
-        if (screen == ToyaScreen.PERAWATAN && isUserKaryawan()) {
-            showSnackbar(appString(R.string.msg_owner_only_perawatan))
-            return
-        }
-        if (screen == ToyaScreen.SETTINGS && isUserKaryawan()) {
-            showSnackbar(appString(R.string.msg_owner_only_settings))
+        if (screen.ownerOnly && isUserKaryawan()) {
+            val msgRes = when (screen) {
+                ToyaScreen.PERAWATAN -> R.string.msg_owner_only_perawatan
+                ToyaScreen.SETTINGS -> R.string.msg_owner_only_settings
+                ToyaScreen.KURIR -> R.string.msg_owner_only_kurir
+                ToyaScreen.PRODUK -> R.string.msg_owner_only_produk
+                else -> R.string.msg_owner_only_generic
+            }
+            showSnackbar(appString(msgRes))
             return
         }
         val current = _currentScreen.value
@@ -487,9 +487,9 @@ class ToyaSharedDependencies(val application: Application) {
         }
         sharedScope.launch(Dispatchers.Default) {
             combine(
-                repository.allPelanggan,
-                repository.allProduk,
-                repository.allTransaksiWithDetail
+                db.pelangganDao().observeActiveCount(),
+                db.produkDao().observeCount(),
+                db.transaksiDao().observeActiveCount()
             ) { _, _, _ -> true }.first()
             _isInitialDataLoaded.value = true
         }
@@ -497,6 +497,18 @@ class ToyaSharedDependencies(val application: Application) {
             syncEngine.offlineMergeMessage.collect { message ->
                 showSnackbar(message)
             }
+        }
+    }
+
+    private val activeViewModelRefs = AtomicInteger(0)
+
+    internal fun retain() {
+        activeViewModelRefs.incrementAndGet()
+    }
+
+    internal fun release() {
+        if (activeViewModelRefs.decrementAndGet() <= 0) {
+            dispose()
         }
     }
 

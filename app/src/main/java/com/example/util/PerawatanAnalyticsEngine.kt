@@ -9,12 +9,12 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Klasifikasi mutu air jadi (permeate) berdasarkan pembacaan TDS (ppm).
+ * Klasifikasi mutu air jadi (permeate) berdasarkan pembacaan TDS (ppm) mengikuti Standar RO & WHO.
  */
 enum class TdsWaterQuality {
-    MURNI,      // <= 10 ppm (standar air RO sangat murni)
-    LAYAK,      // > 10 .. <= 50 ppm (masih layak konsumsi)
-    PERLU_CEK   // > 50 ppm (indikasi filter/membran perlu dicek)
+    MURNI,      // <= 50 ppm (standar air RO murni)
+    LAYAK,      // > 50 .. <= 300 ppm (standar layak minum WHO)
+    PERLU_CEK   // > 300 ppm (indikasi filter/membran perlu dicek)
 }
 
 /**
@@ -72,19 +72,14 @@ enum class DepotHealthLevel {
 }
 
 /**
- * Ringkasan skor kesehatan mesin depot (0-100) yang adaptif terhadap tipe depot (RO / Mineral / Keduanya).
+ * Ringkasan skor kesehatan mesin depot RO (0-100) berdasarkan ketepatan jadwal dan mutu TDS.
  */
 data class DepotHealthSummary(
     val score: Int,
     val level: DepotHealthLevel,
     val scheduleScore: Int,
     val tdsScore: Int?,
-    val torenScore: Int?,
     val latestTdsPoint: TdsTrendPoint?,
-    val isTorenLowStock: Boolean,
-    val currentTankStockLiters: Double,
-    val supportsRo: Boolean,
-    val supportsMineral: Boolean,
     val overdueCount: Int,
     val dueActionCount: Int,
     val safeCount: Int,
@@ -98,8 +93,8 @@ data class DepotHealthSummary(
  */
 object PerawatanAnalyticsEngine {
 
-    const val TDS_PURE_MAX_PPM = 10.0
-    const val TDS_ACCEPTABLE_MAX_PPM = 50.0
+    const val TDS_PURE_MAX_PPM = 50.0
+    const val TDS_ACCEPTABLE_MAX_PPM = 300.0
     private const val TDS_DELTA_SIGNIFICANT_PPM = 2.0
 
     // Format baku dari RoMembraneCalculator.buildHistoryNote:
@@ -322,19 +317,15 @@ object PerawatanAnalyticsEngine {
     }
 
     /**
-     * Menghitung Skor Kesehatan Depot (0..100) berdasarkan:
+     * Menghitung Skor Kesehatan Depot RO (0..100) berdasarkan:
      * - Kepatuhan jadwal perawatan (selalu aktif)
-     * - Mutu TDS / rejeksi terakhir (bila depot mendukung RO dan sudah ada catatan TDS)
-     * - Ketersediaan stok air toren (bila depot mendukung Mineral dan kapasitas > 0)
+     * - Mutu TDS / rejeksi terakhir (bila sudah ada catatan TDS)
      */
     fun computeDepotHealthSummary(
-        depotProfile: DepotProfile,
         stats: PerawatanScheduleStats,
-        latestTdsPoint: TdsTrendPoint?
+        latestTdsPoint: TdsTrendPoint?,
+        depotProfile: DepotProfile = DepotProfile()
     ): DepotHealthSummary {
-        val supportsRo = depotProfile.isRoSupported()
-        val supportsMineral = depotProfile.isMineralSupported()
-
         // 1. Sub-skor jadwal (0..100): penalti lebih berat untuk item terlambat dibanding H-3
         val scheduleScore = if (stats.totalCount <= 0) {
             100
@@ -350,8 +341,8 @@ object PerawatanAnalyticsEngine {
                 .coerceIn(0, 100)
         }
 
-        // 2. Sub-skor TDS (hanya jika mendukung RO & sudah pernah ada catatan TDS)
-        val tdsScore: Int? = if (supportsRo && latestTdsPoint != null) {
+        // 2. Sub-skor TDS (jika sudah pernah ada catatan TDS)
+        val tdsScore: Int? = if (latestTdsPoint != null) {
             when {
                 latestTdsPoint.rejectionPercent != null && latestTdsPoint.rejectionPercent.isFinite() -> {
                     when {
@@ -371,29 +362,9 @@ object PerawatanAnalyticsEngine {
             null
         }
 
-        // 3. Sub-skor Toren (hanya jika mendukung Mineral; kompatibilitas legacy)
-        val safeStockLiters = if (depotProfile.currentTankStockLiters.isFinite()) depotProfile.currentTankStockLiters.coerceAtLeast(0.0) else 0.0
-        val safeCapacityLiters = if (depotProfile.tankCapacityLiters.isFinite()) depotProfile.tankCapacityLiters.coerceAtLeast(0.0) else 0.0
-        val isTorenLow = supportsMineral && TorenWaterCalculator.isLowStock(safeStockLiters)
-        val torenScore: Int? = if (supportsMineral) {
-            val ratio = TorenWaterCalculator.calculateProgressRatio(
-                safeStockLiters,
-                safeCapacityLiters
-            )
-            when {
-                safeStockLiters <= TorenWaterCalculator.CRITICAL_THRESHOLD_LITERS -> 35
-                isTorenLow -> 62
-                ratio >= 0.40f -> 100
-                else -> 82
-            }
-        } else {
-            null
-        }
-
         // Bobot adaptif sesuai komponen metrik yang tersedia
-        val weightedParts = mutableListOf(scheduleScore to 0.55)
-        if (tdsScore != null) weightedParts.add(tdsScore to 0.25)
-        if (torenScore != null) weightedParts.add(torenScore to 0.20)
+        val weightedParts = mutableListOf(scheduleScore to 0.70)
+        if (tdsScore != null) weightedParts.add(tdsScore to 0.30)
         val totalWeight = weightedParts.sumOf { it.second }.coerceAtLeast(0.01)
         val finalScore = (weightedParts.sumOf { it.first * it.second } / totalWeight)
             .roundToInt()
@@ -410,12 +381,7 @@ object PerawatanAnalyticsEngine {
             level = level,
             scheduleScore = scheduleScore,
             tdsScore = tdsScore,
-            torenScore = torenScore,
             latestTdsPoint = latestTdsPoint,
-            isTorenLowStock = isTorenLow,
-            currentTankStockLiters = depotProfile.currentTankStockLiters,
-            supportsRo = supportsRo,
-            supportsMineral = supportsMineral,
             overdueCount = stats.overdueCount,
             dueActionCount = stats.dueActionCount,
             safeCount = stats.safeCount,

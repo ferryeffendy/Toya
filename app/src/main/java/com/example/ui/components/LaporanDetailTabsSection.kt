@@ -455,7 +455,7 @@ private fun LaporanDetailSubtotalBanner(
 ) {
     val toyaColors = MaterialTheme.toyaColors
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(ToyaRadius.DEFAULT),
         color = toyaColors.surfaceContainerLowest,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shadowElevation = 0.dp,
@@ -675,7 +675,7 @@ private fun LaporanTransaksiDetailCard(
                 if (onShareWhatsApp != null) {
                     FilledTonalButton(
                         onClick = onShareWhatsApp,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(ToyaRadius.sm),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = toyaColors.successContainer,
                             contentColor = toyaColors.onSuccessContainer
@@ -706,7 +706,7 @@ private fun LaporanTransaksiDetailCard(
                 }
                 FilledTonalButton(
                     onClick = onClick,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(ToyaRadius.sm),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = toyaColors.surfaceContainerLow,
                         contentColor = MaterialTheme.colorScheme.primary

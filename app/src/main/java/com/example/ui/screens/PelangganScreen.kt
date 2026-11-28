@@ -66,6 +66,7 @@ import com.example.util.CrmFollowUpHelper
 import com.example.util.CrmOrderPrediction
 import com.example.util.CrmOrderStatus
 import com.example.util.KaryawanScopeHelper
+import com.example.util.KasbonReconcileHelper
 import com.example.util.PelangganAuditHelper
 import com.example.util.ToyaReceiptHelper
 import com.example.util.rememberHapticFeedback
@@ -221,7 +222,6 @@ fun PelangganScreen(
                 followUpContext = followUpContext,
                 passiveDays = passiveDays,
                 depotName = configuredName,
-                depotType = activeProfile.depotType,
                 sisaKasbon = target.sisa_kasbon
             )
             CrmFollowUpHelper.launchWhatsAppFollowUp(
@@ -255,7 +255,7 @@ fun PelangganScreen(
         }
     }
     val kasbonCount = remember(activePelangganUiModels) {
-        activePelangganUiModels.count { it.pelanggan.sisa_kasbon > 0 }
+        activePelangganUiModels.count { it.pelanggan.sisa_kasbon > KasbonReconcileHelper.KASBON_EPSILON }
     }
 
     val tabLabelSemua = stringResource(R.string.pelanggan_tab_semua)
@@ -283,26 +283,36 @@ fun PelangganScreen(
                 listOf(
                     ToyaTabPillItem(
                         label = tabLabelSemua,
-                        testTag = "tab_pelanggan_semua"
+                        testTag = "tab_pelanggan_semua",
+                        icon = IconixtoIcons.Linear.People,
+                        selectedIcon = IconixtoIcons.Bulk.People
                     ),
                     ToyaTabPillItem(
                         label = tabLabelKasbon,
                         badgeCount = if (kasbonCount > 0) kasbonCount else null,
                         isUrgentBadge = true,
-                        testTag = "tab_pelanggan_kasbon"
+                        testTag = "tab_pelanggan_kasbon",
+                        icon = IconixtoIcons.Linear.Payments,
+                        selectedIcon = IconixtoIcons.Bulk.Payments
                     ),
                     ToyaTabPillItem(
                         label = tabLabelJadwal,
                         badgeCount = if (uncontactedJadwalCount > 0) uncontactedJadwalCount else null,
-                        testTag = "tab_pelanggan_jadwal"
+                        testTag = "tab_pelanggan_jadwal",
+                        icon = IconixtoIcons.Linear.Schedule,
+                        selectedIcon = IconixtoIcons.Bulk.Schedule
                     ),
                     ToyaTabPillItem(
                         label = tabLabelPasif,
-                        testTag = "tab_pelanggan_pasif"
+                        testTag = "tab_pelanggan_pasif",
+                        icon = IconixtoIcons.Linear.HourglassEmpty,
+                        selectedIcon = IconixtoIcons.Bulk.HourglassEmpty
                     ),
                     ToyaTabPillItem(
                         label = tabLabelRanking,
-                        testTag = "tab_pelanggan_ranking"
+                        testTag = "tab_pelanggan_ranking",
+                        icon = IconixtoIcons.Linear.TrendingUp,
+                        selectedIcon = IconixtoIcons.Bulk.TrendingUp
                     )
                 )
             }
@@ -420,7 +430,7 @@ fun PelangganScreen(
             exit = fadeOut() + scaleOut(),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = ToyaSpacing.pageHorizontal, bottom = 100.dp)
+                .padding(ToyaSpacing.pageHorizontal)
         ) {
             ToyaKeycapFab(
                 onClick = { showAddDialog = true },
@@ -530,8 +540,7 @@ fun PelangganScreen(
                 isPassiveContext = isFromPassiveTab,
                 onMarkContacted = { pelangganViewModel.markCrmCustomerContacted(it) },
                 onClearContacted = { pelangganViewModel.clearCrmCustomerContacted(it) },
-                depotName = depotProfile.depotName.trim().takeIf { it.isNotBlank() },
-                depotType = depotProfile.depotType
+                depotName = depotProfile.depotName.trim().takeIf { it.isNotBlank() }
             )
         }
     }

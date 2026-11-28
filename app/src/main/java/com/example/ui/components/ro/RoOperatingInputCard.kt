@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -314,7 +315,7 @@ fun RoOperatingInputCard(
                             .fillMaxWidth()
                             .heightIn(min = ToyaSize.touchTarget)
                             .clip(RoundedCornerShape(ToyaRadius.xl))
-                            .clickable { showNormalizationInputs = !showNormalizationInputs }
+                            .clickable(role = Role.Button) { showNormalizationInputs = !showNormalizationInputs }
                             .padding(horizontal = 12.dp, vertical = 10.dp)
                             .testTag("toggle_ro_normalization"),
                         horizontalArrangement = Arrangement.SpaceBetween,

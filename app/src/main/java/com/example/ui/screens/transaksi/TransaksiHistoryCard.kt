@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -42,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.entity.DepotProfile
-import com.example.data.entity.Transaksi
 import com.example.data.entity.TransaksiDetail
 import com.example.ui.components.HighlightedSearchText
 import com.example.ui.components.ProdukCategoryIcon
@@ -257,22 +257,8 @@ internal fun TransaksiHistoryCard(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            val rawProdName = detail.produk?.nama_produk ?: stringResource(
-                                if (detail.transaksi.waterType == Transaksi.WATER_TYPE_MINERAL) R.string.tx_history_default_galon_mineral
-                                else R.string.tx_history_default_galon_ro
-                            )
-                            val displayProdName = if (depotProfile.isBothType() &&
-                                !rawProdName.contains("mineral", ignoreCase = true) &&
-                                !rawProdName.contains("ro", ignoreCase = true)
-                            ) {
-                                stringResource(
-                                    if (detail.transaksi.waterType == Transaksi.WATER_TYPE_MINERAL) R.string.tx_history_product_mineral_suffix
-                                    else R.string.tx_history_product_ro_suffix,
-                                    rawProdName
-                                )
-                            } else {
-                                rawProdName
-                            }
+                            val displayProdName = detail.produk?.nama_produk
+                                ?: stringResource(R.string.tx_history_default_galon_ro)
                             HighlightedSearchText(
                                 text = stringResource(R.string.tx_history_product_qty_fmt, displayProdName, detail.transaksi.jumlah),
                                 query = searchQuery,
@@ -305,8 +291,7 @@ internal fun TransaksiHistoryCard(
                     ) {
                         ToyaAdaptiveCurrencyText(
                             amount = detail.transaksi.total_harga,
-                            style = ToyaNumericTypography.transactionAmount.copy(
-                                fontSize = 17.sp,
+                            style = ToyaNumericTypography.transactionCardTotal.copy(
                                 textDecoration = if (isDeletedTx) TextDecoration.LineThrough else TextDecoration.None
                             ),
                             fontWeight = FontWeight.Bold,
@@ -416,7 +401,7 @@ internal fun TransaksiHistoryCard(
                             modifier = Modifier
                                 .heightIn(min = ToyaSize.touchTarget)
                                 .clip(RoundedCornerShape(ToyaRadius.pill))
-                                .clickable(onClick = onMarkLunas)
+                                .clickable(role = Role.Button, onClick = onMarkLunas)
                                 .testTag("btn_mark_lunas_tx_${detail.transaksi.id}"),
                             contentAlignment = Alignment.Center
                         ) {

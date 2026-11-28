@@ -13,6 +13,9 @@ interface KasbonLogDao {
     @Query("SELECT * FROM kasbon_log ORDER BY tanggal DESC")
     fun getAll(): Flow<List<KasbonLog>>
 
+    @Query("SELECT * FROM kasbon_log WHERE tanggal >= :startTime ORDER BY tanggal DESC")
+    fun observeFrom(startTime: Long): Flow<List<KasbonLog>>
+
     @Query("SELECT * FROM kasbon_log ORDER BY tanggal DESC")
     suspend fun getAllOnce(): List<KasbonLog>
 

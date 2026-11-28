@@ -36,6 +36,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -128,7 +131,7 @@ fun PosPaymentOptionsSection(
                         .weight(1f)
                         .heightIn(min = ToyaSize.touchTarget)
                         .clip(RoundedCornerShape(ToyaRadius.pill))
-                        .clickable { onOpenDatePicker() }
+                        .clickable(role = Role.Button) { onOpenDatePicker() }
                         .testTag("btn_pos_date_picker")
                 ) {
                     Row(
@@ -178,7 +181,7 @@ fun PosPaymentOptionsSection(
                             .fillMaxWidth()
                             .heightIn(min = ToyaSize.touchTarget)
                             .clip(RoundedCornerShape(ToyaRadius.pill))
-                            .clickable(enabled = !isKaryawan) {
+                            .clickable(enabled = !isKaryawan, role = Role.Button) {
                                 showCourierDropdown = true
                             }
                             .testTag("btn_pos_courier_dropdown")
@@ -279,7 +282,8 @@ fun PosPaymentOptionsSection(
                             .weight(1f)
                             .heightIn(min = ToyaSize.touchTarget)
                             .clip(RoundedCornerShape(ToyaRadius.pill))
-                            .clickable {
+                            .semantics { selected = isSelected }
+                            .clickable(role = Role.RadioButton) {
                                 onSelectMetodeBayar(rawMethod)
                                 if (isKasbon) {
                                     onSelectStatus("Lunas")
@@ -326,7 +330,8 @@ fun PosPaymentOptionsSection(
                         .weight(1f)
                         .heightIn(min = ToyaSize.touchTarget)
                         .clip(RoundedCornerShape(ToyaRadius.pill))
-                        .clickable { onSelectStatus("Lunas") }
+                        .semantics { selected = isLunasSelected }
+                        .clickable(role = Role.RadioButton) { onSelectStatus("Lunas") }
                         .testTag("chip_status_lunas")
                 ) {
                     Row(
@@ -376,7 +381,8 @@ fun PosPaymentOptionsSection(
                         .weight(1f)
                         .heightIn(min = ToyaSize.touchTarget)
                         .clip(RoundedCornerShape(ToyaRadius.pill))
-                        .clickable { onSelectStatus("Kasbon") }
+                        .semantics { selected = isKasbonSelected }
+                        .clickable(role = Role.RadioButton) { onSelectStatus("Kasbon") }
                         .testTag("chip_status_kasbon")
                 ) {
                     Row(
@@ -529,7 +535,8 @@ private fun PosKasbonDpPanel(
                         .weight(1f)
                         .heightIn(min = ToyaSize.touchTarget)
                         .clip(RoundedCornerShape(ToyaRadius.pill))
-                        .clickable {
+                        .semantics { selected = isCurrent }
+                        .clickable(role = Role.RadioButton) {
                             if (dpVal > 0L) {
                                 posDpInput = dpVal.toString()
                                 onApplyPartialPayment(dpVal)

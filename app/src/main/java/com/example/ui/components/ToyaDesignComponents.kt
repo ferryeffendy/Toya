@@ -667,16 +667,20 @@ fun ToyaFilterPill(
     val containerColor = if (selected) selectedContainerColor else unselectedContainerColor
     val contentColor = if (selected) selectedContentColor else unselectedContentColor
     val borderColor = if (selected) selectedBorderColor else unselectedBorderColor
+    val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         modifier = modifier
             .heightIn(min = ToyaSize.touchTarget)
-            .clip(shape)
             .semantics {
                 this.selected = selected
                 this.role = Role.RadioButton
             }
-            .clickable(onClick = onClick),
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         Surface(
@@ -690,6 +694,8 @@ fun ToyaFilterPill(
             modifier = Modifier
                 .then(if (centerContent) Modifier.fillMaxWidth() else Modifier)
                 .heightIn(min = 38.dp)
+                .clip(shape)
+                .indication(interactionSource, LocalIndication.current)
         ) {
             Row(
                 modifier = Modifier
@@ -746,7 +752,8 @@ fun ToyaAdaptiveTabPillRow(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    horizontalPadding: Dp = ToyaSpacing.pageHorizontal
+    horizontalPadding: Dp = ToyaSpacing.pageHorizontal,
+    verticalPadding: Dp = 6.dp
 ) {
     if (items.isEmpty()) return
 
@@ -758,7 +765,7 @@ fun ToyaAdaptiveTabPillRow(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = horizontalPadding, vertical = 6.dp)
+            .padding(horizontal = horizontalPadding, vertical = verticalPadding)
     ) {
         Surface(
             shape = RoundedCornerShape(ToyaRadius.pill),
@@ -814,8 +821,10 @@ fun ToyaAdaptiveTabPillRow(
                     items.size <= 2 -> 12.5f
                     else -> 12f
                 }
-                val minFontSp = if (isDenseBar) 10f else 11f
+                val minFontSp = if (isDenseBar) 11f else 12f
                 val safetyBufferPx = with(density) { (if (isDenseBar) 2.dp else 3.dp).toPx() }
+
+                val showTabIcons = !isDenseBar || availableWidth >= 420.dp
 
                 val (fittedLabelFontSize, fittedBadgeFontSize, itemWeights) = remember(
                     items,
@@ -825,6 +834,7 @@ fun ToyaAdaptiveTabPillRow(
                     badgeHorizontalPadding,
                     maxFontSp,
                     minFontSp,
+                    showTabIcons,
                     baseLabelStyle,
                     density
                 ) {
@@ -845,7 +855,7 @@ fun ToyaAdaptiveTabPillRow(
                                 constraints = Constraints(maxWidth = Int.MAX_VALUE)
                             ).size.width.toFloat()
 
-                            val iconPx = if (item.icon != null) {
+                            val iconPx = if (showTabIcons && item.icon != null) {
                                 with(density) {
                                     (if (items.size <= 2 && availableWidth >= 360.dp) 16.dp else 14.dp).toPx() +
                                         (if (items.size <= 2) 6.dp else 4.dp).toPx()
@@ -966,7 +976,7 @@ fun ToyaAdaptiveTabPillRow(
                                     horizontalArrangement = Arrangement.Center
                                 ) {
                                     val displayIcon = if (isSelected) item.selectedIcon ?: item.icon else item.icon
-                                    if (displayIcon != null) {
+                                    if (showTabIcons && displayIcon != null) {
                                         Icon(
                                             imageVector = displayIcon,
                                             contentDescription = null,

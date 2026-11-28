@@ -25,6 +25,7 @@ data class KasbonLog(
     val sisa_kasbon_sesudah: Double,
     val metode_bayar: String = "Cash",
     val catatan: String = "",
+    val transaksiSyncIds: String = "",
     override val updatedAt: Long = System.currentTimeMillis(),
     override val syncId: String = UUID.randomUUID().toString()
 ) : SyncableEntity

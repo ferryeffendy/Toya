@@ -76,8 +76,9 @@ object LaporanAnalyticsHelper {
         precomputedInitialCashByTxId: Map<Int, Double>? = null
     ): PreviousPeriodComparison {
         val activeAllTx = allTransaksi.filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
+        val effectiveKasbonLogs = LaporanFinanceCalculator.filterEffectiveKasbonLogs(allTransaksi, allKasbonLogs)
         val initialCashMap = precomputedInitialCashByTxId
-            ?: LaporanFinanceCalculator.computeInitialCashByTxId(activeAllTx, allKasbonLogs)
+            ?: LaporanFinanceCalculator.computeInitialCashByTxId(allTransaksi, effectiveKasbonLogs)
 
         val endDate = Instant.ofEpochMilli(minOf(endTime, nowMillis))
             .atZone(zoneId)
@@ -164,7 +165,7 @@ object LaporanAnalyticsHelper {
         val prevCore = LaporanFinanceCalculator.computePeriodCoreTotals(
             activeAllTx = activeAllTx,
             allPengeluaran = allPengeluaran,
-            allKasbonLogs = allKasbonLogs,
+            allKasbonLogs = effectiveKasbonLogs,
             startTime = prevStartMillis,
             endTime = prevEndMillis,
             initialCashByTxId = initialCashMap
@@ -209,12 +210,7 @@ object LaporanAnalyticsHelper {
         val sb = StringBuilder()
         sb.append("*LAPORAN KEUANGAN — ").append(cleanDepot).append("*\n")
         sb.append("Periode: ").append(periodRangeLabel).append("\n\n")
-        sb.append("• Volume Terjual: ").append(FormatUtils.formatNumber(summary.totalGalon)).append(" Galon")
-        if (summary.totalGalonRo > 0 && summary.totalGalonMineral > 0) {
-            sb.append(" (RO: ").append(FormatUtils.formatNumber(summary.totalGalonRo))
-                .append(" | Mineral: ").append(FormatUtils.formatNumber(summary.totalGalonMineral)).append(")")
-        }
-        sb.append("\n")
+        sb.append("• Volume Terjual: ").append(FormatUtils.formatNumber(summary.totalGalon)).append(" Galon\n")
         sb.append("• Omzet Nota: ").append(FormatUtils.formatRupiah(summary.totalOmzetPenjualan))
             .append(" (").append(summary.filteredTx.size).append(" nota)\n")
         sb.append("• Total Kas Masuk: ").append(FormatUtils.formatRupiah(summary.totalKasMasuk)).append("\n")

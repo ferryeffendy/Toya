@@ -68,14 +68,7 @@ fun AppNavigation(
     val isKaryawan by viewModel.isKaryawan.collectAsStateWithLifecycle()
     val activeKaryawan by viewModel.activeKaryawan.collectAsStateWithLifecycle()
 
-    val restrictedForKaryawan = isKaryawan && (
-        currentScreen == ToyaScreen.LAPORAN ||
-            currentScreen == ToyaScreen.PENGELUARAN ||
-            currentScreen == ToyaScreen.SETTINGS ||
-            currentScreen == ToyaScreen.KURIR ||
-            currentScreen == ToyaScreen.PRODUK ||
-            currentScreen == ToyaScreen.PERAWATAN
-        )
+    val restrictedForKaryawan = isKaryawan && currentScreen.ownerOnly
 
     LaunchedEffect(currentScreen, isKaryawan) {
         if (restrictedForKaryawan) {

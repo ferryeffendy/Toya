@@ -54,16 +54,19 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaIconSize
 import com.example.ui.theme.ToyaMonoFontFamily
 import com.example.ui.theme.ToyaNumericFontFamily
+import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.toyaColors
@@ -85,7 +88,6 @@ import kotlin.math.max
  */
 @Composable
 fun PerawatanAnalyticsPanel(
-    supportsRo: Boolean,
     tdsPoints: List<TdsTrendPoint>,
     tdsDirection: TdsTrendDirection,
     monthlyCosts: List<MonthlyCostPoint>,
@@ -94,9 +96,7 @@ fun PerawatanAnalyticsPanel(
     modifier: Modifier = Modifier
 ) {
     var expanded by rememberSaveable { mutableStateOf(true) }
-    var selectedChartIndex by rememberSaveable(supportsRo) {
-        mutableIntStateOf(if (supportsRo) 0 else 1)
-    }
+    var selectedChartIndex by rememberSaveable { mutableIntStateOf(0) }
 
     val totalSixMonthCost = remember(monthlyCosts) { monthlyCosts.sumOf { it.totalBiaya } }
     val latestTds = tdsPoints.lastOrNull()
@@ -121,7 +121,7 @@ fun PerawatanAnalyticsPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = ToyaSize.touchTarget)
-                    .clickable { expanded = !expanded }
+                    .clickable(role = Role.Button) { expanded = !expanded }
                     .padding(vertical = 2.dp)
                     .testTag("btn_toggle_analytics_panel"),
                 verticalAlignment = Alignment.CenterVertically,
@@ -155,7 +155,7 @@ fun PerawatanAnalyticsPanel(
                             overflow = TextOverflow.Ellipsis
                         )
                         if (!expanded) {
-                            val collapsedSubtitle = if (supportsRo && latestTds != null) {
+                            val collapsedSubtitle = if (latestTds != null) {
                                 stringResource(
                                     R.string.perawatan_analytics_collapsed_tds,
                                     RoMembraneCalculator.formatDecimalId(latestTds.tdsJadiPpm, 1),
@@ -196,77 +196,75 @@ fun PerawatanAnalyticsPanel(
                 exit = fadeOut() + shrinkVertically()
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (supportsRo) {
-                        val tdsTabLabel = stringResource(R.string.perawatan_analytics_tab_tds)
-                        val costTabLabel = stringResource(R.string.perawatan_analytics_tab_cost)
-                        val chartTabs = remember(tdsTabLabel, costTabLabel) {
-                            listOf(
-                                ToyaTabPillItem(
-                                    label = tdsTabLabel,
-                                    testTag = "chart_switch_tds",
-                                    icon = IconixtoIcons.Linear.Science,
-                                    selectedIcon = IconixtoIcons.Linear.Science
-                                ),
-                                ToyaTabPillItem(
-                                    label = costTabLabel,
-                                    testTag = "chart_switch_cost",
-                                    icon = IconixtoIcons.Linear.Payments,
-                                    selectedIcon = IconixtoIcons.Linear.Payments
-                                )
+                    val tdsTabLabel = stringResource(R.string.perawatan_analytics_tab_tds)
+                    val costTabLabel = stringResource(R.string.perawatan_analytics_tab_cost)
+                    val chartTabs = remember(tdsTabLabel, costTabLabel) {
+                        listOf(
+                            ToyaTabPillItem(
+                                label = tdsTabLabel,
+                                testTag = "chart_switch_tds",
+                                icon = IconixtoIcons.Linear.Science,
+                                selectedIcon = IconixtoIcons.Linear.Science
+                            ),
+                            ToyaTabPillItem(
+                                label = costTabLabel,
+                                testTag = "chart_switch_cost",
+                                icon = IconixtoIcons.Linear.Payments,
+                                selectedIcon = IconixtoIcons.Linear.Payments
                             )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(ToyaRadius.pill),
-                            color = toyaColors.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(ToyaRadius.pill),
+                        color = toyaColors.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                chartTabs.forEachIndexed { idx, tabItem ->
-                                    val isSelected = selectedChartIndex == idx
-                                    Surface(
-                                        onClick = { selectedChartIndex = idx },
-                                        shape = RoundedCornerShape(ToyaRadius.pill),
-                                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = ToyaSize.touchTarget)
-                                            .testTag(tabItem.testTag!!)
+                            chartTabs.forEachIndexed { idx, tabItem ->
+                                val isSelected = selectedChartIndex == idx
+                                Surface(
+                                    onClick = { selectedChartIndex = idx },
+                                    shape = RoundedCornerShape(ToyaRadius.pill),
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = ToyaSize.touchTarget)
+                                        .testTag(tabItem.testTag!!)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
                                     ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = if (isSelected) tabItem.selectedIcon!! else tabItem.icon!!,
-                                                contentDescription = null,
-                                                tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(ToyaIconSize.md)
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = tabItem.label,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
+                                        Icon(
+                                            imageVector = if (isSelected) tabItem.selectedIcon!! else tabItem.icon!!,
+                                            contentDescription = null,
+                                            tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(ToyaIconSize.md)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = tabItem.label,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             }
                         }
                     }
 
-                    if (supportsRo && selectedChartIndex == 0) {
+                    if (selectedChartIndex == 0) {
                         TdsTrendChartSection(
                             points = tdsPoints,
                             direction = tdsDirection,
@@ -433,8 +431,8 @@ private fun TdsTrendChartSection(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 val maxTds = max(
-                    60.0,
-                    (points.maxOfOrNull { it.tdsJadiPpm } ?: 20.0) * 1.25
+                    320.0,
+                    (points.maxOfOrNull { it.tdsJadiPpm } ?: 50.0) * 1.25
                 )
 
                 Row(
@@ -450,31 +448,22 @@ private fun TdsTrendChartSection(
                     ) {
                         Text(
                             text = stringResource(R.string.ro_ppm_value_fmt, maxTds.toInt()),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = ToyaMonoFontFamily,
-                                fontSize = 12.sp,
-                                fontFeatureSettings = "tnum"
-                            ),
+                            style = ToyaNumericTypography.receiptValue,
+                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
                         )
                         Text(
                             text = stringResource(R.string.perawatan_chart_tds_limit),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = ToyaMonoFontFamily,
-                                fontSize = 12.sp,
-                                fontFeatureSettings = "tnum"
-                            ),
+                            style = ToyaNumericTypography.receiptValue,
+                            fontWeight = FontWeight.Medium,
                             color = warnColor,
                             maxLines = 1
                         )
                         Text(
                             text = stringResource(R.string.perawatan_chart_tds_safe),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = ToyaMonoFontFamily,
-                                fontSize = 12.sp,
-                                fontFeatureSettings = "tnum"
-                            ),
+                            style = ToyaNumericTypography.receiptValue,
+                            fontWeight = FontWeight.Medium,
                             color = pureColor,
                             maxLines = 1
                         )
@@ -512,7 +501,7 @@ private fun TdsTrendChartSection(
                             return padV + chartH * (1f - norm)
                         }
 
-                        // Zona aman <= 10 ppm (hijau tipis)
+                        // Zona RO Murni <= 50 ppm (hijau tipis)
                         val yPure = yFor(PerawatanAnalyticsEngine.TDS_PURE_MAX_PPM)
                         drawRect(
                             color = pureColor.copy(alpha = 0.08f),
@@ -527,7 +516,7 @@ private fun TdsTrendChartSection(
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
                         )
 
-                        // Garis ambang 50 ppm (merah tipis)
+                        // Garis ambang Layak WHO 300 ppm (merah tipis)
                         val yWarn = yFor(PerawatanAnalyticsEngine.TDS_ACCEPTABLE_MAX_PPM)
                         drawLine(
                             color = warnColor.copy(alpha = 0.4f),
@@ -612,7 +601,7 @@ private fun TdsTrendChartSection(
                     }
                 }
 
-                // Tooltip detail titik terpilih
+                // Tooltip detail titik terpilih dengan badge status WHO & tata letak anti-terpotong
                 val dateText = FormatUtils.formatDateUi(selectedPoint.tanggalSelesai)
                 val jadiText = RoMembraneCalculator.formatDecimalId(selectedPoint.tdsJadiPpm, 1)
                 val tooltipText = if (selectedPoint.tdsBakuPpm != null && selectedPoint.rejectionPercent != null) {
@@ -631,22 +620,72 @@ private fun TdsTrendChartSection(
                         selectedPoint.sourceName
                     )
                 }
+                val (pointBadgeLabel, pointBadgeBg, pointBadgeFg) = when (selectedPoint.quality) {
+                    TdsWaterQuality.MURNI -> Triple(
+                        stringResource(R.string.dashboard_water_status_pure),
+                        toyaColors.successContainer,
+                        toyaColors.onSuccessContainer
+                    )
+                    TdsWaterQuality.LAYAK -> Triple(
+                        stringResource(R.string.dashboard_water_status_normal),
+                        MaterialTheme.colorScheme.primaryContainer,
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    TdsWaterQuality.PERLU_CEK -> Triple(
+                        stringResource(R.string.dashboard_water_status_check),
+                        MaterialTheme.colorScheme.errorContainer,
+                        MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
 
                 Surface(
                     shape = RoundedCornerShape(ToyaRadius.lg),
                     color = toyaColors.pastelBlueCard,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = tooltipText,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = ToyaNumericFontFamily,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        fontWeight = FontWeight.SemiBold,
-                        color = toyaColors.onPastelCard,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.dashboard_water_tds_value_fmt, jadiText),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = ToyaNumericFontFamily,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                fontWeight = FontWeight.Bold,
+                                color = toyaColors.onPastelCard
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(ToyaRadius.pill),
+                                color = pointBadgeBg
+                            ) {
+                                Text(
+                                    text = pointBadgeLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = pointBadgeFg,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = tooltipText,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = ToyaNumericFontFamily,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            fontWeight = FontWeight.Medium,
+                            color = toyaColors.onPastelCard
+                        )
+                    }
                 }
 
                 Text(
@@ -775,31 +814,22 @@ private fun MonthlyCostChartSection(
                     ) {
                         Text(
                             text = maxCostLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = ToyaMonoFontFamily,
-                                fontSize = 12.sp,
-                                fontFeatureSettings = "tnum"
-                            ),
+                            style = ToyaNumericTypography.receiptValue,
+                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
                         )
                         Text(
                             text = midCostLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = ToyaMonoFontFamily,
-                                fontSize = 12.sp,
-                                fontFeatureSettings = "tnum"
-                            ),
+                            style = ToyaNumericTypography.receiptValue,
+                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                             maxLines = 1
                         )
                         Text(
                             text = zeroCostLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = ToyaMonoFontFamily,
-                                fontSize = 12.sp,
-                                fontFeatureSettings = "tnum"
-                            ),
+                            style = ToyaNumericTypography.receiptValue,
+                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                             maxLines = 1
                         )
@@ -869,7 +899,8 @@ private fun MonthlyCostChartSection(
                                         .weight(1f)
                                         .heightIn(min = ToyaSize.touchTarget)
                                         .clip(RoundedCornerShape(ToyaRadius.pill))
-                                        .clickable { selectedBarIndex = idx }
+                                        .semantics { selected = idx == safeIndex }
+                                        .clickable(role = Role.RadioButton) { selectedBarIndex = idx }
                                         .testTag("btn_cost_chart_month_$idx")
                                 ) {
                                     Text(

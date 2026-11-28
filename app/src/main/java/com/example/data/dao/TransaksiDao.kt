@@ -27,6 +27,28 @@ interface TransaksiDao {
     @Query("SELECT * FROM transaksi WHERE isDeleted = 0 AND LOWER(status) != 'dihapus' AND id_kurir = :kurirId ORDER BY tanggal DESC")
     fun getActiveTransaksiByKurirPaged(kurirId: Int): PagingSource<Int, Transaksi>
 
+    @Query("SELECT COUNT(*) FROM transaksi WHERE isDeleted = 0 AND LOWER(status) != 'dihapus'")
+    fun observeActiveCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM transaksi WHERE isDeleted = 0 AND LOWER(status) != 'dihapus' AND id_kurir = :kurirId")
+    fun observeActiveCountByKurir(kurirId: Int): Flow<Int>
+
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM transaksi
+        WHERE tanggal >= :lookbackStart
+           OR LOWER(status) = 'kasbon'
+           OR (tanggalBayar IS NOT NULL AND tanggalBayar >= :lookbackStart)
+           OR (
+               (isDeleted = 1 OR LOWER(status) = 'dihapus')
+               AND id_pelanggan IN (SELECT DISTINCT id_pelanggan FROM kasbon_log WHERE tanggal >= :lookbackStart)
+           )
+        ORDER BY tanggal DESC
+        """
+    )
+    fun observeForDashboardWindow(lookbackStart: Long): Flow<List<TransaksiDetail>>
+
     @Transaction
     @Query("SELECT * FROM transaksi WHERE tanggal >= :startTime AND tanggal <= :endTime ORDER BY tanggal DESC")
     fun getByDateRangeWithDetail(startTime: Long, endTime: Long): Flow<List<TransaksiDetail>>

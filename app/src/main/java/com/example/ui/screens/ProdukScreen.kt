@@ -284,7 +284,6 @@ fun ProdukScreen(
             exit = fadeOut() + scaleOut(),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
                 .padding(ToyaSpacing.pageHorizontal)
         ) {
             ToyaKeycapFab(
@@ -444,7 +443,7 @@ fun ProdukScreen(
             }
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(ToyaRadius.sm),
                 color = MaterialTheme.toyaColors.surfaceContainerLow,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()

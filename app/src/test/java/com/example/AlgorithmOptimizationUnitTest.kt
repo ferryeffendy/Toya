@@ -10,10 +10,6 @@ import com.example.data.entity.PerawatanLog
 import com.example.data.entity.Produk
 import com.example.data.entity.Transaksi
 import com.example.data.entity.TransaksiDetail
-import com.example.util.AiBusinessSummaryBuilder
-import com.example.util.AiPelangganRecord
-import com.example.util.AiProdukRecord
-import com.example.util.AiTransaksiRecord
 import com.example.util.CipCleaningMode
 import com.example.util.CipDosageCalculator
 import com.example.util.CrmFollowUpHelper
@@ -460,43 +456,9 @@ class AlgorithmOptimizationUnitTest {
         assertEquals(2, trend.last().logCount)
 
         val health = PerawatanAnalyticsEngine.computeDepotHealthSummary(
-            depotProfile = DepotProfile(depotType = DepotProfile.TYPE_RO),
             stats = PerawatanScheduleStats(totalCount = 3, overdueCount = 0, dueTodayCount = 0, soonCount = 0, safeCount = 3, dueActionCount = 0, complianceRatio = Float.NaN),
             latestTdsPoint = null
         )
         assertTrue(health.score in 0..100)
-        assertNull(health.torenScore)
-    }
-
-    @Test
-    fun `aiBusinessSummaryBuilder focuses RO prompt on RO operations without toren mineral clutter`() {
-        val now = 1_750_000_000_000L
-        val summary = AiBusinessSummaryBuilder.buildSummary(
-            transaksiList = listOf(
-                AiTransaksiRecord(
-                    tanggal = now - 86_400_000L,
-                    jumlah = 20,
-                    totalHarga = 120_000.0,
-                    status = "Lunas",
-                    uangMuka = 0L,
-                    sisaKasbon = 0L,
-                    waterType = Transaksi.WATER_TYPE_RO,
-                    produkName = "Galon RO 19L",
-                    isDeleted = false
-                )
-            ),
-            pelangganList = listOf(AiPelangganRecord(sisaKasbon = 0.0, isDeleted = false)),
-            produkList = listOf(AiProdukRecord(namaProduk = "Galon RO 19L", harga = 6000.0, isDeleted = false)),
-            pengeluaranList = emptyList(),
-            depotType = DepotProfile.TYPE_RO,
-            tankCapacityLiters = 0.0,
-            currentTankStockLiters = 0.0,
-            nowMillis = now
-        )
-        val prompt = AiBusinessSummaryBuilder.buildPrompt(summary)
-        assertTrue(prompt.contains("Depot RO (Reverse Osmosis)"))
-        assertTrue(prompt.contains("Total galon RO terjual: 20 galon"))
-        assertFalse(prompt.contains("Kondisi stok air toren:"))
-        assertFalse(prompt.contains("\"STOK\""))
     }
 }

@@ -38,6 +38,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -193,9 +196,10 @@ private fun PosProductSelectionGrid(
                         shadowElevation = 0.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = ToyaSize.touchTarget)
                             .clip(RoundedCornerShape(ToyaRadius.pill))
-                            .clickable {
+                            .semantics { selected = isSelected }
+                            .clickable(role = Role.RadioButton) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSelectProduk(prod)
                             }
@@ -204,7 +208,7 @@ private fun PosProductSelectionGrid(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 44.dp)
+                                .heightIn(min = ToyaSize.touchTarget)
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
@@ -299,7 +303,7 @@ private fun PosGallonStepperControl(
                     .size(52.dp)
                     .heightIn(min = ToyaSize.touchTarget)
                     .clip(CircleShape)
-                    .clickable(enabled = jumlah > 1) {
+                    .clickable(enabled = jumlah > 1, role = Role.Button) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onDecrement()
                     }
@@ -414,7 +418,7 @@ private fun PosGallonStepperControl(
                     .size(52.dp)
                     .heightIn(min = ToyaSize.touchTarget)
                     .clip(CircleShape)
-                    .clickable {
+                    .clickable(role = Role.Button) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onIncrement()
                     }

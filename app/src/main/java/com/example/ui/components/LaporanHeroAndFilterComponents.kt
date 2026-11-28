@@ -50,15 +50,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.data.entity.DepotProfile
 import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaNumericFontFamily
+import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.toyaColors
@@ -74,7 +77,8 @@ import kotlin.math.roundToInt
 
 /**
  * Kartu pemilih periode laporan (Harian/Mingguan/Bulanan/Tahunan/Semua + Kalender kustom)
- * beserta ringkasan total galon dan pemisahan RO/Mineral.
+ * dengan ringkasan berikon mini (Galon, Nota, dan Rata-rata Galon/Hari) di bawah tanggal
+ * serta Segmented Bar 1 baris penuh untuk 5 pilihan periode.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -83,12 +87,35 @@ fun LaporanPeriodFilterCard(
     isCustomDateRange: Boolean,
     periodRangeLabel: String,
     summary: LaporanPeriodSummary,
-    depotProfile: DepotProfile,
     onSelectPeriode: (LaporanPeriode) -> Unit,
     onOpenCustomCalendar: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    prevComparison: PreviousPeriodComparison? = null
 ) {
     val toyaColors = MaterialTheme.toyaColors
+    val txCount = summary.filteredTx.size
+    val dailyAvgGalon: Double? = remember(
+        summary.totalGalon,
+        summary.startTime,
+        summary.endTime,
+        selectedPeriode,
+        isCustomDateRange,
+        prevComparison
+    ) {
+        if (summary.totalGalon <= 0) {
+            null
+        } else if (prevComparison != null && prevComparison.periodDayCount > 1) {
+            prevComparison.dailyAvgGalon
+        } else if (!isCustomDateRange && selectedPeriode == LaporanPeriode.HARI_INI) {
+            null
+        } else {
+            val daySpan = ((summary.endTime - summary.startTime) / 86_400_000L + 1L)
+                .coerceAtLeast(1L)
+                .toInt()
+            if (daySpan > 1) summary.totalGalon.toDouble() / daySpan.toDouble() else null
+        }
+    }
+
     Surface(
         shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
         color = toyaColors.surfaceContainerLowest,
@@ -109,7 +136,7 @@ fun LaporanPeriodFilterCard(
                     ToyaIconBadge(
                         containerColor = toyaColors.pastelBlueCard,
                         borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                        size = 34.dp,
+                        size = 36.dp,
                         cornerRadius = ToyaRadius.sm
                     ) {
                         Icon(
@@ -137,6 +164,96 @@ fun LaporanPeriodFilterCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        if (summary.totalGalon > 0 || txCount > 0) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                modifier = Modifier
+                                    .padding(top = 3.dp)
+                                    .testTag("row_laporan_period_summary_metrics")
+                            ) {
+                                if (summary.totalGalon > 0) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        HydroGalonIcon(
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(11.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                R.string.laporan_period_galon_count_fmt,
+                                                FormatUtils.formatNumber(summary.totalGalon)
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 11.sp,
+                                                fontFamily = ToyaNumericFontFamily,
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
+                                if (txCount > 0) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = IconixtoIcons.Linear.ReceiptLong,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(11.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                R.string.laporan_period_tx_count_fmt,
+                                                FormatUtils.formatNumber(txCount)
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 11.sp,
+                                                fontFamily = ToyaNumericFontFamily,
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
+                                if (dailyAvgGalon != null && dailyAvgGalon > 0.0) {
+                                    val avgFormatted = if (dailyAvgGalon >= 10.0) {
+                                        FormatUtils.formatNumber(dailyAvgGalon.roundToInt())
+                                    } else {
+                                        String.format(
+                                            java.util.Locale.forLanguageTag("id-ID"),
+                                            "%.1f",
+                                            dailyAvgGalon
+                                        )
+                                    }
+                                    Text(
+                                        text = "• " + stringResource(
+                                            R.string.laporan_period_daily_avg_short_fmt,
+                                            avgFormatted
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 11.sp,
+                                            fontFamily = ToyaNumericFontFamily,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -146,7 +263,7 @@ fun LaporanPeriodFilterCard(
                     modifier = Modifier
                         .heightIn(min = ToyaSize.touchTarget)
                         .clip(RoundedCornerShape(ToyaRadius.pill))
-                        .clickable(onClick = onOpenCustomCalendar)
+                        .clickable(role = Role.Button, onClick = onOpenCustomCalendar)
                         .testTag("btn_laporan_calendar"),
                     contentAlignment = Alignment.Center
                 ) {
@@ -196,96 +313,7 @@ fun LaporanPeriodFilterCard(
                 }
             }
 
-            if (summary.totalGalon > 0 || depotProfile.isBothType() || (summary.totalGalonRo > 0 && summary.totalGalonMineral > 0)) {
-                Spacer(modifier = Modifier.height(6.dp))
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(
-                            if (depotProfile.isBothType() || (summary.totalGalonRo > 0 && summary.totalGalonMineral > 0)) {
-                                Modifier.testTag("row_laporan_water_type_breakdown")
-                            } else {
-                                Modifier
-                            }
-                        ),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = toyaColors.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            HydroGalonIcon(
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Text(
-                                text = "${FormatUtils.formatNumber(summary.totalGalon)} ${stringResource(R.string.unit_galon)}",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = ToyaNumericFontFamily,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-                    if (depotProfile.isBothType() || (summary.totalGalonRo > 0 && summary.totalGalonMineral > 0)) {
-                        Surface(
-                            shape = RoundedCornerShape(ToyaRadius.pill),
-                            color = toyaColors.pastelBlueCard,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.laporan_galon_ro_label,
-                                    FormatUtils.formatNumber(summary.totalGalonRo)
-                                ),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = ToyaNumericFontFamily,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(ToyaRadius.pill),
-                            color = toyaColors.pastelGreenCard,
-                            border = BorderStroke(1.dp, toyaColors.success.copy(alpha = 0.22f))
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.laporan_galon_mineral_label,
-                                    FormatUtils.formatNumber(summary.totalGalonMineral)
-                                ),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = ToyaNumericFontFamily,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                fontWeight = FontWeight.SemiBold,
-                                color = toyaColors.onSuccessContainer,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             val lblDaily = stringResource(R.string.laporan_period_daily)
             val lblWeekly = stringResource(R.string.laporan_period_weekly)
@@ -301,91 +329,68 @@ fun LaporanPeriodFilterCard(
                     LaporanPeriode.SEMUA to lblAll
                 )
             }
-            val chipIcons = remember {
-                mapOf(
-                    LaporanPeriode.HARI_INI to IconixtoIcons.Linear.CalendarToday,
-                    LaporanPeriode.MINGGU_INI to IconixtoIcons.Linear.DateRange,
-                    LaporanPeriode.BULAN_INI to IconixtoIcons.Linear.CalendarMonth,
-                    LaporanPeriode.TAHUN_INI to IconixtoIcons.Linear.Schedule,
-                    LaporanPeriode.SEMUA to IconixtoIcons.Linear.ListAlt
-                )
-            }
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+            // Segmented Bar 1 Baris Penuh (5 Pilihan Periode Tanpa Ikon Berulang)
+            Surface(
+                shape = RoundedCornerShape(ToyaRadius.md),
+                color = toyaColors.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                LaporanPeriode.entries.forEach { filter ->
-                    val isSelected = !isCustomDateRange && selectedPeriode == filter
-                    val icon = chipIcons[filter] ?: IconixtoIcons.Linear.CalendarToday
-                    val label = chipLabels[filter] ?: filter.label
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 3.dp)
+                ) {
+                    LaporanPeriode.entries.forEach { filter ->
+                        val isSelected = !isCustomDateRange && selectedPeriode == filter
+                        val label = chipLabels[filter] ?: filter.label
 
-                    Box(
-                        modifier = Modifier
-                            .heightIn(min = ToyaSize.touchTarget)
-                            .clip(RoundedCornerShape(ToyaRadius.pill))
-                            .clickable { onSelectPeriode(filter) }
-                            .testTag("chip_periode_${filter.name.lowercase()}"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(ToyaRadius.pill),
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                toyaColors.surfaceContainerLow
-                            },
-                            border = if (isSelected) {
-                                null
-                            } else {
-                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                            },
-                            modifier = Modifier.heightIn(min = 34.dp)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = ToyaSize.touchTarget)
+                                .clip(RoundedCornerShape(10.dp))
+                                .semantics { selected = isSelected }
+                                .clickable(role = Role.RadioButton) { onSelectPeriode(filter) }
+                                .testTag("chip_periode_${filter.name.lowercase()}"),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    Color.Transparent
+                                },
+                                shadowElevation = if (isSelected) 1.dp else 0.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 34.dp)
                             ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = if (isSelected) {
-                                        MaterialTheme.colorScheme.onPrimary
-                                    } else {
-                                        MaterialTheme.colorScheme.primary
-                                    },
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) {
-                                        MaterialTheme.colorScheme.onPrimary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                                if (isSelected && summary.filteredTx.isNotEmpty()) {
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Surface(
-                                        shape = RoundedCornerShape(ToyaRadius.pill),
-                                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f)
-                                    ) {
-                                        Text(
-                                            text = "${summary.filteredTx.size}",
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 12.sp
-                                            ),
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onPrimary,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                                        )
-                                    }
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 11.sp,
+                                            letterSpacing = (-0.15).sp
+                                        ),
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                        color = if (isSelected) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Clip
+                                    )
                                 }
                             }
                         }
@@ -533,7 +538,7 @@ fun LaporanHeroProfitCard(
             ) { animatedProfit ->
                 ToyaAdaptiveCurrencyText(
                     amount = animatedProfit,
-                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 28.sp),
+                    style = ToyaNumericTypography.kpiHeroCompact,
                     fontWeight = FontWeight.ExtraBold,
                     color = heroAmountColor,
                     minFontSize = 18.sp,
@@ -566,10 +571,10 @@ fun LaporanHeroProfitCard(
                         Spacer(modifier = Modifier.height(2.dp))
                         ToyaAdaptiveCurrencyText(
                             amount = summary.totalOmzetPenjualan,
-                            style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),
+                            style = ToyaNumericTypography.metricCompact,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            minFontSize = 10.sp
+                            minFontSize = 12.sp
                         )
                     }
                 }
@@ -590,10 +595,10 @@ fun LaporanHeroProfitCard(
                         Spacer(modifier = Modifier.height(2.dp))
                         ToyaAdaptiveCurrencyText(
                             amount = summary.totalBebanKeluar,
-                            style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),
+                            style = ToyaNumericTypography.metricCompact,
                             fontWeight = FontWeight.Bold,
                             color = lossColor,
-                            minFontSize = 10.sp
+                            minFontSize = 12.sp
                         )
                     }
                 }
@@ -614,11 +619,7 @@ fun LaporanHeroProfitCard(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = stringResource(R.string.laporan_gallon_short_fmt, FormatUtils.formatNumber(summary.totalGalon)),
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontSize = 13.sp,
-                                fontFamily = ToyaNumericFontFamily,
-                                fontFeatureSettings = "tnum"
-                            ),
+                            style = ToyaNumericTypography.metricCompact,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,

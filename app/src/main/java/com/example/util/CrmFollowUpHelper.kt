@@ -256,7 +256,7 @@ object CrmFollowUpHelper {
 
     /**
      * Menyusun pesan WhatsApp berbahasa Indonesia sesuai konteks jadwal jatuh tempo, terlambat aktif,
-     * berisiko churn (pernah rutin), atau pasif baru, menyesuaikan nama depot & jenis layanan air,
+     * berisiko churn (pernah rutin), atau pasif baru, menyesuaikan nama depot air RO,
      * serta opsional menyisipkan pengingat kasbon secara santun apabila [sisaKasbon] > 0.
      */
     fun buildContextualWhatsAppMessage(
@@ -265,18 +265,11 @@ object CrmFollowUpHelper {
         followUpContext: CrmFollowUpContext,
         passiveDays: Long? = null,
         depotName: String? = null,
-        depotType: String = com.example.data.entity.DepotProfile.TYPE_RO,
         sisaKasbon: Double = 0.0
     ): String {
         val cleanName = customerName.trim().ifBlank { "Kak" }
         val depotBrand = if (depotName.isNullOrBlank()) "depot kami" else formatDepotBrandForWhatsApp(depotName)
-        val waterLabel = when {
-            depotType.equals(com.example.data.entity.DepotProfile.TYPE_MINERAL, ignoreCase = true) ->
-                "air mineral segar"
-            depotType.equals(com.example.data.entity.DepotProfile.TYPE_BOTH, ignoreCase = true) ->
-                "air minum RO & mineral segar"
-            else -> "air RO segar"
-        }
+        val waterLabel = "air RO segar"
         val avgGallons = prediction.avgGallonsPerOrder?.takeIf { it > 0 }
         val galonSuffix = if (avgGallons != null) " (biasanya $avgGallons galon)" else ""
         val kasbonSuffix = if (sisaKasbon > 0.0) {

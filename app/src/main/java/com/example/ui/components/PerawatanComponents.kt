@@ -1,9 +1,15 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +32,7 @@ import com.example.ui.icons.*
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -37,9 +44,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +57,7 @@ import com.example.R
 import com.example.data.entity.PerawatanLog
 import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaNumericFontFamily
+import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.toyaColors
@@ -267,7 +277,7 @@ fun PerawatanHistorySummaryBanner(
                 .fillMaxWidth()
                 .pureAzureHeroWaves(MaterialTheme.colorScheme.primary)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -276,46 +286,31 @@ fun PerawatanHistorySummaryBanner(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     ToyaIconBadge(
                         containerColor = toyaColors.pastelBlueCard,
                         borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                        size = 42.dp,
+                        size = 38.dp,
                         cornerRadius = ToyaRadius.sm
                     ) {
                         Icon(
                             imageVector = IconixtoIcons.Linear.History,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(21.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.perawatan_history_banner_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (summary.paidLogsCount > 0) {
-                                stringResource(
-                                    R.string.perawatan_history_avg_cost,
-                                    FormatUtils.formatRupiah(summary.averageBiaya)
-                                )
-                            } else {
-                                stringResource(R.string.perawatan_history_no_cost)
-                            },
-                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.perawatan_history_banner_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Surface(
@@ -333,18 +328,14 @@ fun PerawatanHistorySummaryBanner(
                         color = toyaColors.onPastelCard,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
 
             ToyaAdaptiveCurrencyText(
                 amount = summary.totalBiaya,
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontSize = 26.sp,
-                    fontFamily = ToyaNumericFontFamily,
-                    fontFeatureSettings = "tnum"
-                ),
+                style = ToyaNumericTypography.kpiLarge,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 minFontSize = 16.sp,
@@ -361,7 +352,7 @@ fun PerawatanHistorySummaryBanner(
                 ) {
                     summary.topComponentName?.let { topName ->
                         Surface(
-                            shape = RoundedCornerShape(ToyaRadius.lg),
+                            shape = RoundedCornerShape(ToyaRadius.md),
                             color = toyaColors.surfaceContainerLow,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier
@@ -373,15 +364,23 @@ fun PerawatanHistorySummaryBanner(
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
-                                    text = topName,
+                                    text = stringResource(R.string.perawatan_history_top_component_label),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
+                                    text = topName,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
                                     text = FormatUtils.formatRupiah(summary.topComponentBiaya),
-                                    style = MaterialTheme.typography.labelMedium.copy(
+                                    style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = ToyaNumericFontFamily,
                                         fontFeatureSettings = "tnum"
                                     ),
@@ -395,7 +394,7 @@ fun PerawatanHistorySummaryBanner(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(ToyaRadius.lg),
+                        shape = RoundedCornerShape(ToyaRadius.md),
                         color = toyaColors.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
@@ -407,26 +406,42 @@ fun PerawatanHistorySummaryBanner(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = stringResource(R.string.perawatan_history_avg_cost, FormatUtils.formatRupiah(summary.averageBiaya)),
-                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.SemiBold,
+                                text = stringResource(R.string.perawatan_history_avg_label),
+                                style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = FormatUtils.formatRupiah(summary.averageBiaya),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = ToyaNumericFontFamily,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
+            } else {
+                Text(
+                    text = stringResource(R.string.perawatan_history_no_cost),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
 }
 
 /**
- * Kartu jadwal komponen mesin RO dengan status urgensi, metrik riwayat komponen,
- * catatan servis terakhir, serta aksi Tandai Selesai dan Tunda Jadwal.
+ * Kartu jadwal komponen mesin RO bergaya Bento ringkas yang dapat dibuka-tutup (expandable).
+ * Keadaan ringkas menampilkan ikon, nama, status, bilah umur siklus, serta aksi 1-ketuk Selesai & Tunda.
+ * Keadaan terbuka menampilkan rincian riwayat, catatan terakhir, alat cepat (TDS/CIP), serta Ubah/Hapus.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PerawatanScheduleCard(
     evaluation: PerawatanEvaluation,
@@ -436,6 +451,8 @@ fun PerawatanScheduleCard(
     onSnooze: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    isExpanded: Boolean = false,
+    onToggleExpand: () -> Unit = {},
     quickToolLabel: String? = null,
     onQuickToolClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -448,12 +465,7 @@ fun PerawatanScheduleCard(
             MaterialTheme.colorScheme.errorContainer,
             MaterialTheme.colorScheme.onErrorContainer
         )
-        PerawatanStatus.HARI_INI -> Triple(
-            toyaColors.warning,
-            toyaColors.warningContainer,
-            toyaColors.onWarningContainer
-        )
-        PerawatanStatus.MENDEKATI -> Triple(
+        PerawatanStatus.HARI_INI, PerawatanStatus.MENDEKATI -> Triple(
             toyaColors.warning,
             toyaColors.warningContainer,
             toyaColors.onWarningContainer
@@ -482,10 +494,24 @@ fun PerawatanScheduleCard(
             toyaColors.success
         )
     }
+
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "perawatan_card_chevron"
+    )
+
     Surface(
         shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
         color = toyaColors.surfaceContainerLowest,
-        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(
+            width = ToyaCardDefaults.borderWidth,
+            color = if (evaluation.status == PerawatanStatus.TERLAMBAT) {
+                MaterialTheme.colorScheme.error.copy(alpha = 0.38f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            }
+        ),
         shadowElevation = ToyaCardDefaults.elevation,
         modifier = modifier
             .fillMaxWidth()
@@ -494,12 +520,17 @@ fun PerawatanScheduleCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            // Baris Header Ringkas (dapat diketuk untuk buka/tutup rincian)
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(ToyaRadius.sm))
+                    .clickable(role = Role.Button, onClick = onToggleExpand)
+                    .testTag("btn_toggle_expand_perawatan_${item.id}"),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -509,14 +540,14 @@ fun PerawatanScheduleCard(
                     ToyaIconBadge(
                         containerColor = badgeFill,
                         borderColor = badgeBorder,
-                        size = 40.dp,
+                        size = 38.dp,
                         cornerRadius = ToyaRadius.sm
                     ) {
                         PerawatanComponentIcon(
                             syncId = item.syncId,
                             nama = item.nama,
                             tint = badgeTint,
-                            modifier = Modifier.size(21.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
@@ -527,56 +558,67 @@ fun PerawatanScheduleCard(
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
+                            maxLines = if (isExpanded) 2 else 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = stringResource(R.string.perawatan_card_interval, item.intervalHari),
-                            style = MaterialTheme.typography.labelSmall,
+                            text = stringResource(R.string.perawatan_card_interval, item.intervalHari) +
+                                " • " +
+                                stringResource(
+                                    R.string.perawatan_card_next_short,
+                                    FormatUtils.formatDateUi(item.jadwalBerikutnya)
+                                ),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-                Spacer(modifier = Modifier.width(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onEdit,
-                        modifier = Modifier
-                            .sizeIn(minWidth = ToyaSize.touchTarget, minHeight = ToyaSize.touchTarget)
-                            .testTag("btn_edit_perawatan_${item.id}")
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(ToyaRadius.pill),
+                        color = statusContainer
                     ) {
-                        Icon(
-                            imageVector = IconixtoIcons.Linear.Edit,
-                            contentDescription = stringResource(
-                                R.string.perawatan_cd_edit_schedule,
-                                item.nama
-                            ),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(19.dp)
+                        Text(
+                            text = PerawatanScheduler.formatStatusBadge(evaluation),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = statusOnContainer,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
-                    IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier
-                            .sizeIn(minWidth = ToyaSize.touchTarget, minHeight = ToyaSize.touchTarget)
-                            .testTag("btn_hapus_perawatan_${item.id}")
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.sizeIn(minWidth = 36.dp, minHeight = ToyaSize.touchTarget)
                     ) {
                         Icon(
-                            imageVector = IconixtoIcons.Linear.Delete,
+                            imageVector = IconixtoIcons.Linear.ExpandMore,
                             contentDescription = stringResource(
-                                R.string.perawatan_cd_delete_schedule,
+                                if (isExpanded) {
+                                    R.string.perawatan_card_collapse_cd
+                                } else {
+                                    R.string.perawatan_card_expand_cd
+                                },
                                 item.nama
                             ),
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(19.dp)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .rotate(chevronRotation)
                         )
                     }
                 }
             }
 
-            // Bilah Umur Pakai Siklus (visual instan sisa hari vs interval)
+            // Bilah Umur Pakai Siklus Tipis
             val wearProgress = PerawatanScheduler.calculateCycleWearProgress(evaluation)
             val wearLabel = when {
                 evaluation.daysRemaining < 0 -> stringResource(
@@ -594,35 +636,15 @@ fun PerawatanScheduleCard(
                     item.intervalHari
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = wearLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.Medium,
-                        color = if (evaluation.isReminderDue) statusColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Surface(
-                        shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = statusContainer
-                    ) {
-                        Text(
-                            text = PerawatanScheduler.formatStatusBadge(evaluation),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = statusOnContainer,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                        )
-                    }
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = wearLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Medium,
+                    color = if (evaluation.isReminderDue) statusColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 val animatedWear by animateFloatAsState(
                     targetValue = wearProgress,
                     animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
@@ -634,95 +656,12 @@ fun PerawatanScheduleCard(
                     trackColor = toyaColors.waterTrack,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(6.dp)
+                        .height(5.dp)
                         .clip(RoundedCornerShape(ToyaRadius.pill))
                 )
             }
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(ToyaRadius.chip),
-                    color = toyaColors.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.perawatan_card_next_due,
-                            FormatUtils.formatDateUi(item.jadwalBerikutnya)
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-                if (metrics != null && metrics.logCount > 0) {
-                    Surface(
-                        shape = RoundedCornerShape(ToyaRadius.chip),
-                        color = toyaColors.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Text(
-                            text = if (metrics.totalBiaya > 0.0) {
-                                stringResource(
-                                    R.string.perawatan_card_history_cost_badge,
-                                    metrics.logCount,
-                                    FormatUtils.formatRupiah(metrics.totalBiaya)
-                                )
-                            } else {
-                                stringResource(
-                                    R.string.perawatan_card_history_free_badge,
-                                    metrics.logCount
-                                )
-                            },
-                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.SemiBold,
-                            color = toyaColors.onPastelCard,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(ToyaRadius.md),
-                color = toyaColors.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = if (item.terakhirSelesai != null) {
-                            stringResource(
-                                R.string.perawatan_card_last_done,
-                                FormatUtils.formatDateUi(item.terakhirSelesai)
-                            )
-                        } else {
-                            stringResource(R.string.perawatan_card_never_done)
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (metrics != null && metrics.lastNote.isNotBlank()) {
-                        Text(
-                            text = stringResource(R.string.perawatan_card_last_note, metrics.lastNote),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-
+            // Aksi Utama 1-Ketuk: Selesai & Tunda
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -744,6 +683,7 @@ fun PerawatanScheduleCard(
                         containerColor = if (evaluation.isReminderDue) statusColor else MaterialTheme.colorScheme.primary,
                         contentColor = completeBtnContentColor
                     ),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = ToyaSize.touchTarget)
@@ -752,13 +692,14 @@ fun PerawatanScheduleCard(
                     Icon(
                         imageVector = IconixtoIcons.Linear.CheckCircle,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.perawatan_btn_complete),
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -769,7 +710,7 @@ fun PerawatanScheduleCard(
                         containerColor = toyaColors.surfaceContainerLow,
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                     modifier = Modifier
                         .heightIn(min = ToyaSize.touchTarget)
                         .testTag("btn_tunda_perawatan_${item.id}")
@@ -788,35 +729,221 @@ fun PerawatanScheduleCard(
                 }
             }
 
-            if (!quickToolLabel.isNullOrBlank() && onQuickToolClick != null) {
-                FilledTonalButton(
-                    onClick = onQuickToolClick,
-                    shape = RoundedCornerShape(ToyaRadius.pill),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = toyaColors.surfaceContainerLow,
-                        contentColor = toyaColors.onPastelCard
-                    ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            // Area Rincian Expandable (Servis terakhir, total biaya riwayat, catatan, alat cepat, Ubah/Hapus)
+            AnimatedVisibility(
+                visible = isExpanded,
+                enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+                exit = fadeOut(tween(140)) + shrinkVertically(tween(200))
+            ) {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = ToyaSize.touchTarget)
-                        .testTag("btn_quick_tool_perawatan_${item.id}")
+                        .padding(top = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = IconixtoIcons.Linear.AutoFixHigh,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = quickToolLabel,
-                        color = toyaColors.onPastelCard,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(ToyaRadius.md),
+                            color = toyaColors.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.perawatan_card_last_done_label),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = if (item.terakhirSelesai != null) {
+                                        FormatUtils.formatDateUi(item.terakhirSelesai)
+                                    } else {
+                                        stringResource(R.string.perawatan_card_never_done)
+                                    },
+                                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        if (metrics != null && metrics.logCount > 0) {
+                            Surface(
+                                shape = RoundedCornerShape(ToyaRadius.md),
+                                color = toyaColors.surfaceContainerLow,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.perawatan_card_history_label),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = if (metrics.totalBiaya > 0.0) {
+                                            stringResource(
+                                                R.string.perawatan_card_history_cost_badge,
+                                                metrics.logCount,
+                                                FormatUtils.formatRupiah(metrics.totalBiaya)
+                                            )
+                                        } else {
+                                            stringResource(
+                                                R.string.perawatan_card_history_free_badge,
+                                                metrics.logCount
+                                            )
+                                        },
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = ToyaNumericFontFamily,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (metrics != null && metrics.lastNote.isNotBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(ToyaRadius.md),
+                            color = toyaColors.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = stringResource(R.string.perawatan_card_last_note, metrics.lastNote),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+
+                    if (!quickToolLabel.isNullOrBlank() && onQuickToolClick != null) {
+                        FilledTonalButton(
+                            onClick = onQuickToolClick,
+                            shape = RoundedCornerShape(ToyaRadius.pill),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = toyaColors.pastelBlueCard,
+                                contentColor = toyaColors.onPastelCard
+                            ),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = ToyaSize.touchTarget)
+                                .testTag("btn_quick_tool_perawatan_${item.id}")
+                        ) {
+                            Icon(
+                                imageVector = IconixtoIcons.Linear.AutoFixHigh,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = quickToolLabel,
+                                color = toyaColors.onPastelCard,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilledTonalButton(
+                            onClick = onEdit,
+                            shape = RoundedCornerShape(ToyaRadius.pill),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = toyaColors.surfaceContainerLow,
+                                contentColor = MaterialTheme.colorScheme.primary
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = ToyaSize.touchTarget)
+                                .testTag("btn_edit_perawatan_${item.id}")
+                        ) {
+                            Icon(
+                                imageVector = IconixtoIcons.Linear.Edit,
+                                contentDescription = stringResource(
+                                    R.string.perawatan_cd_edit_schedule,
+                                    item.nama
+                                ),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(R.string.perawatan_card_btn_edit_short),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+
+                        FilledTonalButton(
+                            onClick = onDelete,
+                            shape = RoundedCornerShape(ToyaRadius.pill),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
+                                contentColor = MaterialTheme.colorScheme.error
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = ToyaSize.touchTarget)
+                                .testTag("btn_hapus_perawatan_${item.id}")
+                        ) {
+                            Icon(
+                                imageVector = IconixtoIcons.Linear.Delete,
+                                contentDescription = stringResource(
+                                    R.string.perawatan_cd_delete_schedule,
+                                    item.nama
+                                ),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(R.string.perawatan_card_btn_delete_short),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -824,8 +951,8 @@ fun PerawatanScheduleCard(
 }
 
 /**
- * Kartu riwayat pelaksanaan perawatan dengan biaya terformat, lencana integrasi Pengeluaran,
- * catatan pengerjaan, serta aksi ubah dan hapus riwayat.
+ * Kartu riwayat pelaksanaan perawatan bergaya Bento ringkas dengan biaya terformat,
+ * lencana integrasi Pengeluaran, catatan pengerjaan, serta aksi ubah dan hapus riwayat.
  */
 @Composable
 fun PerawatanHistoryCard(
@@ -856,7 +983,7 @@ fun PerawatanHistoryCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -871,14 +998,14 @@ fun PerawatanHistoryCard(
                     ToyaIconBadge(
                         containerColor = badgeFill,
                         borderColor = badgeBorder,
-                        size = 40.dp,
+                        size = 38.dp,
                         cornerRadius = ToyaRadius.sm
                     ) {
                         PerawatanComponentIcon(
                             syncId = log.perawatanSyncId,
                             nama = log.namaPerawatan,
                             tint = if (hasExpense) MaterialTheme.colorScheme.primary else toyaColors.success,
-                            modifier = Modifier.size(21.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
@@ -887,91 +1014,39 @@ fun PerawatanHistoryCard(
                             text = log.namaPerawatan,
                             query = searchQuery,
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = stringResource(
-                                R.string.perawatan_history_done_date,
-                                FormatUtils.formatDateUi(log.tanggalSelesai)
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = FormatUtils.formatDateUi(log.tanggalSelesai),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
                 }
-                Spacer(modifier = Modifier.width(6.dp))
-                Column(horizontalAlignment = Alignment.End) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(ToyaRadius.pill),
+                    color = if (hasExpense) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f) else toyaColors.successContainer
+                ) {
                     Text(
                         text = if (hasExpense) {
                             FormatUtils.formatRupiah(log.biaya)
                         } else {
                             stringResource(R.string.perawatan_history_no_cost)
                         },
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = ToyaNumericFontFamily,
                             fontFeatureSettings = "tnum"
                         ),
                         fontWeight = FontWeight.ExtraBold,
-                        color = if (hasExpense) MaterialTheme.colorScheme.error else toyaColors.success
+                        color = if (hasExpense) MaterialTheme.colorScheme.onErrorContainer else toyaColors.onSuccessContainer,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = onEdit,
-                            modifier = Modifier
-                                .sizeIn(minWidth = ToyaSize.touchTarget, minHeight = ToyaSize.touchTarget)
-                                .testTag("btn_edit_log_perawatan_${log.id}")
-                        ) {
-                            Icon(
-                                imageVector = IconixtoIcons.Linear.Edit,
-                                contentDescription = stringResource(R.string.perawatan_cd_edit_log),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = onDelete,
-                            modifier = Modifier
-                                .sizeIn(minWidth = ToyaSize.touchTarget, minHeight = ToyaSize.touchTarget)
-                                .testTag("btn_hapus_log_perawatan_${log.id}")
-                        ) {
-                            Icon(
-                                imageVector = IconixtoIcons.Linear.Delete,
-                                contentDescription = stringResource(R.string.perawatan_cd_delete_log),
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (hasExpense) {
-                Surface(
-                    shape = RoundedCornerShape(ToyaRadius.chip),
-                    color = toyaColors.pastelBlueCard,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = IconixtoIcons.Linear.ReceiptLong,
-                            contentDescription = null,
-                            tint = toyaColors.onPastelCard,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = stringResource(R.string.perawatan_history_expense_synced),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = toyaColors.onPastelCard
-                        )
-                    }
                 }
             }
 
@@ -979,7 +1054,7 @@ fun PerawatanHistoryCard(
                 Surface(
                     shape = RoundedCornerShape(ToyaRadius.md),
                     color = toyaColors.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     HighlightedSearchText(
@@ -989,6 +1064,73 @@ fun PerawatanHistoryCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                     )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                if (hasExpense) {
+                    Surface(
+                        shape = RoundedCornerShape(ToyaRadius.chip),
+                        color = toyaColors.pastelBlueCard,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
+                        modifier = Modifier.weight(1f, fill = false)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = IconixtoIcons.Linear.ReceiptLong,
+                                contentDescription = null,
+                                tint = toyaColors.onPastelCard,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(R.string.perawatan_history_expense_synced),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = toyaColors.onPastelCard,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                } else {
+                    Spacer(modifier = Modifier.width(1.dp))
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onEdit,
+                        modifier = Modifier
+                            .sizeIn(minWidth = ToyaSize.touchTarget, minHeight = ToyaSize.touchTarget)
+                            .testTag("btn_edit_log_perawatan_${log.id}")
+                    ) {
+                        Icon(
+                            imageVector = IconixtoIcons.Linear.Edit,
+                            contentDescription = stringResource(R.string.perawatan_cd_edit_log),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier
+                            .sizeIn(minWidth = ToyaSize.touchTarget, minHeight = ToyaSize.touchTarget)
+                            .testTag("btn_hapus_log_perawatan_${log.id}")
+                    ) {
+                        Icon(
+                            imageVector = IconixtoIcons.Linear.Delete,
+                            contentDescription = stringResource(R.string.perawatan_cd_delete_log),
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }

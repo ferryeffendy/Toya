@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.app.DatePickerDialog
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -99,6 +98,8 @@ import com.example.ui.components.ToyaSearchBar
 import com.example.ui.components.localizedExpenseCategoryLabel
 import com.example.ui.components.rememberIsImeVisible
 import com.example.ui.components.resolvePengeluaranCategoryColor
+import com.example.ui.components.resolvePengeluaranCategoryContainerColor
+import com.example.ui.components.resolvePengeluaranCategoryOnContainerColor
 import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaFieldDefaults
@@ -142,50 +143,16 @@ fun PengeluaranScreen(
     var selectedDateFilter by remember { mutableStateOf(PengeluaranDateFilter.SEMUA) }
     var customStartMillis by remember { mutableLongStateOf(FormatUtils.getStartOfMonth()) }
     var customEndMillis by remember { mutableLongStateOf(FormatUtils.getEndOfDay()) }
-    var isProportionExpanded by rememberSaveable { mutableStateOf(true) }
-    var isQuickAddExpanded by rememberSaveable { mutableStateOf(true) }
+    var isProportionExpanded by rememberSaveable { mutableStateOf(false) }
+    var isQuickAddExpanded by rememberSaveable { mutableStateOf(false) }
     var showFormSheet by remember { mutableStateOf(false) }
     var editingPengeluaran by remember { mutableStateOf<Pengeluaran?>(null) }
     var itemToDelete by remember { mutableStateOf<Pengeluaran?>(null) }
 
+    var showDateRangePicker by remember { mutableStateOf(false) }
+
     val openCustomDateRangePicker = {
-        val startCal = Calendar.getInstance().apply { timeInMillis = customStartMillis }
-        DatePickerDialog(
-            context,
-            { _, year, month, dayOfMonth ->
-                val pickedStartCal = Calendar.getInstance().apply {
-                    set(year, month, dayOfMonth, 0, 0, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }
-                val pickedStart = pickedStartCal.timeInMillis
-                val endCal = Calendar.getInstance().apply { timeInMillis = customEndMillis }
-                DatePickerDialog(
-                    context,
-                    { _, endYear, endMonth, endDay ->
-                        val pickedEndCal = Calendar.getInstance().apply {
-                            set(endYear, endMonth, endDay, 23, 59, 59)
-                            set(Calendar.MILLISECOND, 999)
-                        }
-                        val pickedEnd = pickedEndCal.timeInMillis
-                        customStartMillis = minOf(pickedStart, pickedEnd)
-                        customEndMillis = maxOf(pickedStart, pickedEnd)
-                        selectedDateFilter = PengeluaranDateFilter.RENTANG
-                    },
-                    endCal.get(Calendar.YEAR),
-                    endCal.get(Calendar.MONTH),
-                    endCal.get(Calendar.DAY_OF_MONTH)
-                ).apply {
-                    setTitle(context.getString(R.string.date_picker_end_title))
-                    show()
-                }
-            },
-            startCal.get(Calendar.YEAR),
-            startCal.get(Calendar.MONTH),
-            startCal.get(Calendar.DAY_OF_MONTH)
-        ).apply {
-            setTitle(context.getString(R.string.date_picker_start_title))
-            show()
-        }
+        showDateRangePicker = true
     }
 
     val (startTime, endTime) = remember(selectedDateFilter, customStartMillis, customEndMillis) {
@@ -483,7 +450,7 @@ fun PengeluaranScreen(
                                                 modifier = Modifier
                                                     .heightIn(min = ToyaSize.touchTarget)
                                                     .clip(RoundedCornerShape(ToyaRadius.pill))
-                                                    .clickable {
+                                                    .clickable(role = Role.Button) {
                                                         editingPengeluaran = null
                                                         showFormSheet = true
                                                     }
@@ -569,11 +536,16 @@ fun PengeluaranScreen(
                                                 items(PengeluaranHelper.CANONICAL_CATEGORIES, key = { it }) { kat ->
                                                     val isSelected = quickKategori.equals(kat, ignoreCase = true)
                                                     val katColor = resolvePengeluaranCategoryColor(kat)
+                                                    val katContainer = resolvePengeluaranCategoryContainerColor(kat)
+                                                    val katOnContainer = resolvePengeluaranCategoryOnContainerColor(kat)
                                                     Box(
                                                         modifier = Modifier
                                                             .heightIn(min = ToyaSize.touchTarget)
                                                             .clip(RoundedCornerShape(ToyaRadius.pill))
-                                                            .clickable {
+                                                            .semantics {
+                                                                selected = isSelected
+                                                            }
+                                                            .clickable(role = Role.RadioButton) {
                                                                 quickKategori = kat
                                                                 quickErrorMessage = null
                                                             },
@@ -582,14 +554,14 @@ fun PengeluaranScreen(
                                                         Surface(
                                                             shape = RoundedCornerShape(ToyaRadius.pill),
                                                             color = if (isSelected) {
-                                                                katColor.copy(alpha = 0.14f)
+                                                                katContainer
                                                             } else {
                                                                 toyaColors.surfaceContainerLow
                                                             },
                                                             border = BorderStroke(
                                                                 1.dp,
                                                                 if (isSelected) {
-                                                                    katColor.copy(alpha = 0.42f)
+                                                                    katColor.copy(alpha = 0.45f)
                                                                 } else {
                                                                     MaterialTheme.colorScheme.outlineVariant
                                                                 }
@@ -602,7 +574,7 @@ fun PengeluaranScreen(
                                                             ) {
                                                                 PengeluaranCategoryIcon(
                                                                     kategori = kat,
-                                                                    tint = if (isSelected) katColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                    tint = if (isSelected) katOnContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                                                                     modifier = Modifier.size(14.dp)
                                                                 )
                                                                 Spacer(modifier = Modifier.width(5.dp))
@@ -610,7 +582,7 @@ fun PengeluaranScreen(
                                                                     text = localizedExpenseCategoryLabel(kat),
                                                                     style = MaterialTheme.typography.labelSmall,
                                                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                                    color = if (isSelected) katColor else MaterialTheme.colorScheme.onSurface
+                                                                    color = if (isSelected) katOnContainer else MaterialTheme.colorScheme.onSurface
                                                                 )
                                                             }
                                                         }
@@ -618,101 +590,127 @@ fun PengeluaranScreen(
                                                 }
                                             }
 
-                                            // Baris Input Nominal + Catatan Singkat + Tombol Simpan
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                OutlinedTextField(
-                                                    value = quickNominalStr,
-                                                    onValueChange = { raw ->
-                                                        quickNominalStr = PengeluaranThousandsFormatter.sanitizeDigitInput(raw)
-                                                        quickErrorMessage = null
-                                                    },
-                                                    placeholder = {
-                                                        Text(
-                                                            text = stringResource(R.string.pengeluaran_quick_add_nominal_hint),
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                            maxLines = 1
-                                                        )
-                                                    },
-                                                    visualTransformation = thousandsTransformation,
-                                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                                        fontFamily = ToyaNumericFontFamily,
-                                                        fontFeatureSettings = "tnum",
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = MaterialTheme.colorScheme.onSurface
-                                                    ),
-                                                    singleLine = true,
-                                                    keyboardOptions = KeyboardOptions(
-                                                        keyboardType = KeyboardType.Number,
-                                                        imeAction = ImeAction.Next
-                                                    ),
-                                                    shape = RoundedCornerShape(ToyaRadius.sm),
-                                                    colors = ToyaFieldDefaults.softOutlinedColors(
-                                                        focusedContainerColor = toyaColors.surfaceContainerLowest,
-                                                        unfocusedContainerColor = toyaColors.surfaceContainerLow,
-                                                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                                                    ),
-                                                    modifier = Modifier
-                                                        .weight(0.95f)
-                                                        .testTag("input_quick_nominal_pengeluaran")
-                                                )
-
-                                                OutlinedTextField(
-                                                    value = quickNamaItem,
-                                                    onValueChange = {
-                                                        quickNamaItem = it
-                                                        quickErrorMessage = null
-                                                    },
-                                                    placeholder = {
-                                                        Text(
-                                                            text = stringResource(R.string.pengeluaran_quick_add_note_hint),
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                            maxLines = 1
-                                                        )
-                                                    },
-                                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                                        color = MaterialTheme.colorScheme.onSurface
-                                                    ),
-                                                    singleLine = true,
-                                                    keyboardOptions = KeyboardOptions(
-                                                        imeAction = ImeAction.Done
-                                                    ),
-                                                    keyboardActions = KeyboardActions(
-                                                        onDone = { submitQuickExpense() }
-                                                    ),
-                                                    shape = RoundedCornerShape(ToyaRadius.sm),
-                                                    colors = ToyaFieldDefaults.softOutlinedColors(
-                                                        focusedContainerColor = toyaColors.surfaceContainerLowest,
-                                                        unfocusedContainerColor = toyaColors.surfaceContainerLow,
-                                                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                                                    ),
-                                                    modifier = Modifier
-                                                        .weight(1.1f)
-                                                        .testTag("input_quick_note_pengeluaran")
-                                                )
-
-                                                Button(
-                                                    onClick = { submitQuickExpense() },
-                                                    shape = RoundedCornerShape(ToyaRadius.sm),
-                                                    colors = ButtonDefaults.buttonColors(
-                                                        containerColor = MaterialTheme.colorScheme.primary,
-                                                        contentColor = MaterialTheme.colorScheme.onPrimary
-                                                    ),
-                                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                                                    modifier = Modifier
-                                                        .heightIn(min = ToyaSize.touchTarget)
-                                                        .testTag("btn_quick_save_pengeluaran")
-                                                ) {
-                                                    Icon(
-                                                        imageVector = IconixtoIcons.Linear.Check,
-                                                        contentDescription = stringResource(R.string.action_save),
-                                                        modifier = Modifier.size(18.dp)
+                                            // Baris Input Nominal + Catatan Singkat + Tombol Simpan (Adaptif layar sempit / font besar)
+                                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                                val stackQuickInputs = maxWidth < 360.dp || LocalDensity.current.fontScale >= 1.15f
+                                                val nominalField: @Composable (Modifier) -> Unit = { fieldMod ->
+                                                    OutlinedTextField(
+                                                        value = quickNominalStr,
+                                                        onValueChange = { raw ->
+                                                            quickNominalStr = PengeluaranThousandsFormatter.sanitizeDigitInput(raw)
+                                                            quickErrorMessage = null
+                                                        },
+                                                        placeholder = {
+                                                            Text(
+                                                                text = stringResource(R.string.pengeluaran_quick_add_nominal_hint),
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        },
+                                                        visualTransformation = thousandsTransformation,
+                                                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                                            fontFamily = ToyaNumericFontFamily,
+                                                            fontFeatureSettings = "tnum",
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = MaterialTheme.colorScheme.onSurface
+                                                        ),
+                                                        singleLine = true,
+                                                        keyboardOptions = KeyboardOptions(
+                                                            keyboardType = KeyboardType.Number,
+                                                            imeAction = ImeAction.Next
+                                                        ),
+                                                        shape = RoundedCornerShape(ToyaRadius.sm),
+                                                        colors = ToyaFieldDefaults.softOutlinedColors(
+                                                            focusedContainerColor = toyaColors.surfaceContainerLowest,
+                                                            unfocusedContainerColor = toyaColors.surfaceContainerLow,
+                                                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                                                        ),
+                                                        modifier = fieldMod.testTag("input_quick_nominal_pengeluaran")
                                                     )
+                                                }
+                                                val noteField: @Composable (Modifier) -> Unit = { fieldMod ->
+                                                    OutlinedTextField(
+                                                        value = quickNamaItem,
+                                                        onValueChange = {
+                                                            quickNamaItem = it
+                                                            quickErrorMessage = null
+                                                        },
+                                                        placeholder = {
+                                                            Text(
+                                                                text = stringResource(R.string.pengeluaran_quick_add_note_hint),
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        },
+                                                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                                            color = MaterialTheme.colorScheme.onSurface
+                                                        ),
+                                                        singleLine = true,
+                                                        keyboardOptions = KeyboardOptions(
+                                                            imeAction = ImeAction.Done
+                                                        ),
+                                                        keyboardActions = KeyboardActions(
+                                                            onDone = { submitQuickExpense() }
+                                                        ),
+                                                        shape = RoundedCornerShape(ToyaRadius.sm),
+                                                        colors = ToyaFieldDefaults.softOutlinedColors(
+                                                            focusedContainerColor = toyaColors.surfaceContainerLowest,
+                                                            unfocusedContainerColor = toyaColors.surfaceContainerLow,
+                                                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                                                        ),
+                                                        modifier = fieldMod.testTag("input_quick_note_pengeluaran")
+                                                    )
+                                                }
+                                                val saveButton: @Composable () -> Unit = {
+                                                    Button(
+                                                        onClick = { submitQuickExpense() },
+                                                        shape = RoundedCornerShape(ToyaRadius.sm),
+                                                        colors = ButtonDefaults.buttonColors(
+                                                            containerColor = MaterialTheme.colorScheme.primary,
+                                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                                        ),
+                                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                                        modifier = Modifier
+                                                            .heightIn(min = ToyaSize.touchTarget)
+                                                            .testTag("btn_quick_save_pengeluaran")
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = IconixtoIcons.Linear.Check,
+                                                            contentDescription = stringResource(R.string.action_save),
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+                                                }
+
+                                                if (stackQuickInputs) {
+                                                    Column(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            nominalField(Modifier.weight(1f))
+                                                            saveButton()
+                                                        }
+                                                        noteField(Modifier.fillMaxWidth())
+                                                    }
+                                                } else {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        nominalField(Modifier.weight(0.95f))
+                                                        noteField(Modifier.weight(1.1f))
+                                                        saveButton()
+                                                    }
                                                 }
                                             }
 
@@ -860,6 +858,20 @@ fun PengeluaranScreen(
             onSaveEdit = { updatedItem ->
                 laporanViewModel.updatePengeluaran(updatedItem)
             }
+        )
+    }
+
+    if (showDateRangePicker) {
+        com.example.ui.components.ToyaDateRangePickerDialog(
+            initialStartMillis = customStartMillis,
+            initialEndMillis = customEndMillis,
+            onRangeSelected = { pickedStart, pickedEnd ->
+                customStartMillis = minOf(pickedStart, pickedEnd)
+                customEndMillis = maxOf(pickedStart, pickedEnd)
+                selectedDateFilter = PengeluaranDateFilter.RENTANG
+                showDateRangePicker = false
+            },
+            onDismiss = { showDateRangePicker = false }
         )
     }
 
@@ -1012,9 +1024,8 @@ private fun PengeluaranDateFilterRow(
                             .clip(shape)
                             .semantics {
                                 this.selected = isSelected
-                                this.role = Role.RadioButton
                             }
-                            .clickable { onSelectFilter(option) }
+                            .clickable(role = Role.RadioButton) { onSelectFilter(option) }
                             .testTag("filter_date_${option.name.lowercase()}"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1074,8 +1085,9 @@ private fun PengeluaranDateFilterRow(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = ToyaSize.touchTarget)
                     .clip(RoundedCornerShape(ToyaRadius.lg))
-                    .clickable { onOpenCustomRangePicker() }
+                    .clickable(role = Role.Button) { onOpenCustomRangePicker() }
                     .testTag("banner_pengeluaran_custom_range")
             ) {
                 Row(
@@ -1110,7 +1122,7 @@ private fun PengeluaranDateFilterRow(
                         modifier = Modifier
                             .heightIn(min = ToyaSize.touchTarget)
                             .clip(RoundedCornerShape(ToyaRadius.pill))
-                            .clickable { onResetCustomRange() }
+                            .clickable(role = Role.Button) { onResetCustomRange() }
                             .testTag("btn_pengeluaran_reset_custom_range"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1175,23 +1187,17 @@ private fun PengeluaranCategoryFilterRow(
             val count = categoryCounts[cat] ?: 0
             val accentColor = resolveCategoryAccent(cat)
             val isAll = cat == "Semua"
+            val catContainer = if (isAll) MaterialTheme.colorScheme.primary else resolvePengeluaranCategoryContainerColor(cat)
+            val catOnContainer = if (isAll) MaterialTheme.colorScheme.onPrimary else resolvePengeluaranCategoryOnContainerColor(cat)
 
             val toyaColors = MaterialTheme.toyaColors
             val containerColor by animateColorAsState(
-                targetValue = when {
-                    isSelected && isAll -> MaterialTheme.colorScheme.primary
-                    isSelected -> accentColor.copy(alpha = 0.16f)
-                    else -> toyaColors.surfaceContainerLow
-                },
+                targetValue = if (isSelected) catContainer else toyaColors.surfaceContainerLow,
                 animationSpec = tween(160),
                 label = "cat_pill_bg"
             )
             val contentColor by animateColorAsState(
-                targetValue = when {
-                    isSelected && isAll -> MaterialTheme.colorScheme.onPrimary
-                    isSelected -> accentColor
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                },
+                targetValue = if (isSelected) catOnContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 animationSpec = tween(160),
                 label = "cat_pill_fg"
             )
@@ -1210,9 +1216,8 @@ private fun PengeluaranCategoryFilterRow(
                     .clip(shape)
                     .semantics {
                         this.selected = isSelected
-                        this.role = Role.RadioButton
                     }
-                    .clickable { onSelectCategory(cat) }
+                    .clickable(role = Role.RadioButton) { onSelectCategory(cat) }
                     .testTag(pillTag),
                 contentAlignment = Alignment.Center
             ) {

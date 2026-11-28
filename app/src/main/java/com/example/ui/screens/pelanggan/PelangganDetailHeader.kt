@@ -30,9 +30,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,11 +51,11 @@ import com.example.ui.icons.AddShoppingCart
 import com.example.ui.icons.ArrowBack
 import com.example.ui.icons.ArrowForward
 import com.example.ui.icons.Edit
-import com.example.ui.icons.History
 import com.example.ui.icons.IconixtoIcons
 import com.example.ui.icons.LocalShipping
 import com.example.ui.icons.Payments
 import com.example.ui.icons.People
+import com.example.ui.icons.ReceiptLong
 import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaIconSize
 import com.example.ui.theme.ToyaNumericFontFamily
@@ -277,13 +280,12 @@ fun PelangganDetailProfileHeader(
                                 ToyaAdaptiveCurrencyText(
                                     amount = stats?.totalOmzet ?: 0.0,
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontSize = 14.sp,
                                         fontFamily = ToyaNumericFontFamily,
                                         fontFeatureSettings = "tnum"
                                     ),
                                     fontWeight = FontWeight.ExtraBold,
                                     color = toyaColors.onPastelCard,
-                                    minFontSize = 11.sp
+                                    minFontSize = 12.sp
                                 )
                             }
                         }
@@ -315,7 +317,6 @@ fun PelangganDetailProfileHeader(
                                 ToyaAdaptiveCurrencyText(
                                     amount = pelanggan.sisa_kasbon.coerceAtLeast(0.0),
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontSize = 14.sp,
                                         fontFamily = ToyaNumericFontFamily,
                                         fontFeatureSettings = "tnum"
                                     ),
@@ -325,7 +326,7 @@ fun PelangganDetailProfileHeader(
                                     } else {
                                         toyaColors.onPastelCard
                                     },
-                                    minFontSize = 11.sp
+                                    minFontSize = 12.sp
                                 )
                             }
                         }
@@ -337,7 +338,8 @@ fun PelangganDetailProfileHeader(
                 ToyaTabPillItem(
                     label = stringResource(R.string.pelanggan_detail_tab_ringkasan),
                     testTag = "detail_tab_ringkasan",
-                    icon = IconixtoIcons.Linear.People
+                    icon = IconixtoIcons.Linear.People,
+                    selectedIcon = IconixtoIcons.Bulk.People
                 ),
                 ToyaTabPillItem(
                     label = stringResource(R.string.pelanggan_detail_tab_kasbon),
@@ -345,13 +347,14 @@ fun PelangganDetailProfileHeader(
                     isUrgentBadge = hasDebt,
                     testTag = "detail_tab_kasbon",
                     icon = IconixtoIcons.Linear.Payments,
-                    selectedIcon = IconixtoIcons.Linear.Payments
+                    selectedIcon = IconixtoIcons.Bulk.Payments
                 ),
                 ToyaTabPillItem(
                     label = stringResource(R.string.pelanggan_detail_tab_riwayat),
                     badgeCount = if (transactionCount > 0) transactionCount else null,
                     testTag = "detail_tab_riwayat",
-                    icon = IconixtoIcons.Linear.History
+                    icon = IconixtoIcons.Linear.ReceiptLong,
+                    selectedIcon = IconixtoIcons.Bulk.ReceiptLong
                 )
             )
             ToyaAdaptiveTabPillRow(
@@ -399,25 +402,29 @@ fun PelangganDetailBottomActionBar(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val primaryCtaShape = RoundedCornerShape(ToyaRadius.pill)
+                val primaryCtaBrush = remember(toyaColors.oceanHeroStart, toyaColors.oceanHeroEnd) {
+                    Brush.horizontalGradient(
+                        colors = listOf(toyaColors.oceanHeroStart, toyaColors.oceanHeroEnd)
+                    )
+                }
                 Button(
                     onClick = onPesanGalon,
-                    shape = RoundedCornerShape(ToyaRadius.pill),
+                    shape = primaryCtaShape,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (hasDebt) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        },
-                        contentColor = if (hasDebt) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        }
+                        containerColor = Color.Transparent,
+                        contentColor = toyaColors.onHero
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp
                     ),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = ToyaSize.touchTarget)
+                        .clip(primaryCtaShape)
+                        .background(brush = primaryCtaBrush, shape = primaryCtaShape)
                         .testTag("btn_detail_pesan_galon")
                 ) {
                     Icon(
@@ -447,10 +454,15 @@ fun PelangganDetailBottomActionBar(
                     Button(
                         onClick = onBayarKasbon,
                         shape = RoundedCornerShape(ToyaRadius.pill),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 0.dp,
+                            pressedElevation = 0.dp
                         ),
                         modifier = Modifier
                             .weight(1.05f)

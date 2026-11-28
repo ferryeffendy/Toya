@@ -236,9 +236,7 @@ class ToyaReceiptAndProfileUnitTest {
             depotName = "Toya Tirta",
             phoneNumber = "  0812   3456 - 7890 🎉 ",
             address = "",
-            receiptFooter = "",
-            depotType = DepotProfile.TYPE_BOTH,
-            tankCapacityLiters = 5000.0
+            receiptFooter = ""
         )
 
         assertEquals("TT", partialProfile.avatarInitials())
@@ -270,9 +268,7 @@ class ToyaReceiptAndProfileUnitTest {
             depotName = "Depot Air Segar",
             phoneNumber = "0813-9988-7766",
             address = "Jl. Melati No. 3",
-            receiptFooter = "Air sehat berkualitas",
-            depotType = DepotProfile.TYPE_MINERAL,
-            tankCapacityLiters = 3000.0
+            receiptFooter = "Air sehat berkualitas"
         )
         val jsonStr = ExportHelper.generateNestedJson(
             pelangganList = listOf(samplePelanggan()),
@@ -282,14 +278,15 @@ class ToyaReceiptAndProfileUnitTest {
             pengeluaranList = emptyList(),
             depotProfile = profile
         )
-        val extracted = ExportHelper.extractImportedDepotProfile(org.json.JSONObject(jsonStr))
+        val rootJson = org.json.JSONObject(jsonStr)
+        // Legacy backup fields (depotType / tankCapacityLiters) should be tolerated cleanly on import
+        rootJson.getJSONObject("depot_profile").put("depotType", "MINERAL").put("tankCapacityLiters", 3000.0)
+        val extracted = ExportHelper.extractImportedDepotProfile(rootJson)
         requireNotNull(extracted)
         assertEquals("Pak Dedi", extracted.ownerName)
         assertEquals("Depot Air Segar", extracted.depotName)
         assertEquals("0813-9988-7766", extracted.phoneNumber)
         assertEquals("Jl. Melati No. 3", extracted.address)
         assertEquals("Air sehat berkualitas", extracted.receiptFooter)
-        assertEquals(DepotProfile.TYPE_MINERAL, extracted.depotType)
-        assertEquals(3000.0, extracted.tankCapacityLiters ?: 0.0, 0.01)
     }
 }

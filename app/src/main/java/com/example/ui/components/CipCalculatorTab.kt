@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 
 import android.content.ClipData
@@ -39,9 +43,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,15 +82,15 @@ import com.example.viewmodel.CipCalculatorUiState
 
 /**
  * Panel Kalkulator Takaran Pencucian Membran RO (CIP) untuk sub-tab 1 pada tab Cek Membran.
- * Mendukung Asam Sitrat, Soda Api (NaOH maks. 0,2%), Cairan Khusus, salin resep,
- * penyimpanan ke Riwayat Perawatan & Pengeluaran, serta infografis siklus 4 tahap.
+ * Menggunakan wizard 3 langkah (Housing → Kimia → Resep) pada layar kompak agar formulir ringkas
+ * dan terfokus, sementara layar lebar tetap menampilkan 2 kolom berdampingan.
  */
 @Composable
 fun CipCalculatorTab(
     state: CipCalculatorUiState,
     onSelectMode: (CipCleaningMode) -> Unit,
     onSelectHousing: (CipHousingSize) -> Unit,
-    onUpdateTubeCount: (Int) -> Unit,
+    @Suppress("UNUSED_PARAMETER") onUpdateTubeCount: (Int) -> Unit,
     onUpdateWaterVolume: (String) -> Unit,
     onApplySuggestedVolume: () -> Unit,
     onUpdateConcentration: (String) -> Unit,
@@ -96,7 +103,48 @@ fun CipCalculatorTab(
     linkedMembranSchedule: com.example.data.entity.PerawatanItem? = null,
     modifier: Modifier = Modifier
 ) {
+    var currentStep by rememberSaveable { mutableIntStateOf(0) }
+    var previousResult by remember { mutableStateOf(state.result) }
     var showSafetyGuide by remember { mutableStateOf(false) }
+
+    // Pindah otomatis ke langkah Resep saat hasil perhitungan baru tersedia
+    LaunchedEffect(state.result) {
+        if (state.result != null && state.result != previousResult) {
+            currentStep = 2
+        }
+        previousResult = state.result
+    }
+
+    // Arahkan otomatis ke langkah yang mengalami galat validasi
+    LaunchedEffect(state.volumeError, state.concentrationError) {
+        when {
+            state.volumeError != null -> currentStep = 0
+            state.concentrationError != null -> currentStep = 1
+        }
+    }
+
+    val wizardSteps = listOf(
+        PerawatanWizardStepSpec(
+            label = stringResource(R.string.cip_wizard_step_1),
+            isCompleted = currentStep > 0 && state.volumeError == null,
+            hasError = state.volumeError != null,
+            testTag = "step_cip_wizard_0"
+        ),
+        PerawatanWizardStepSpec(
+            label = stringResource(R.string.cip_wizard_step_2),
+            isCompleted = state.result != null && state.concentrationError == null,
+            hasError = state.concentrationError != null,
+            testTag = "step_cip_wizard_1"
+        ),
+        PerawatanWizardStepSpec(
+            label = stringResource(R.string.cip_wizard_step_3),
+            isCompleted = state.result != null && currentStep == 2,
+            testTag = "step_cip_wizard_2"
+        )
+    )
+
+    val effectiveMaxTemp = state.result?.maxTemperatureCelsius
+        ?: minOf(state.selectedMode.maxTemperatureCelsius, state.activeMembraneMaxTempCelsius)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isWide = maxWidth >= ToyaBreakpoint.compactMax
@@ -137,13 +185,17 @@ fun CipCalculatorTab(
                             modifier = Modifier.weight(1.05f),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            CipVesselAndModeForm(
+                            CipVesselStepCard(
                                 state = state,
-                                onSelectMode = onSelectMode,
                                 onSelectHousing = onSelectHousing,
-                                onUpdateTubeCount = onUpdateTubeCount,
                                 onUpdateWaterVolume = onUpdateWaterVolume,
-                                onApplySuggestedVolume = onApplySuggestedVolume,
+                                onApplySuggestedVolume = onApplySuggestedVolume
+                            )
+                            CipChemicalStepCard(
+                                state = state,
+                                showVesselSummaryChip = false,
+                                onChangeVessel = {},
+                                onSelectMode = onSelectMode,
                                 onUpdateConcentration = onUpdateConcentration,
                                 onCalculate = onCalculate,
                                 onReset = onReset
@@ -167,8 +219,6 @@ fun CipCalculatorTab(
                                     onCopiedRecipe = onCopiedRecipe
                                 )
                             }
-                            val effectiveMaxTemp = state.result?.maxTemperatureCelsius
-                                ?: minOf(state.selectedMode.maxTemperatureCelsius, state.activeMembraneMaxTempCelsius)
                             CipProcessInfographicCard(
                                 activeMode = state.selectedMode,
                                 effectiveMaxTempCelsius = effectiveMaxTemp
@@ -181,53 +231,104 @@ fun CipCalculatorTab(
                     }
                 }
             } else {
-                item(key = "cip_input_form") {
-                    CipVesselAndModeForm(
-                        state = state,
-                        onSelectMode = onSelectMode,
-                        onSelectHousing = onSelectHousing,
-                        onUpdateTubeCount = onUpdateTubeCount,
-                        onUpdateWaterVolume = onUpdateWaterVolume,
-                        onApplySuggestedVolume = onApplySuggestedVolume,
-                        onUpdateConcentration = onUpdateConcentration,
-                        onCalculate = onCalculate,
-                        onReset = onReset
+                item(key = "cip_wizard_stepper") {
+                    PerawatanWizardStepperBar(
+                        steps = wizardSteps,
+                        currentStep = currentStep,
+                        onSelectStep = { currentStep = it }
                     )
                 }
 
-                item(key = "cip_result_card") {
-                    AnimatedVisibility(visible = state.result != null) {
-                        state.result?.let { res ->
-                            CipResultAndSaveCard(
-                                result = res,
-                                activeMembraneBrandModel = state.activeMembraneBrandModel,
-                                biayaInput = state.biayaInput,
-                                extraNoteInput = state.extraNoteInput,
-                                isSavedToHistory = state.isSavedToHistory,
-                                linkedMembranSchedule = linkedMembranSchedule,
-                                onUpdateBiaya = onUpdateBiaya,
-                                onUpdateExtraNote = onUpdateExtraNote,
-                                onSaveToHistory = onSaveToHistory,
-                                onCopiedRecipe = onCopiedRecipe
-                            )
+                item(key = "cip_wizard_body") {
+                    AnimatedContent(
+                        targetState = currentStep,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "cip_wizard_step_content"
+                    ) { step ->
+                        when (step) {
+                            0 -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    CipVesselStepCard(
+                                        state = state,
+                                        onSelectHousing = onSelectHousing,
+                                        onUpdateWaterVolume = onUpdateWaterVolume,
+                                        onApplySuggestedVolume = onApplySuggestedVolume
+                                    )
+                                    PerawatanWizardNavFooter(
+                                        showBack = false,
+                                        onBack = {},
+                                        nextLabel = stringResource(R.string.cip_wizard_next_to_chemical),
+                                        onNext = { currentStep = 1 },
+                                        nextTestTag = "btn_cip_wizard_next_chemical"
+                                    )
+                                }
+                            }
+
+                            1 -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    CipChemicalStepCard(
+                                        state = state,
+                                        showVesselSummaryChip = true,
+                                        onChangeVessel = { currentStep = 0 },
+                                        onSelectMode = onSelectMode,
+                                        onUpdateConcentration = onUpdateConcentration,
+                                        onCalculate = onCalculate,
+                                        onReset = onReset
+                                    )
+                                    PerawatanWizardNavFooter(
+                                        showBack = true,
+                                        onBack = { currentStep = 0 },
+                                        backTestTag = "btn_cip_wizard_back_vessel"
+                                    )
+                                }
+                            }
+
+                            else -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    val result = state.result
+                                    if (result != null) {
+                                        CipResultAndSaveCard(
+                                            result = result,
+                                            activeMembraneBrandModel = state.activeMembraneBrandModel,
+                                            biayaInput = state.biayaInput,
+                                            extraNoteInput = state.extraNoteInput,
+                                            isSavedToHistory = state.isSavedToHistory,
+                                            linkedMembranSchedule = linkedMembranSchedule,
+                                            onUpdateBiaya = onUpdateBiaya,
+                                            onUpdateExtraNote = onUpdateExtraNote,
+                                            onSaveToHistory = onSaveToHistory,
+                                            onCopiedRecipe = onCopiedRecipe
+                                        )
+                                        CipProcessInfographicCard(
+                                            activeMode = state.selectedMode,
+                                            effectiveMaxTempCelsius = effectiveMaxTemp
+                                        )
+                                        CipSafetyGuideCard(
+                                            expanded = showSafetyGuide,
+                                            onToggle = { showSafetyGuide = !showSafetyGuide }
+                                        )
+                                        PerawatanWizardNavFooter(
+                                            showBack = true,
+                                            onBack = { currentStep = 1 },
+                                            backTestTag = "btn_cip_wizard_back_chemical"
+                                        )
+                                    } else {
+                                        PerawatanWizardEmptyResultCard(
+                                            title = stringResource(R.string.cip_wizard_empty_result_title),
+                                            subtitle = stringResource(R.string.cip_wizard_empty_result_subtitle),
+                                            ctaLabel = stringResource(R.string.cip_wizard_empty_result_cta),
+                                            onCtaClick = { currentStep = 1 },
+                                            testTag = "card_cip_wizard_empty_result"
+                                        )
+                                        CipSafetyGuideCard(
+                                            expanded = showSafetyGuide,
+                                            onToggle = { showSafetyGuide = !showSafetyGuide }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
-                }
-
-                item(key = "cip_infographic") {
-                    val effectiveMaxTemp = state.result?.maxTemperatureCelsius
-                        ?: minOf(state.selectedMode.maxTemperatureCelsius, state.activeMembraneMaxTempCelsius)
-                    CipProcessInfographicCard(
-                        activeMode = state.selectedMode,
-                        effectiveMaxTempCelsius = effectiveMaxTemp
-                    )
-                }
-
-                item(key = "cip_safety_guide") {
-                    CipSafetyGuideCard(
-                        expanded = showSafetyGuide,
-                        onToggle = { showSafetyGuide = !showSafetyGuide }
-                    )
                 }
             }
         }
@@ -277,7 +378,9 @@ private fun CipBannerHeaderCard() {
                 Text(
                     text = stringResource(R.string.cip_calc_banner_subtitle),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -346,18 +449,12 @@ private fun CipDiagnosisRecommendationBanner(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CipVesselAndModeForm(
+private fun CipVesselStepCard(
     state: CipCalculatorUiState,
-    onSelectMode: (CipCleaningMode) -> Unit,
     onSelectHousing: (CipHousingSize) -> Unit,
-    @Suppress("UNUSED_PARAMETER") onUpdateTubeCount: (Int) -> Unit,
     onUpdateWaterVolume: (String) -> Unit,
-    onApplySuggestedVolume: () -> Unit,
-    onUpdateConcentration: (String) -> Unit,
-    onCalculate: () -> Unit,
-    onReset: () -> Unit
+    onApplySuggestedVolume: () -> Unit
 ) {
     val suggestedLiters = CipDosageCalculator.suggestWaterVolumeLiters(
         state.selectedHousing,
@@ -365,17 +462,18 @@ private fun CipVesselAndModeForm(
     )
     val suggestedStr = CipDosageCalculator.formatDecimalId(suggestedLiters, 1)
     val volumeErrorMsg = mapCipValidationError(state.volumeError)
-    val concErrorMsg = mapCipValidationError(state.concentrationError, state.selectedMode)
 
     val toyaColors = MaterialTheme.toyaColors
     val softFieldColors = ToyaFieldDefaults.softOutlinedColors()
 
     Surface(
-        shape = RoundedCornerShape(ToyaRadius.bentoCard),
+        shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
         color = toyaColors.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth()
+        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = ToyaCardDefaults.elevation,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("card_cip_step_vessel")
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -496,117 +594,213 @@ private fun CipVesselAndModeForm(
                     Text(stringResource(R.string.cip_calc_use_suggested_volume, suggestedStr))
                 }
             }
+        }
+    }
+}
 
-            Text(
-                text = stringResource(R.string.cip_calc_section_chemical_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 4.dp)
-            )
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CipChemicalStepCard(
+    state: CipCalculatorUiState,
+    showVesselSummaryChip: Boolean,
+    onChangeVessel: () -> Unit,
+    onSelectMode: (CipCleaningMode) -> Unit,
+    onUpdateConcentration: (String) -> Unit,
+    onCalculate: () -> Unit,
+    onReset: () -> Unit
+) {
+    val concErrorMsg = mapCipValidationError(state.concentrationError, state.selectedMode)
+    val toyaColors = MaterialTheme.toyaColors
+    val softFieldColors = ToyaFieldDefaults.softOutlinedColors()
 
-            CipCleaningMode.entries.forEach { mode ->
-                val phCompat = CipDosageCalculator.evaluateModePhCompatibility(
-                    mode = mode,
-                    membraneSafePhRange = state.activeMembraneSafePhRange
-                )
-                CipModeCard(
-                    mode = mode,
-                    selected = state.selectedMode == mode,
-                    phCompatibility = phCompat,
-                    onClick = { onSelectMode(mode) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (showVesselSummaryChip) {
+            val volumeDisplay = state.waterVolumeInput.ifBlank {
+                CipDosageCalculator.formatDecimalId(
+                    CipDosageCalculator.suggestWaterVolumeLiters(
+                        state.selectedHousing,
+                        CipDosageCalculator.MIN_TUBE_COUNT
+                    ),
+                    1
                 )
             }
-
-            val isLiquid = state.selectedMode == CipCleaningMode.SPECIALTY_LIQUID
-            val concLabelRes = if (isLiquid) {
-                R.string.cip_calc_concentration_label_liquid
-            } else {
-                R.string.cip_calc_concentration_label_solid
-            }
-            val concExample = CipDosageCalculator.formatDecimalId(state.selectedMode.defaultConcentrationPercent, 2)
-
-            OutlinedTextField(
-                value = state.concentrationInput,
-                onValueChange = onUpdateConcentration,
-                label = { Text(stringResource(concLabelRes)) },
-                placeholder = { Text(stringResource(R.string.cip_calc_concentration_hint, concExample)) },
-                isError = concErrorMsg != null,
-                supportingText = concErrorMsg?.let { msg -> { Text(msg) } },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            Surface(
                 shape = RoundedCornerShape(ToyaRadius.lg),
-                colors = softFieldColors,
+                color = toyaColors.pastelBlueCard,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("input_cip_concentration")
-            )
-
-            Text(
-                text = stringResource(R.string.cip_calc_preset_conc_label),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .testTag("chip_cip_vessel_summary")
             ) {
-                CipDosageCalculator.presetConcentrationsForMode(state.selectedMode).forEach { pct ->
-                    val pctText = CipDosageCalculator.formatDecimalId(pct, 2)
-                    val parsedCurrent = CipDosageCalculator.parseDecimalInput(state.concentrationInput)
-                    val isSelected = parsedCurrent != null && kotlin.math.abs(parsedCurrent - pct) < 0.001
-                    ToyaFilterPill(
-                        label = stringResource(R.string.cip_calc_preset_conc_chip, pctText),
-                        selected = isSelected,
-                        onClick = { onUpdateConcentration(pctText) },
-                        modifier = Modifier.testTag("chip_cip_conc_$pctText")
-                    )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = IconixtoIcons.Linear.Tune,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.cip_wizard_vessel_summary_chip,
+                                housingLabel(state.selectedHousing),
+                                volumeDisplay
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = toyaColors.onPastelCard,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    TextButton(
+                        onClick = onChangeVessel,
+                        modifier = Modifier
+                            .heightIn(min = ToyaSize.touchTarget)
+                            .testTag("btn_cip_change_vessel")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.perawatan_wizard_step_change),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
+        }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Surface(
+            shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
+            color = toyaColors.surfaceContainerLowest,
+            border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = ToyaCardDefaults.elevation,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("card_cip_step_chemical")
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Button(
-                    onClick = onCalculate,
-                    shape = RoundedCornerShape(ToyaRadius.pill),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = ToyaSize.touchTarget)
-                        .testTag("btn_calculate_cip")
-                ) {
-                    Icon(
-                        imageVector = IconixtoIcons.Linear.Calculate,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                Text(
+                    text = stringResource(R.string.cip_calc_section_chemical_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+
+                CipCleaningMode.entries.forEach { mode ->
+                    val phCompat = CipDosageCalculator.evaluateModePhCompatibility(
+                        mode = mode,
+                        membraneSafePhRange = state.activeMembraneSafePhRange
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.cip_calc_btn_calculate),
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    CipModeCard(
+                        mode = mode,
+                        selected = state.selectedMode == mode,
+                        phCompatibility = phCompat,
+                        onClick = { onSelectMode(mode) }
                     )
                 }
 
-                FilledTonalButton(
-                    onClick = onReset,
-                    shape = RoundedCornerShape(ToyaRadius.pill),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = toyaColors.surfaceContainerLow,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                val isLiquid = state.selectedMode == CipCleaningMode.SPECIALTY_LIQUID
+                val concLabelRes = if (isLiquid) {
+                    R.string.cip_calc_concentration_label_liquid
+                } else {
+                    R.string.cip_calc_concentration_label_solid
+                }
+                val concExample = CipDosageCalculator.formatDecimalId(state.selectedMode.defaultConcentrationPercent, 2)
+
+                OutlinedTextField(
+                    value = state.concentrationInput,
+                    onValueChange = onUpdateConcentration,
+                    label = { Text(stringResource(concLabelRes)) },
+                    placeholder = { Text(stringResource(R.string.cip_calc_concentration_hint, concExample)) },
+                    isError = concErrorMsg != null,
+                    supportingText = concErrorMsg?.let { msg -> { Text(msg) } },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(ToyaRadius.lg),
+                    colors = softFieldColors,
                     modifier = Modifier
-                        .heightIn(min = ToyaSize.touchTarget)
-                        .testTag("btn_reset_cip")
+                        .fillMaxWidth()
+                        .testTag("input_cip_concentration")
+                )
+
+                Text(
+                    text = stringResource(R.string.cip_calc_preset_conc_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(
-                        imageVector = IconixtoIcons.Linear.RestartAlt,
-                        contentDescription = stringResource(R.string.cip_calc_btn_reset),
-                        modifier = Modifier.size(18.dp)
-                    )
+                    CipDosageCalculator.presetConcentrationsForMode(state.selectedMode).forEach { pct ->
+                        val pctText = CipDosageCalculator.formatDecimalId(pct, 2)
+                        val parsedCurrent = CipDosageCalculator.parseDecimalInput(state.concentrationInput)
+                        val isSelected = parsedCurrent != null && kotlin.math.abs(parsedCurrent - pct) < 0.001
+                        ToyaFilterPill(
+                            label = stringResource(R.string.cip_calc_preset_conc_chip, pctText),
+                            selected = isSelected,
+                            onClick = { onUpdateConcentration(pctText) },
+                            modifier = Modifier.testTag("chip_cip_conc_$pctText")
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = onCalculate,
+                        shape = RoundedCornerShape(ToyaRadius.pill),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = ToyaSize.touchTarget)
+                            .testTag("btn_calculate_cip")
+                    ) {
+                        Icon(
+                            imageVector = IconixtoIcons.Linear.Calculate,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.cip_calc_btn_calculate),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    FilledTonalButton(
+                        onClick = onReset,
+                        shape = RoundedCornerShape(ToyaRadius.pill),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = toyaColors.surfaceContainerLow,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .heightIn(min = ToyaSize.touchTarget)
+                            .testTag("btn_reset_cip")
+                    ) {
+                        Icon(
+                            imageVector = IconixtoIcons.Linear.RestartAlt,
+                            contentDescription = stringResource(R.string.cip_calc_btn_reset),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
@@ -645,7 +839,7 @@ private fun CipModeCard(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(ToyaRadius.DEFAULT),
         color = if (selected) toyaColors.pastelBlueCard else toyaColors.surfaceContainerLow,
         border = BorderStroke(
             1.dp,

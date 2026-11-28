@@ -1,7 +1,6 @@
 package com.example.ui.components
 
 import androidx.compose.runtime.Composable
-import com.example.data.entity.DepotProfile
 import com.example.data.entity.KasbonLog
 import com.example.data.entity.Kurir
 import com.example.data.entity.TransaksiDetail
@@ -33,8 +32,7 @@ fun PelangganDetailBottomSheet(
     isPassiveContext: Boolean = false,
     onMarkContacted: (Int) -> Unit = {},
     onClearContacted: (Int) -> Unit = {},
-    depotName: String? = null,
-    depotType: String = DepotProfile.TYPE_RO
+    depotName: String? = null
 ) {
     PelangganDetailScreen(
         pelangganUiModel = pelangganUiModel,
@@ -55,7 +53,6 @@ fun PelangganDetailBottomSheet(
         isPassiveContext = isPassiveContext,
         onMarkContacted = onMarkContacted,
         onClearContacted = onClearContacted,
-        depotName = depotName,
-        depotType = depotType
+        depotName = depotName
     )
 }

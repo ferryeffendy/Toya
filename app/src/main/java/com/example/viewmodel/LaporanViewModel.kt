@@ -7,14 +7,11 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.R
-import com.example.data.entity.AiBusinessInsight
 import com.example.data.entity.DepotProfile
 import com.example.data.entity.KasbonLog
 import com.example.data.entity.Pelanggan
 import com.example.data.entity.Pengeluaran
 import com.example.data.entity.TransaksiDetail
-import com.example.util.AiBusinessSummary
-import com.example.util.AiBusinessSummaryBuilder
 import com.example.util.ExportHelper
 import com.example.util.KasbonAgingSummary
 import com.example.util.LaporanAnalyticsHelper
@@ -23,7 +20,6 @@ import com.example.util.LaporanPeriodCompareKind
 import com.example.util.LaporanPeriodSummary
 import com.example.util.MonthlyComparisonSummary
 import com.example.util.MonthlyProjectionSummary
-import com.example.util.ParsedAiInsightResponse
 import com.example.util.PdfExporter
 import com.example.util.PreviousPeriodComparison
 import com.example.util.RankingEntryUi
@@ -41,12 +37,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
 
-enum class LaporanPeriode(val label: String) {
-    HARI_INI("Hari Ini"),
-    MINGGU_INI("Minggu Ini"),
-    BULAN_INI("Bulan Ini"),
-    TAHUN_INI("Tahun Ini"),
-    SEMUA("Semua")
+enum class LaporanPeriode(
+    val label: String,
+    @androidx.annotation.StringRes val labelRes: Int
+) {
+    HARI_INI("Hari Ini", R.string.laporan_period_daily),
+    MINGGU_INI("Minggu Ini", R.string.laporan_period_weekly),
+    BULAN_INI("Bulan Ini", R.string.laporan_period_monthly),
+    TAHUN_INI("Tahun Ini", R.string.laporan_period_yearly),
+    SEMUA("Semua", R.string.filter_all)
 }
 
 @Immutable
@@ -60,19 +59,10 @@ data class LaporanUiComputedState(
     val rankedKurirEntries: List<RankingEntryUi>
 )
 
-@Immutable
-data class LaporanAiInsightUiState(
-    val isLoading: Boolean = false,
-    val periodDays: Int = AiBusinessInsight.DEFAULT_PERIOD_DAYS,
-    val summary: AiBusinessSummary? = null,
-    val insight: ParsedAiInsightResponse? = null
-)
-
 /**
  * ViewModel domain Laporan Keuangan & Pengeluaran:
  * Mengelola filter periode laporan, kalkulasi laba rugi dan metrik perbandingan,
- * ringkasan insight bisnis dari [AiBusinessSummaryBuilder], pencatatan pengeluaran,
- * serta ekspor laporan PDF, CSV, dan ringkasan teks.
+ * pencatatan pengeluaran, serta ekspor laporan PDF, CSV, dan ringkasan teks.
  */
 class LaporanViewModel(
     application: Application,
@@ -80,6 +70,15 @@ class LaporanViewModel(
 ) : AndroidViewModel(application) {
 
     private val repository get() = sharedDeps.repository
+
+    init {
+        sharedDeps.retain()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        sharedDeps.release()
+    }
 
     val allPengeluaran: StateFlow<List<Pengeluaran>> = sharedDeps.allPengeluaran
     val allTransaksi: StateFlow<List<TransaksiDetail>> = sharedDeps.allTransaksi
@@ -100,9 +99,6 @@ class LaporanViewModel(
     fun setLaporanPeriode(periode: LaporanPeriode) {
         _laporanPeriode.value = periode
     }
-
-    private val _aiInsightUiState = MutableStateFlow(LaporanAiInsightUiState())
-    val aiInsightUiState: StateFlow<LaporanAiInsightUiState> = _aiInsightUiState.asStateFlow()
 
     fun getTotalPendapatanByDateRange(start: Long, end: Long) =
         repository.getTotalPendapatanByDateRange(start, end)
@@ -181,74 +177,6 @@ class LaporanViewModel(
             kasbonAgingSummary = kasbonAging,
             rankedDesaEntries = RankingMetricsHelper.buildRankedEntries(summary.desaEntries, rankingSortMode),
             rankedKurirEntries = RankingMetricsHelper.buildRankedEntries(summary.kurirEntries, rankingSortMode)
-        )
-    }
-
-    /**
-     * Membangun ringkasan metrik bisnis & insight deterministik dari [AiBusinessSummaryBuilder]
-     * secara lokal berbasis data Room terkini.
-     */
-    fun refreshAiBusinessSummary(periodDays: Int = AiBusinessInsight.DEFAULT_PERIOD_DAYS) {
-        if (sharedDeps.isUserKaryawan()) return
-        val safePeriod = AiBusinessSummaryBuilder.sanitizePeriodDays(periodDays)
-        _aiInsightUiState.value = _aiInsightUiState.value.copy(
-            isLoading = true,
-            periodDays = safePeriod
-        )
-        viewModelScope.launch(Dispatchers.Default) {
-            val summary = AiBusinessSummaryBuilder.buildSummaryFromEntities(
-                transaksiList = sharedDeps.allTransaksi.value,
-                pelangganList = sharedDeps.allPelanggan.value,
-                produkList = sharedDeps.allProduk.value,
-                pengeluaranList = sharedDeps.allPengeluaran.value,
-                kasbonLogs = sharedDeps.allKasbonLogs.value,
-                perawatanItems = sharedDeps.allPerawatanRaw.value,
-                tangkiRefillList = sharedDeps.allTangkiRefill.value,
-                depotProfile = sharedDeps.depotProfile.value,
-                periodDays = safePeriod
-            )
-            val insight = AiBusinessSummaryBuilder.buildDeterministicLocalInsight(summary)
-            _aiInsightUiState.value = LaporanAiInsightUiState(
-                isLoading = false,
-                periodDays = safePeriod,
-                summary = summary,
-                insight = insight
-            )
-        }
-    }
-
-    fun buildShareableAiInsightText(depotName: String = sharedDeps.depotProfile.value.effectiveDepotName()): String? {
-        val current = _aiInsightUiState.value
-        val summary = current.summary ?: return null
-        val parsed = current.insight ?: return null
-        val topExpense = summary.topExpenseCategories.firstOrNull()
-        val insightDoc = AiBusinessInsight(
-            periodDays = summary.periodDays,
-            periodLabel = summary.periodLabel,
-            insights = parsed.insights,
-            stockAdvice = parsed.stockAdvice,
-            healthStatus = parsed.healthStatus,
-            priorityActionTitle = parsed.priorityActionTitle,
-            priorityActionTarget = parsed.priorityActionTarget,
-            totalOmzet = summary.totalOmzet30d,
-            totalKasMasuk = summary.totalKasMasuk30d,
-            totalKomisiKurir = summary.totalKomisiKurir,
-            totalPengeluaran = summary.totalPengeluaran30d,
-            topExpenseCategory = topExpense?.first.orEmpty(),
-            topExpenseAmount = topExpense?.second ?: 0.0,
-            labaBersih = summary.labaBersih,
-            marginLabaPersen = summary.marginLabaPersen,
-            totalGalon = summary.totalGalon30d,
-            activeCustomers = summary.activeCustomerCount,
-            totalPiutang = summary.totalPiutang,
-            overduePiutangOver30d = summary.overduePiutangOver30d,
-            omzetGrowthPercent = summary.omzetGrowthPercent,
-            galonGrowthPercent = summary.galonGrowthPercent,
-            labaGrowthPercent = summary.labaGrowthPercent
-        )
-        return AiBusinessSummaryBuilder.buildShareableText(
-            insight = insightDoc,
-            depotName = depotName
         )
     }
 

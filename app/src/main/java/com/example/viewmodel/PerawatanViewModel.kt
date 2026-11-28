@@ -1,36 +1,20 @@
 package com.example.viewmodel
 
 import android.app.Application
-import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.R
 import com.example.data.entity.DepotProfile
-import com.example.data.entity.Pengeluaran
 import com.example.data.entity.PerawatanItem
 import com.example.data.entity.PerawatanLog
-import com.example.data.entity.TangkiRefill
-import com.example.data.entity.Transaksi
 import com.example.util.CipCleaningMode
 import com.example.util.CipDosageCalculator
-import com.example.util.CipDosageResult
-import com.example.util.CipEvaluationOutcome
 import com.example.util.CipHousingSize
-import com.example.util.CipRecommendationPlan
-import com.example.util.CipValidationError
-import com.example.util.ComponentCostShare
-import com.example.util.DepotHealthLevel
-import com.example.util.DepotHealthSummary
 import com.example.util.FormatUtils
-import com.example.util.KaryawanScopeHelper
 import com.example.util.LegacyStorageMigrator
-import com.example.util.MonthlyCostPoint
 import com.example.util.PerawatanAnalyticsEngine
-import com.example.util.PerawatanComponentMetrics
 import com.example.util.PerawatanEvaluation
-import com.example.util.PerawatanScheduleStats
 import com.example.util.PerawatanScheduler
-import com.example.util.RoMembraneApplicationType
 import com.example.util.RoMembraneCalculator
 import com.example.util.RoMembraneCatalogData
 import com.example.util.RoMembraneCategory
@@ -41,8 +25,6 @@ import com.example.util.RoMembraneResult
 import com.example.util.RoMembraneSpecLookupService
 import com.example.util.RoValidationFieldError
 import com.example.util.SyncCollections
-import com.example.util.TdsTrendDirection
-import com.example.util.TdsTrendPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,116 +40,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
- * State terpusat dan terkomputasi di latar belakang untuk seluruh Menu Perawatan (khusus Pemilik Depot).
- */
-@Immutable
-data class PerawatanOverviewUiState(
-    val depotType: String = DepotProfile.TYPE_RO,
-    val supportsRo: Boolean = true,
-    val supportsMineral: Boolean = false,
-    val evaluations: List<PerawatanEvaluation> = emptyList(),
-    val scheduleStats: PerawatanScheduleStats = PerawatanScheduleStats(0, 0, 0, 0, 0, 0, 1f),
-    val missingTemplateCount: Int = 0,
-    val componentMetricsMap: Map<String, PerawatanComponentMetrics> = emptyMap(),
-    val healthSummary: DepotHealthSummary = DepotHealthSummary(
-        score = 100,
-        level = DepotHealthLevel.PRIMA,
-        scheduleScore = 100,
-        tdsScore = null,
-        torenScore = null,
-        latestTdsPoint = null,
-        isTorenLowStock = false,
-        currentTankStockLiters = 0.0,
-        supportsRo = true,
-        supportsMineral = false,
-        overdueCount = 0,
-        dueActionCount = 0,
-        safeCount = 0,
-        totalCount = 0
-    ),
-    val tdsTrendPoints: List<TdsTrendPoint> = emptyList(),
-    val tdsTrendDirection: TdsTrendDirection = TdsTrendDirection.BELUM_CUKUP_DATA,
-    val monthlyCostPoints: List<MonthlyCostPoint> = emptyList(),
-    val componentCostBreakdown: List<ComponentCostShare> = emptyList(),
-    val availableLogComponents: List<String> = emptyList(),
-    val latestMembraneCheckLog: PerawatanLog? = null,
-    val linkedCekTdsSchedule: PerawatanItem? = null,
-    val linkedMembranSchedule: PerawatanItem? = null,
-    val linkedCuciTangkiSchedule: PerawatanItem? = null,
-    val pendingSyncCount: Int = 0,
-    val soldMineralGallons: Int = 0
-)
-
-/**
- * State tampilan untuk tab Kalkulator Kesehatan Membran RO (khusus pemilik depot).
- */
-@Immutable
-data class RoMembraneUiState(
-    val tdsBakuInput: String = "",
-    val tdsJadiInput: String = "",
-    val selectedCategory: RoMembraneCategory = RoMembraneCategory.SIZE_4040,
-    val parallelCount: Int = RoMembraneCalculator.MIN_PARALLEL_MEMBRANES,
-    val selectedPresetId: String? = "4040_ulp",
-    val brandQuery: String = "Vontron",
-    val typeQuery: String = "ULP21-4040",
-    val activeSpec: RoMembraneInternetSpec? = RoMembraneSpecLookupService.BUILT_IN_SPECS.firstOrNull(),
-    val cachedSpecs: List<RoMembraneInternetSpec> = emptyList(),
-    val isLookingUpSpec: Boolean = false,
-    val specLookupError: String? = null,
-    val gpdPerUnitInput: String = "2600",
-    val actualFlowLpmInput: String = "",
-    val operatingPsiInput: String = "",
-    val feedTempCelsiusInput: String = "",
-    val tdsBakuError: RoValidationFieldError? = null,
-    val tdsJadiError: RoValidationFieldError? = null,
-    val gpdError: RoValidationFieldError? = null,
-    val flowAktualError: RoValidationFieldError? = null,
-    val operatingPsiError: RoValidationFieldError? = null,
-    val feedTempError: RoValidationFieldError? = null,
-    val result: RoMembraneResult? = null,
-    val isSavedToHistory: Boolean = false,
-    val compareSpecIds: List<String> = emptyList()
-) {
-    val isGpdOverriddenFromSpec: Boolean
-        get() {
-            val spec = activeSpec ?: return false
-            val parsed = RoMembraneCalculator.parseDecimalInput(
-                gpdPerUnitInput,
-                allowThousandsDot = true
-            )?.toInt()
-            return parsed != null && parsed != spec.gpdPerUnit
-        }
-}
-
-/**
- * State tampilan untuk sub-tab Kalkulator Takaran Pencucian Membran RO (CIP).
- */
-@Immutable
-data class CipCalculatorUiState(
-    val selectedMode: CipCleaningMode = CipCleaningMode.CITRIC_ACID,
-    val selectedHousing: CipHousingSize = CipHousingSize.HOUSING_4040,
-    val tubeCount: Int = CipDosageCalculator.MIN_TUBE_COUNT,
-    val waterVolumeInput: String = "18",
-    val isCustomWaterVolume: Boolean = false,
-    val concentrationInput: String = "2,0",
-    val biayaInput: String = "",
-    val extraNoteInput: String = "",
-    val volumeError: CipValidationError? = null,
-    val concentrationError: CipValidationError? = null,
-    val result: CipDosageResult? = null,
-    val isSavedToHistory: Boolean = false,
-    val recommendedFromDiagnosis: CipCleaningMode? = null,
-    val activeMembraneBrandModel: String = "Vontron ULP21-4040",
-    val activeMembraneSafePhRange: String = "pH 2,0 – 12,0",
-    val activeMembraneMaxTempCelsius: Int = 45,
-    val activeMembraneMaxDeltaPsi: Int = 15,
-    val activeMembraneApplicationType: RoMembraneApplicationType? = RoMembraneApplicationType.ULTRA_LOW_PRESSURE,
-    val activeMembraneFeedSpacerMil: Int? = 28,
-    val cipRecommendationPlan: CipRecommendationPlan? = null
-)
-
-/**
- * ViewModel domain Perawatan Mesin RO, Kalkulator CIP, Diagnosa Membran RO, & Stok Air Toren:
+ * ViewModel domain Perawatan Mesin RO, Kalkulator CIP, & Diagnosa Membran RO:
  * Mengisolasi seluruh state kalkulator dan perawatan sehingga perubahan input RO/CIP
  * tidak memicu rekomposisi pada layar Dashboard maupun Laporan.
  */
@@ -180,7 +53,15 @@ class PerawatanViewModel(
     private val repository get() = sharedDeps.repository
     private val syncEngine get() = sharedDeps.syncEngine
 
-    val allTangkiRefill: StateFlow<List<TangkiRefill>> = sharedDeps.allTangkiRefill
+    init {
+        sharedDeps.retain()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        sharedDeps.release()
+    }
+
     val depotProfile: StateFlow<DepotProfile> = sharedDeps.depotProfile
 
     fun refreshPerawatanDateIfNeeded() = sharedDeps.refreshPerawatanDateIfNeeded()
@@ -221,30 +102,15 @@ class PerawatanViewModel(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    private val soldMineralGallonsTotal: StateFlow<Int> = sharedDeps.allTransaksi
-        .map { list ->
-            list.asSequence()
-                .map { it.transaksi }
-                .filter {
-                    !KaryawanScopeHelper.isDeletedTransaksi(it) &&
-                        it.waterType.equals(Transaksi.WATER_TYPE_MINERAL, ignoreCase = true)
-                }
-                .sumOf { it.jumlah.coerceAtLeast(0) }
-        }
-        .distinctUntilChanged()
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
-
     val perawatanOverviewState: StateFlow<PerawatanOverviewUiState> = combine(
         sharedDeps.depotProfile,
         allPerawatanEvaluations,
         allPerawatanLogs,
-        pendingPerawatanSyncCount,
-        soldMineralGallonsTotal
-    ) { profile, evaluations, logs, pendingCount, soldMineralGallons ->
+        pendingPerawatanSyncCount
+    ) { profile, evaluations, logs, pendingCount ->
         val rawItems = evaluations.map { it.item }
         val stats = PerawatanScheduler.summarizeScheduleStats(evaluations)
-        val missingCount = PerawatanScheduler.findMissingDefaultTemplates(rawItems, profile.depotType).size
+        val missingCount = PerawatanScheduler.findMissingDefaultTemplates(rawItems).size
         val metricsMap = PerawatanScheduler.buildComponentMetricsMap(logs)
         val tdsPoints = PerawatanAnalyticsEngine.buildTdsTrend(logs)
         val tdsDirection = PerawatanAnalyticsEngine.evaluateTdsTrendDirection(tdsPoints)
@@ -256,14 +122,11 @@ class PerawatanViewModel(
                 !it.namaPerawatan.contains("cip", ignoreCase = true)
         }
         val healthSummary = PerawatanAnalyticsEngine.computeDepotHealthSummary(
-            depotProfile = profile,
             stats = stats,
-            latestTdsPoint = tdsPoints.lastOrNull()
+            latestTdsPoint = tdsPoints.lastOrNull(),
+            depotProfile = profile
         )
         PerawatanOverviewUiState(
-            depotType = profile.depotType,
-            supportsRo = profile.isRoSupported(),
-            supportsMineral = profile.isMineralSupported(),
             evaluations = evaluations,
             scheduleStats = stats,
             missingTemplateCount = missingCount,
@@ -278,8 +141,7 @@ class PerawatanViewModel(
             linkedCekTdsSchedule = PerawatanScheduler.findLinkedSchedule(rawItems, PerawatanScheduler.LinkTarget.CEK_TDS),
             linkedMembranSchedule = PerawatanScheduler.findLinkedSchedule(rawItems, PerawatanScheduler.LinkTarget.MEMBRAN_RO),
             linkedCuciTangkiSchedule = PerawatanScheduler.findLinkedSchedule(rawItems, PerawatanScheduler.LinkTarget.CUCI_TANGKI),
-            pendingSyncCount = pendingCount,
-            soldMineralGallons = soldMineralGallons
+            pendingSyncCount = pendingCount
         )
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PerawatanOverviewUiState())
@@ -325,139 +187,9 @@ class PerawatanViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            val loadedRo = loadSavedRoMembraneState()
+            val loadedRo = RoAndCipStateHelper.loadSavedRoMembraneState(roCalcPrefs)
             _roMembraneUiState.value = loadedRo
-            _cipCalculatorUiState.value = buildInitialCipState(loadedRo)
-        }
-    }
-
-    // --- Stok Air Toren & Tangki Refill (TorenWaterCalculator) ---
-
-    fun catatBeliAirTangki(
-        volumeLiter: Double,
-        totalHarga: Double,
-        namaPemasok: String = "",
-        catatan: String = "",
-        tanggal: Long = System.currentTimeMillis(),
-        catatKePengeluaran: Boolean = true
-    ) {
-        if (sharedDeps.isBusyAction.value) return
-        if (sharedDeps.isUserKaryawan()) {
-            sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_owner_only_tangki_add))
-            return
-        }
-        if (!volumeLiter.isFinite() || volumeLiter <= 0.0) {
-            sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_tank_volume_positive))
-            return
-        }
-        val safeVolume = volumeLiter.coerceAtLeast(0.0)
-        val safeHarga = if (totalHarga.isFinite()) totalHarga.coerceAtLeast(0.0) else 0.0
-
-        sharedDeps.launchGuardedAction(viewModelScope, "Menyimpan pengisian tangki...") {
-            try {
-                val namaItemExp = if (namaPemasok.isNotBlank()) {
-                    "Beli Air Tangki ($namaPemasok - ${FormatUtils.formatNumber(safeVolume)} L)"
-                } else {
-                    "Beli Air Tangki (${FormatUtils.formatNumber(safeVolume)} L)"
-                }
-                repository.recordTangkiRefillWithExpense(
-                    volumeLiter = safeVolume,
-                    totalHarga = safeHarga,
-                    namaPemasok = namaPemasok,
-                    catatan = catatan,
-                    tanggal = tanggal,
-                    catatKePengeluaran = catatKePengeluaran,
-                    expenseItemName = namaItemExp
-                )
-
-                val currentUid = depotProfile.value.uid
-                syncEngine.profileStore.adjustTankStock(currentUid, safeVolume)
-                syncEngine.adjustTankStockCloud(safeVolume)
-                syncEngine.scheduleFlush()
-
-                sharedDeps.showSnackbar(
-                    sharedDeps.appString(R.string.msg_tank_stock_added, FormatUtils.formatNumber(safeVolume))
-                )
-            } catch (_: Exception) {
-                sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_tank_save_failed))
-            }
-        }
-    }
-
-    fun hapusBeliAirTangki(refill: TangkiRefill) {
-        if (sharedDeps.isUserKaryawan()) {
-            sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_owner_only_tangki_delete))
-            return
-        }
-        sharedDeps.launchGuardedAction(viewModelScope, "Menghapus riwayat tangki...") {
-            try {
-                repository.deleteTangkiRefillWithExpense(refill)
-                val currentUid = depotProfile.value.uid
-                val safeVol = if (refill.volumeLiter.isFinite()) refill.volumeLiter.coerceAtLeast(0.0) else 0.0
-                if (safeVol > 0.0) {
-                    syncEngine.profileStore.adjustTankStock(currentUid, -safeVol)
-                    syncEngine.adjustTankStockCloud(-safeVol)
-                }
-                syncEngine.scheduleFlush()
-
-                sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_tank_history_deleted))
-            } catch (_: Exception) {
-                sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_tank_delete_failed))
-            }
-        }
-    }
-
-    fun sesuaikanStokToren(newStock: Double, newCapacity: Double? = null) {
-        if (sharedDeps.isUserKaryawan()) {
-            sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_owner_only_toren_adjust))
-            return
-        }
-        if (!newStock.isFinite()) return
-        val safeStock = newStock.coerceAtLeast(0.0)
-        val safeCap = newCapacity?.takeIf { it.isFinite() }?.coerceAtLeast(100.0)
-        sharedDeps.launchGuardedAction(viewModelScope, "Menyesuaikan stok toren...") {
-            val currentUid = depotProfile.value.uid
-            val updated = syncEngine.profileStore.setTankStock(currentUid, safeStock, safeCap)
-            syncEngine.setTankStockCloud(updated.currentTankStockLiters, safeCap)
-            sharedDeps.showSnackbar(
-                sharedDeps.appString(
-                    R.string.msg_toren_stock_adjusted,
-                    FormatUtils.formatNumber(updated.currentTankStockLiters)
-                )
-            )
-        }
-    }
-
-    fun kurasToren(
-        recordCuciTangkiLog: Boolean = false,
-        catatan: String = "Kuras & bersihkan toren air baku/mineral"
-    ) {
-        if (sharedDeps.isUserKaryawan()) {
-            sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_owner_only_toren_kuras))
-            return
-        }
-        sharedDeps.launchGuardedAction(viewModelScope, "Mencatat kuras toren...") {
-            val currentUid = depotProfile.value.uid
-            syncEngine.profileStore.kurasToren(currentUid)
-            syncEngine.setTankStockCloud(0.0)
-            if (recordCuciTangkiLog) {
-                val linkedSchedule = perawatanOverviewState.value.linkedCuciTangkiSchedule
-                val saved = repository.recordLinkedOrStandalonePerawatanLog(
-                    targetScheduleSyncId = linkedSchedule?.syncId,
-                    namaPerawatan = linkedSchedule?.nama ?: "Cuci Tangki",
-                    tanggalSelesai = System.currentTimeMillis(),
-                    catatan = catatan
-                )
-                if (saved && linkedSchedule != null) {
-                    sharedDeps.showSnackbar(
-                        sharedDeps.appString(R.string.msg_toren_kuras_with_schedule, linkedSchedule.nama)
-                    )
-                } else {
-                    sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_toren_kuras_with_log))
-                }
-            } else {
-                sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_toren_kuras_done))
-            }
+            _cipCalculatorUiState.value = RoAndCipStateHelper.buildInitialCipState(loadedRo)
         }
     }
 
@@ -554,9 +286,8 @@ class PerawatanViewModel(
             sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_owner_only_perawatan_manage))
             return
         }
-        val activeDepotType = depotProfile.value.depotType
         sharedDeps.launchGuardedAction(viewModelScope, "Memulihkan templat standar...") {
-            val restoredCount = repository.restoreMissingDefaultPerawatan(activeDepotType)
+            val restoredCount = repository.restoreMissingDefaultPerawatan()
             if (restoredCount > 0) {
                 sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_perawatan_templates_added, restoredCount))
             } else {
@@ -701,17 +432,6 @@ class PerawatanViewModel(
         }
     }
 
-    private fun formatBrandTypeLabel(brand: String, modelCode: String): String? {
-        val b = brand.trim()
-        val m = modelCode.trim()
-        return when {
-            b.isNotEmpty() && m.isNotEmpty() -> if (m.startsWith(b, ignoreCase = true)) m else "$b $m"
-            m.isNotEmpty() -> m
-            b.isNotEmpty() -> b
-            else -> null
-        }
-    }
-
     fun updateRoBrandQuery(brand: String) {
         _roMembraneUiState.update { state ->
             val matchedLocal = RoMembraneSpecLookupService.findMatchingLocalSpec(
@@ -726,12 +446,11 @@ class PerawatanViewModel(
                 result = null,
                 isSavedToHistory = false
             )
-            persistRoMembraneConfig(updated)
+            RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, updated)
             syncCipFromRoMembraneConfig(
                 category = updated.selectedCategory,
-                parallelCount = RoMembraneCalculator.MIN_PARALLEL_MEMBRANES,
                 activeSpec = matchedLocal,
-                fallbackBrandModel = formatBrandTypeLabel(updated.brandQuery, updated.typeQuery),
+                fallbackBrandModel = RoAndCipStateHelper.formatBrandTypeLabel(updated.brandQuery, updated.typeQuery),
                 resetSpecLimitsIfNull = matchedLocal == null
             )
             updated
@@ -777,12 +496,11 @@ class PerawatanViewModel(
                     isSavedToHistory = false
                 )
             }
-            persistRoMembraneConfig(updated)
+            RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, updated)
             syncCipFromRoMembraneConfig(
                 category = updated.selectedCategory,
-                parallelCount = RoMembraneCalculator.MIN_PARALLEL_MEMBRANES,
                 activeSpec = updated.activeSpec,
-                fallbackBrandModel = formatBrandTypeLabel(updated.brandQuery, updated.typeQuery)
+                fallbackBrandModel = RoAndCipStateHelper.formatBrandTypeLabel(updated.brandQuery, updated.typeQuery)
             )
             updated
         }
@@ -820,13 +538,12 @@ class PerawatanViewModel(
                     isSavedToHistory = false
                 )
             }
-            persistRoMembraneConfig(updated)
+            RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, updated)
             syncCipFromRoMembraneConfig(
                 category = updated.selectedCategory,
-                parallelCount = RoMembraneCalculator.MIN_PARALLEL_MEMBRANES,
                 activeSpec = matchedLocal,
                 fallbackBrandModel = matchedLocal?.displayTitle
-                    ?: formatBrandTypeLabel(updated.brandQuery, updated.typeQuery),
+                    ?: RoAndCipStateHelper.formatBrandTypeLabel(updated.brandQuery, updated.typeQuery),
                 resetSpecLimitsIfNull = matchedLocal == null
             )
             updated
@@ -848,10 +565,9 @@ class PerawatanViewModel(
                 result = null,
                 isSavedToHistory = false
             )
-            persistRoMembraneConfig(updated)
+            RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, updated)
             syncCipFromRoMembraneConfig(
                 category = updated.selectedCategory,
-                parallelCount = RoMembraneCalculator.MIN_PARALLEL_MEMBRANES,
                 activeSpec = spec,
                 fallbackBrandModel = spec.displayTitle
             )
@@ -896,12 +612,11 @@ class PerawatanViewModel(
                 result = null,
                 isSavedToHistory = false
             )
-            persistRoMembraneConfig(updated)
+            RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, updated)
             syncCipFromRoMembraneConfig(
                 category = updated.selectedCategory,
-                parallelCount = RoMembraneCalculator.MIN_PARALLEL_MEMBRANES,
                 activeSpec = updated.activeSpec,
-                fallbackBrandModel = formatBrandTypeLabel(updated.brandQuery, updated.typeQuery),
+                fallbackBrandModel = RoAndCipStateHelper.formatBrandTypeLabel(updated.brandQuery, updated.typeQuery),
                 resetSpecLimitsIfNull = updated.activeSpec == null
             )
             updated
@@ -921,7 +636,7 @@ class PerawatanViewModel(
                 result = null,
                 isSavedToHistory = false
             )
-            persistRoMembraneConfig(updated)
+            RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, updated)
             updated
         }
     }
@@ -957,10 +672,9 @@ class PerawatanViewModel(
                 result = null,
                 isSavedToHistory = false
             )
-            persistRoMembraneConfig(updated)
+            RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, updated)
             syncCipFromRoMembraneConfig(
                 category = updated.selectedCategory,
-                parallelCount = RoMembraneCalculator.MIN_PARALLEL_MEMBRANES,
                 activeSpec = sanitized,
                 fallbackBrandModel = sanitized.displayTitle
             )
@@ -1004,12 +718,11 @@ class PerawatanViewModel(
                     activeSpec = if (deletedWasActive) null else state.activeSpec
                 )
             }
-            persistRoMembraneConfig(updated)
+            RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, updated)
             syncCipFromRoMembraneConfig(
                 category = updated.selectedCategory,
-                parallelCount = RoMembraneCalculator.MIN_PARALLEL_MEMBRANES,
                 activeSpec = updated.activeSpec,
-                fallbackBrandModel = formatBrandTypeLabel(updated.brandQuery, updated.typeQuery),
+                fallbackBrandModel = RoAndCipStateHelper.formatBrandTypeLabel(updated.brandQuery, updated.typeQuery),
                 resetSpecLimitsIfNull = updated.activeSpec == null
             )
             updated
@@ -1041,12 +754,11 @@ class PerawatanViewModel(
                 result = null,
                 isSavedToHistory = false
             )
-            persistRoMembraneConfig(updated)
+            RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, updated)
             syncCipFromRoMembraneConfig(
                 category = updated.selectedCategory,
-                parallelCount = singleTube,
                 activeSpec = updated.activeSpec,
-                fallbackBrandModel = formatBrandTypeLabel(updated.brandQuery, updated.typeQuery)
+                fallbackBrandModel = RoAndCipStateHelper.formatBrandTypeLabel(updated.brandQuery, updated.typeQuery)
             )
             updated
         }
@@ -1077,12 +789,11 @@ class PerawatanViewModel(
                     isSavedToHistory = false
                 )
             }
-            persistRoMembraneConfig(updated)
+            RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, updated)
             syncCipFromRoMembraneConfig(
                 category = updated.selectedCategory,
-                parallelCount = RoMembraneCalculator.MIN_PARALLEL_MEMBRANES,
                 activeSpec = updated.activeSpec,
-                fallbackBrandModel = formatBrandTypeLabel(updated.brandQuery, updated.typeQuery)
+                fallbackBrandModel = RoAndCipStateHelper.formatBrandTypeLabel(updated.brandQuery, updated.typeQuery)
             )
             updated
         }
@@ -1107,7 +818,7 @@ class PerawatanViewModel(
                 result = null,
                 isSavedToHistory = false
             )
-            persistRoMembraneConfig(updated)
+            RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, updated)
             updated
         }
     }
@@ -1151,7 +862,7 @@ class PerawatanViewModel(
         val activeSpec = state.activeSpec
         val activePreset = RoMembraneCalculator.findPresetById(state.selectedPresetId)
         val resolvedTypeName = activeSpec?.displayTitle
-            ?: formatBrandTypeLabel(state.brandQuery, state.typeQuery)
+            ?: RoAndCipStateHelper.formatBrandTypeLabel(state.brandQuery, state.typeQuery)
             ?: activePreset?.typeName
         val resolvedPsiHint = activeSpec?.psiHint ?: activePreset?.psiHint
         val resolvedMaxFeedTds = activeSpec?.maxFeedTdsPpm ?: activePreset?.maxFeedTdsPpm
@@ -1208,7 +919,7 @@ class PerawatanViewModel(
                         result = outcome.result,
                         isSavedToHistory = false
                     )
-                    persistRoMembraneConfig(updated)
+                    RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, updated)
                     updated
                 }
             }
@@ -1233,110 +944,6 @@ class PerawatanViewModel(
                 result = null,
                 isSavedToHistory = false
             )
-        }
-    }
-
-    private fun loadSavedRoMembraneState(): RoMembraneUiState {
-        return try {
-            val storedCatalogVersion = roCalcPrefs.getInt("ro_calc_catalog_version", 1)
-            val needsMigration = storedCatalogVersion < RoMembraneSpecLookupService.CATALOG_VERSION
-            val savedCategoryName = roCalcPrefs.getString("ro_calc_category", null)
-            val savedCategory = RoMembraneCategory.fromLegacyOrName(savedCategoryName)
-            val cachedSpecsJson = roCalcPrefs.getString("ro_calc_cached_specs_json", null)
-            val rawCachedSpecs = RoMembraneSpecLookupService.deserializeCachedSpecs(cachedSpecsJson)
-            val cachedSpecs = RoMembraneSpecLookupService.migrateCachedSpecs(
-                cachedSpecs = rawCachedSpecs,
-                storedVersion = storedCatalogVersion
-            )
-
-            val savedBrand = roCalcPrefs.getString("ro_calc_brand_query", null)?.trim()
-                ?: "Vontron"
-            val savedType = roCalcPrefs.getString("ro_calc_type_query", null)?.trim()
-                ?: "ULP21-4040"
-            val matchedSpec = RoMembraneSpecLookupService.findMatchingLocalSpec(
-                brandQuery = savedBrand,
-                modelQuery = savedType,
-                cachedSpecs = cachedSpecs
-            ) ?: RoMembraneSpecLookupService.BUILT_IN_SPECS.firstOrNull {
-                it.category == savedCategory
-            } ?: RoMembraneSpecLookupService.BUILT_IN_SPECS.firstOrNull()
-
-            val wasLegacyAliasRemapped = matchedSpec != null &&
-                savedType.isNotBlank() &&
-                !savedType.equals(matchedSpec.modelCode, ignoreCase = true)
-
-            val resolvedBrand = if (matchedSpec != null && (needsMigration || wasLegacyAliasRemapped || savedBrand.isEmpty())) {
-                matchedSpec.brand
-            } else {
-                savedBrand.ifEmpty { matchedSpec?.brand ?: "Vontron" }
-            }
-            val resolvedType = if (matchedSpec != null && (needsMigration || wasLegacyAliasRemapped || savedType.isEmpty())) {
-                matchedSpec.modelCode
-            } else {
-                savedType.ifEmpty { matchedSpec?.modelCode ?: "ULP21-4040" }
-            }
-
-            val rawPresetId = roCalcPrefs.getString("ro_calc_preset_id", null)
-            val matchedPreset = RoMembraneCalculator.findPresetById(rawPresetId)
-                ?.takeIf { it.category == (matchedSpec?.category ?: savedCategory) }
-            val savedPresetId = matchedPreset?.id
-                ?: if ((matchedSpec?.category ?: savedCategory) == RoMembraneCategory.SIZE_4040 && rawPresetId == null) "4040_ulp" else null
-            val savedGpd = roCalcPrefs.getString("ro_calc_gpd", "") ?: ""
-            val shouldRefreshStaleGpd = matchedSpec != null && needsMigration && (
-                RoMembraneSpecLookupService.isLegacyStaleGpdForSpec(matchedSpec, savedGpd) ||
-                    wasLegacyAliasRemapped
-                )
-            val resolvedGpd = when {
-                shouldRefreshStaleGpd -> matchedSpec!!.gpdPerUnit.toString()
-                savedGpd.isNotBlank() -> savedGpd
-                matchedSpec != null -> matchedSpec.gpdPerUnit.toString()
-                savedPresetId != null -> RoMembraneCalculator.findPresetById(savedPresetId)?.gpdPerUnit?.toString() ?: "2600"
-                else -> "2600"
-            }
-
-            val savedTdsBaku = roCalcPrefs.getString("ro_calc_last_tds_baku", "") ?: ""
-            val savedTdsJadi = roCalcPrefs.getString("ro_calc_last_tds_jadi", "") ?: ""
-
-            val loadedState = RoMembraneUiState(
-                tdsBakuInput = savedTdsBaku,
-                tdsJadiInput = savedTdsJadi,
-                selectedCategory = matchedSpec?.category ?: savedCategory,
-                parallelCount = RoMembraneCalculator.MIN_PARALLEL_MEMBRANES,
-                selectedPresetId = savedPresetId,
-                brandQuery = resolvedBrand,
-                typeQuery = resolvedType,
-                activeSpec = matchedSpec,
-                cachedSpecs = cachedSpecs,
-                gpdPerUnitInput = resolvedGpd
-            )
-            if (needsMigration) {
-                persistRoMembraneConfig(loadedState)
-            }
-            loadedState
-        } catch (_: Exception) {
-            RoMembraneUiState()
-        }
-    }
-
-    private fun persistRoMembraneConfig(state: RoMembraneUiState) {
-        try {
-            roCalcPrefs.edit()
-                .putInt("ro_calc_catalog_version", RoMembraneSpecLookupService.CATALOG_VERSION)
-                .putString("ro_calc_category", state.selectedCategory.name)
-                .putInt("ro_calc_parallel_count", RoMembraneCalculator.MIN_PARALLEL_MEMBRANES)
-                .putString("ro_calc_preset_id", state.selectedPresetId)
-                .putString("ro_calc_brand_query", state.brandQuery)
-                .putString("ro_calc_type_query", state.typeQuery)
-                .putString("ro_calc_gpd", state.gpdPerUnitInput)
-                .putString("ro_calc_last_tds_baku", state.tdsBakuInput)
-                .putString("ro_calc_last_tds_jadi", state.tdsJadiInput)
-                .putString(
-                    "ro_calc_cached_specs_json",
-                    RoMembraneSpecLookupService.serializeCachedSpecs(state.cachedSpecs)
-                )
-                .apply()
-        } catch (_: Exception) {
-            // Abaikan jika penyimpanan preferensi lokal gagal
         }
     }
 
@@ -1415,7 +1022,7 @@ class PerawatanViewModel(
                 tdsJadiError = null,
                 isSavedToHistory = false
             )
-            persistRoMembraneConfig(next)
+            RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, next)
             next
         }
         if (parsedBaku != null) {
@@ -1427,144 +1034,42 @@ class PerawatanViewModel(
             val rej = (((parsedBaku - parsedJadi) / parsedBaku) * 100.0).coerceIn(0.0, 100.0)
             val bakuText = RoMembraneCalculator.formatDecimalId(parsedBaku, 1)
             val rejText = RoMembraneCalculator.formatDecimalId(rej, 1)
-            "Rejeksi TDS: $rejText% (Baku $bakuText ppm -> Jadi $jadiText ppm)"
+            sharedDeps.appString(R.string.ro_tds_rejection_note_fmt, rejText, bakuText, jadiText)
         } else {
-            "Cek TDS Air RO: $jadiText ppm"
+            sharedDeps.appString(R.string.ro_tds_ro_only_note_fmt, jadiText)
         }
         val targetSchedule = perawatanOverviewState.value.linkedCekTdsSchedule
-        onSuccess()
-        sharedDeps.launchGuardedAction(viewModelScope, "Menyimpan catatan TDS...") {
-            repository.recordLinkedOrStandalonePerawatanLog(
+        sharedDeps.launchGuardedAction(viewModelScope, sharedDeps.appString(R.string.msg_saving_tds_note)) {
+            val saved = repository.recordLinkedOrStandalonePerawatanLog(
                 targetScheduleSyncId = targetSchedule?.syncId,
-                namaPerawatan = targetSchedule?.nama ?: "Cek TDS Air RO",
+                namaPerawatan = targetSchedule?.nama ?: sharedDeps.appString(R.string.ro_tds_default_schedule_name),
                 tanggalSelesai = System.currentTimeMillis(),
                 catatan = note
             )
-            sharedDeps.showSnackbar(sharedDeps.appString(R.string.dashboard_quick_tds_saved_snackbar, jadiText))
+            if (saved) {
+                onSuccess()
+                sharedDeps.showSnackbar(sharedDeps.appString(R.string.dashboard_quick_tds_saved_snackbar, jadiText))
+            } else {
+                sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_membrane_save_failed))
+            }
         }
     }
 
     // --- Kalkulator Dosis CIP (CipDosageCalculator) ---
 
-    private fun buildInitialCipState(roState: RoMembraneUiState): CipCalculatorUiState {
-        val housing = CipHousingSize.fromRoMembraneCategory(roState.selectedCategory)
-        val tubes = CipDosageCalculator.MIN_TUBE_COUNT
-        val suggestedLiters = CipDosageCalculator.suggestWaterVolumeLiters(housing, tubes)
-        val defaultMode = CipCleaningMode.CITRIC_ACID
-        val waterStr = CipDosageCalculator.formatDecimalId(suggestedLiters, 1)
-        val concStr = CipDosageCalculator.formatDecimalId(defaultMode.defaultConcentrationPercent, 2)
-        val spec = roState.activeSpec
-        val brandModel = spec?.displayTitle
-            ?: formatBrandTypeLabel(roState.brandQuery, roState.typeQuery)
-            ?: "Vontron ULP21-4040"
-        val safePhRange = spec?.cipSafePhRange ?: "pH 2,0 – 12,0"
-        val maxTemp = spec?.cipMaxTempCelsius ?: 45
-        val maxDeltaPsi = spec?.maxDeltaPsi ?: RoMembraneCatalogData.defaultDeltaPsiForCategory(roState.selectedCategory)
-        val appType = spec?.applicationType
-        val feedSpacerMil = spec?.feedSpacerMil
-        val initialOutcome = CipDosageCalculator.evaluateInputs(
-            mode = defaultMode,
-            housingSize = housing,
-            tubeCount = tubes,
-            waterVolumeRaw = waterStr,
-            concentrationRaw = concStr,
-            membraneSafePhRange = safePhRange,
-            membraneMaxTempCelsius = maxTemp,
-            membraneMaxDeltaPsi = maxDeltaPsi,
-            membraneApplicationType = appType,
-            membraneFeedSpacerMil = feedSpacerMil
-        )
-        return CipCalculatorUiState(
-            selectedMode = defaultMode,
-            selectedHousing = housing,
-            tubeCount = tubes,
-            waterVolumeInput = waterStr,
-            isCustomWaterVolume = false,
-            concentrationInput = concStr,
-            result = (initialOutcome as? CipEvaluationOutcome.Success)?.result,
-            activeMembraneBrandModel = brandModel,
-            activeMembraneSafePhRange = safePhRange,
-            activeMembraneMaxTempCelsius = maxTemp,
-            activeMembraneMaxDeltaPsi = maxDeltaPsi,
-            activeMembraneApplicationType = appType,
-            activeMembraneFeedSpacerMil = feedSpacerMil
-        )
-    }
-
-    private fun evaluateAndApplyCipState(base: CipCalculatorUiState): CipCalculatorUiState {
-        return when (
-            val outcome = CipDosageCalculator.evaluateInputs(
-                mode = base.selectedMode,
-                housingSize = base.selectedHousing,
-                tubeCount = CipDosageCalculator.MIN_TUBE_COUNT,
-                waterVolumeRaw = base.waterVolumeInput,
-                concentrationRaw = base.concentrationInput,
-                membraneSafePhRange = base.activeMembraneSafePhRange,
-                membraneMaxTempCelsius = base.activeMembraneMaxTempCelsius,
-                membraneMaxDeltaPsi = base.activeMembraneMaxDeltaPsi,
-                membraneApplicationType = base.activeMembraneApplicationType,
-                membraneFeedSpacerMil = base.activeMembraneFeedSpacerMil
-            )
-        ) {
-            is CipEvaluationOutcome.Success -> base.copy(
-                tubeCount = CipDosageCalculator.MIN_TUBE_COUNT,
-                volumeError = null,
-                concentrationError = null,
-                result = outcome.result,
-                isSavedToHistory = false
-            )
-            is CipEvaluationOutcome.ValidationError -> base.copy(
-                tubeCount = CipDosageCalculator.MIN_TUBE_COUNT,
-                volumeError = outcome.volumeError,
-                concentrationError = outcome.concentrationError,
-                result = null,
-                isSavedToHistory = false
-            )
-        }
-    }
-
     private fun syncCipFromRoMembraneConfig(
         category: RoMembraneCategory,
-        @Suppress("UNUSED_PARAMETER") parallelCount: Int = RoMembraneCalculator.MIN_PARALLEL_MEMBRANES,
         activeSpec: RoMembraneInternetSpec? = _roMembraneUiState.value.activeSpec,
         fallbackBrandModel: String? = null,
         resetSpecLimitsIfNull: Boolean = false
     ) {
-        val mappedHousing = CipHousingSize.fromRoMembraneCategory(category)
-        val singleTube = CipDosageCalculator.MIN_TUBE_COUNT
         _cipCalculatorUiState.update { state ->
-            val newSuggested = CipDosageCalculator.suggestWaterVolumeLiters(mappedHousing, singleTube)
-            val newWaterInput = if (state.isCustomWaterVolume && state.selectedHousing == mappedHousing) {
-                state.waterVolumeInput
-            } else {
-                CipDosageCalculator.formatDecimalId(newSuggested, 1)
-            }
-            val brandModel = activeSpec?.displayTitle
-                ?: fallbackBrandModel?.takeIf { it.isNotBlank() }
-                ?: if (resetSpecLimitsIfNull) "Membran RO ${mappedHousing.shortCode}" else state.activeMembraneBrandModel
-            val safePhRange = activeSpec?.cipSafePhRange
-                ?: if (resetSpecLimitsIfNull) "pH 2,0 – 12,0" else state.activeMembraneSafePhRange
-            val maxTemp = activeSpec?.cipMaxTempCelsius
-                ?: if (resetSpecLimitsIfNull) 45 else state.activeMembraneMaxTempCelsius
-            val maxDeltaPsi = activeSpec?.maxDeltaPsi
-                ?: if (resetSpecLimitsIfNull) RoMembraneCatalogData.defaultDeltaPsiForCategory(category) else state.activeMembraneMaxDeltaPsi
-            val appType = activeSpec?.applicationType
-                ?: if (resetSpecLimitsIfNull) null else state.activeMembraneApplicationType
-            val feedSpacerMil = activeSpec?.feedSpacerMil
-                ?: if (resetSpecLimitsIfNull) null else state.activeMembraneFeedSpacerMil
-            evaluateAndApplyCipState(
-                state.copy(
-                    selectedHousing = mappedHousing,
-                    tubeCount = singleTube,
-                    waterVolumeInput = newWaterInput,
-                    isCustomWaterVolume = state.isCustomWaterVolume && state.selectedHousing == mappedHousing,
-                    activeMembraneBrandModel = brandModel,
-                    activeMembraneSafePhRange = safePhRange,
-                    activeMembraneMaxTempCelsius = maxTemp,
-                    activeMembraneMaxDeltaPsi = maxDeltaPsi,
-                    activeMembraneApplicationType = appType,
-                    activeMembraneFeedSpacerMil = feedSpacerMil
-                )
+            RoAndCipStateHelper.applySyncFromRoConfig(
+                state = state,
+                category = category,
+                activeSpec = activeSpec,
+                fallbackBrandModel = fallbackBrandModel,
+                resetSpecLimitsIfNull = resetSpecLimitsIfNull
             )
         }
     }
@@ -1587,7 +1092,7 @@ class PerawatanViewModel(
         val recommendedMode = plan.primaryMode
         val defaultConc = CipDosageCalculator.formatDecimalId(recommendedMode.defaultConcentrationPercent, 2)
         val brandModel = activeSpec?.displayTitle
-            ?: formatBrandTypeLabel(roState.brandQuery, roState.typeQuery)
+            ?: RoAndCipStateHelper.formatBrandTypeLabel(roState.brandQuery, roState.typeQuery)
             ?: result.presetTypeName
             ?: "Membran RO ${mappedHousing.shortCode}"
         val safePhRange = activeSpec?.cipSafePhRange ?: "pH 2,0 – 12,0"
@@ -1604,7 +1109,7 @@ class PerawatanViewModel(
                     1
                 )
             }
-            evaluateAndApplyCipState(
+            RoAndCipStateHelper.evaluateAndApplyCipState(
                 state.copy(
                     selectedMode = recommendedMode,
                     selectedHousing = mappedHousing,
@@ -1630,7 +1135,7 @@ class PerawatanViewModel(
         _cipCalculatorUiState.update { state ->
             if (state.selectedMode == mode && state.recommendedFromDiagnosis == null) return@update state
             val defaultConc = CipDosageCalculator.formatDecimalId(mode.defaultConcentrationPercent, 2)
-            evaluateAndApplyCipState(
+            RoAndCipStateHelper.evaluateAndApplyCipState(
                 state.copy(
                     selectedMode = mode,
                     concentrationInput = defaultConc,
@@ -1680,7 +1185,7 @@ class PerawatanViewModel(
                     result = null,
                     isSavedToHistory = false
                 )
-                persistRoMembraneConfig(updatedRo)
+                RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, updatedRo)
                 updatedRo
             }
             matchingSpecForCat
@@ -1691,9 +1196,9 @@ class PerawatanViewModel(
             val newWaterStr = CipDosageCalculator.formatDecimalId(newSuggested, 1)
             val updatedRo = _roMembraneUiState.value
             val brandModel = syncedSpec?.displayTitle
-                ?: formatBrandTypeLabel(updatedRo.brandQuery, updatedRo.typeQuery)
+                ?: RoAndCipStateHelper.formatBrandTypeLabel(updatedRo.brandQuery, updatedRo.typeQuery)
                 ?: "Membran RO ${housing.shortCode}"
-            evaluateAndApplyCipState(
+            RoAndCipStateHelper.evaluateAndApplyCipState(
                 state.copy(
                     selectedHousing = housing,
                     tubeCount = singleTube,
@@ -1717,7 +1222,7 @@ class PerawatanViewModel(
         _cipCalculatorUiState.update { state ->
             val newSuggested = CipDosageCalculator.suggestWaterVolumeLiters(state.selectedHousing, singleTube)
             val newWaterStr = CipDosageCalculator.formatDecimalId(newSuggested, 1)
-            evaluateAndApplyCipState(
+            RoAndCipStateHelper.evaluateAndApplyCipState(
                 state.copy(
                     tubeCount = singleTube,
                     waterVolumeInput = newWaterStr,
@@ -1734,7 +1239,7 @@ class PerawatanViewModel(
                     result = null,
                     isSavedToHistory = false
                 )
-                persistRoMembraneConfig(updatedRo)
+                RoAndCipStateHelper.persistRoMembraneConfig(roCalcPrefs, updatedRo)
                 updatedRo
             }
         }
@@ -1748,7 +1253,7 @@ class PerawatanViewModel(
             )
             val parsed = CipDosageCalculator.parseDecimalInput(value)
             val isCustom = parsed == null || abs(parsed - suggested) > 0.05
-            evaluateAndApplyCipState(
+            RoAndCipStateHelper.evaluateAndApplyCipState(
                 state.copy(
                     waterVolumeInput = value,
                     isCustomWaterVolume = isCustom
@@ -1764,7 +1269,7 @@ class PerawatanViewModel(
                 CipDosageCalculator.MIN_TUBE_COUNT
             )
             val waterStr = CipDosageCalculator.formatDecimalId(suggested, 1)
-            evaluateAndApplyCipState(
+            RoAndCipStateHelper.evaluateAndApplyCipState(
                 state.copy(
                     waterVolumeInput = waterStr,
                     isCustomWaterVolume = false
@@ -1775,7 +1280,7 @@ class PerawatanViewModel(
 
     fun updateCipConcentration(value: String) {
         _cipCalculatorUiState.update { state ->
-            evaluateAndApplyCipState(state.copy(concentrationInput = value))
+            RoAndCipStateHelper.evaluateAndApplyCipState(state.copy(concentrationInput = value))
         }
     }
 
@@ -1800,7 +1305,7 @@ class PerawatanViewModel(
 
     fun calculateCipDosage() {
         _cipCalculatorUiState.update { state ->
-            evaluateAndApplyCipState(state)
+            RoAndCipStateHelper.evaluateAndApplyCipState(state)
         }
     }
 
@@ -1812,7 +1317,7 @@ class PerawatanViewModel(
             )
             val waterStr = CipDosageCalculator.formatDecimalId(suggested, 1)
             val concStr = CipDosageCalculator.formatDecimalId(state.selectedMode.defaultConcentrationPercent, 2)
-            evaluateAndApplyCipState(
+            RoAndCipStateHelper.evaluateAndApplyCipState(
                 state.copy(
                     tubeCount = CipDosageCalculator.MIN_TUBE_COUNT,
                     waterVolumeInput = waterStr,

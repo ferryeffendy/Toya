@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -171,7 +172,7 @@ fun RealtimeSyncStatusPill(
         modifier
             .heightIn(min = ToyaSize.touchTarget)
             .clip(shape)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
     } else {
         modifier
     }
@@ -251,7 +252,7 @@ fun ToyaGlobalSyncErrorBanner(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .clip(bannerShape)
-            .clickable(onClick = onOpenDetails)
+            .clickable(role = Role.Button, onClick = onOpenDetails)
             .testTag("global_sync_error_banner")
     ) {
         Row(
@@ -265,7 +266,7 @@ fun ToyaGlobalSyncErrorBanner(
                 modifier = Modifier
                     .width(3.dp)
                     .height(28.dp)
-                    .clip(RoundedCornerShape(1.dp))
+                    .clip(RoundedCornerShape(ToyaRadius.pill))
                     .background(MaterialTheme.colorScheme.error)
             )
             Icon(
@@ -338,7 +339,6 @@ fun syncCollectionLabel(collectionKey: String): String {
         SyncCollections.PENGELUARAN -> stringResource(R.string.sync_col_pengeluaran)
         SyncCollections.PERAWATAN_JADWAL -> stringResource(R.string.sync_col_perawatan_jadwal)
         SyncCollections.PERAWATAN_LOG -> stringResource(R.string.sync_col_perawatan_log)
-        SyncCollections.TANGKI_REFILL -> stringResource(R.string.sync_col_tangki_refill)
         SyncCollections.PROFIL -> stringResource(R.string.sync_col_profil)
         else -> collectionKey
     }
@@ -580,8 +580,8 @@ fun ToyaSyncInfoBottomSheet(
             ) {
                 Surface(
                     shape = RoundedCornerShape(ToyaRadius.sm),
-                    color = statusColor.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, statusColor.copy(alpha = 0.32f)),
+                    color = toyaColors.surfaceContainerLowest,
+                    border = BorderStroke(1.dp, statusColor.copy(alpha = 0.35f)),
                     modifier = Modifier.size(42.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -923,7 +923,7 @@ fun ToyaBusyStatusBanner(
                     modifier = Modifier
                         .width(3.dp)
                         .height(16.dp)
-                        .clip(RoundedCornerShape(1.dp))
+                        .clip(RoundedCornerShape(ToyaRadius.pill))
                         .background(toyaColors.warning)
                 )
                 Icon(

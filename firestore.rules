@@ -181,21 +181,7 @@ service cloud.firestore {
              (!('tanggalBayar' in data) || data.tanggalBayar == null || (data.tanggalBayar is number && data.tanggalBayar >= 0)) &&
              (!('waterType' in data) || (data.waterType is string && data.waterType in ['RO', 'MINERAL'])) &&
              (!('deletedBy' in data) || data.deletedBy == null || (data.deletedBy is string && data.deletedBy.size() <= 120)) &&
-             (!('_hardDeleted' in data) || data._hardDeleted == null || data._hardDeleted is bool);
-    }
-
-    function isValidTangkiRefill(data, docId) {
-      return data.keys().hasAll(['syncId', 'tanggal', 'volumeLiter', 'totalHarga', 'namaPemasok', 'catatan', 'updatedAt', 'isDeleted', 'serverUpdatedAt']) &&
-             data.keys().hasOnly(['syncId', 'tanggal', 'volumeLiter', 'totalHarga', 'namaPemasok', 'catatan', 'linkedExpenseId', 'pengeluaranSyncId', 'updatedAt', 'isDeleted', 'deletedBy', 'serverUpdatedAt']) &&
-             hasValidSyncMeta(data, docId) &&
-             data.tanggal is number && data.tanggal >= 0 &&
-             data.volumeLiter is number && data.volumeLiter > 0 &&
-             data.totalHarga is number && data.totalHarga >= 0 &&
-             data.namaPemasok is string && data.namaPemasok.size() <= 120 &&
-             data.catatan is string && data.catatan.size() <= 300 &&
-             (!('linkedExpenseId' in data) || data.linkedExpenseId == null || data.linkedExpenseId is number) &&
-             (!('pengeluaranSyncId' in data) || data.pengeluaranSyncId == null || (data.pengeluaranSyncId is string && data.pengeluaranSyncId.size() <= 128)) &&
-             (!('deletedBy' in data) || data.deletedBy == null || (data.deletedBy is string && data.deletedBy.size() <= 120));
+              (!('_hardDeleted' in data) || data._hardDeleted == null || data._hardDeleted is bool);
     }
 
     // Fungsi validasi matematika untuk transaksi
@@ -218,8 +204,8 @@ service cloud.firestore {
            data.sisaKasbon <= (expectedSisa + 0.01))
         : (data.status == 'Lunas' ? data.sisaKasbon == 0 : true);
 
-      // 4. Total komisi tidak boleh negatif
-      let komisiValid = data.total_komisi >= 0;
+      // 4. Total komisi tidak boleh negatif dan tidak boleh melebihi nilai transaksi
+      let komisiValid = data.total_komisi >= 0 && data.total_komisi <= data.total_harga;
 
       // 5. Jumlah harus minimal 1
       let jumlahValid = data.jumlah >= 1;
@@ -262,7 +248,7 @@ service cloud.firestore {
 
     function isValidKasbonLog(data, docId) {
       return data.keys().hasAll(['syncId', 'pelangganSyncId', 'tanggal', 'jumlah_bayar', 'sisa_kasbon_sebelum', 'sisa_kasbon_sesudah', 'metode_bayar', 'catatan', 'updatedAt', 'isDeleted', 'serverUpdatedAt']) &&
-             data.keys().hasOnly(['syncId', 'pelangganSyncId', 'tanggal', 'jumlah_bayar', 'sisa_kasbon_sebelum', 'sisa_kasbon_sesudah', 'metode_bayar', 'catatan', 'updatedAt', 'isDeleted', 'serverUpdatedAt']) &&
+             data.keys().hasOnly(['syncId', 'pelangganSyncId', 'tanggal', 'jumlah_bayar', 'sisa_kasbon_sebelum', 'sisa_kasbon_sesudah', 'metode_bayar', 'catatan', 'transaksiSyncIds', 'updatedAt', 'isDeleted', 'serverUpdatedAt']) &&
              hasValidSyncMeta(data, docId) &&
              data.pelangganSyncId is string && data.pelangganSyncId.size() >= 1 && data.pelangganSyncId.size() <= 128 &&
              data.tanggal is number && data.tanggal >= 0 &&
@@ -270,7 +256,8 @@ service cloud.firestore {
              data.sisa_kasbon_sebelum is number && data.sisa_kasbon_sebelum >= 0 &&
              data.sisa_kasbon_sesudah is number && data.sisa_kasbon_sesudah >= 0 &&
              data.metode_bayar is string && data.metode_bayar.size() <= 40 &&
-             data.catatan is string && data.catatan.size() <= 300;
+             data.catatan is string && data.catatan.size() <= 300 &&
+             (!('transaksiSyncIds' in data) || (data.transaksiSyncIds is string && data.transaksiSyncIds.size() <= 1000));
     }
 
     function isValidPerawatanJadwal(data, docId) {
@@ -292,54 +279,7 @@ service cloud.firestore {
              data.tanggalSelesai is number && data.tanggalSelesai >= 0 &&
              data.biaya is number && data.biaya >= 0 &&
              data.catatan is string && data.catatan.size() <= 500 &&
-             (!('pengeluaranSyncId' in data) || data.pengeluaranSyncId == null || (data.pengeluaranSyncId is string && data.pengeluaranSyncId.size() <= 128));
-    }
-
-    function isValidAiInsight(data, docId) {
-      return data.keys().hasAll(['ownerId', 'depotId', 'insights', 'stockAdvice', 'totalOmzet', 'totalGalon', 'activeCustomers', 'modelName', 'timestamp']) &&
-             data.keys().hasOnly([
-               'ownerId', 'depotId', 'periodDays', 'periodLabel', 'insights', 'stockAdvice',
-               'healthStatus', 'priorityActionTitle', 'priorityActionTarget',
-               'totalOmzet', 'totalKasMasuk', 'totalKomisiKurir', 'totalPengeluaran',
-               'topExpenseCategory', 'topExpenseAmount',
-               'labaBersih', 'marginLabaPersen', 'totalGalon', 'activeCustomers',
-               'totalPiutang', 'overduePiutangOver30d',
-               'omzetGrowthPercent', 'galonGrowthPercent', 'labaGrowthPercent',
-               'modelName', 'timestamp'
-             ]) &&
-             docId == ('latest_' + request.auth.uid) &&
-             data.ownerId is string && data.ownerId == request.auth.uid &&
-             data.depotId is string && data.depotId == ('depot_' + request.auth.uid) &&
-             (!('periodDays' in data) || (data.periodDays is number && data.periodDays >= 1 && data.periodDays <= 3650)) &&
-             (!('periodLabel' in data) || (data.periodLabel is string && data.periodLabel.size() <= 80)) &&
-             data.insights is list &&
-             data.insights.size() >= 1 && data.insights.size() <= 5 &&
-             data.insights[0] is string && data.insights[0].size() >= 1 && data.insights[0].size() <= 500 &&
-             (data.insights.size() < 2 || (data.insights[1] is string && data.insights[1].size() >= 1 && data.insights[1].size() <= 500)) &&
-             (data.insights.size() < 3 || (data.insights[2] is string && data.insights[2].size() >= 1 && data.insights[2].size() <= 500)) &&
-             (data.insights.size() < 4 || (data.insights[3] is string && data.insights[3].size() >= 1 && data.insights[3].size() <= 500)) &&
-             (data.insights.size() < 5 || (data.insights[4] is string && data.insights[4].size() >= 1 && data.insights[4].size() <= 500)) &&
-             data.stockAdvice is string && data.stockAdvice.size() >= 1 && data.stockAdvice.size() <= 1000 &&
-             (!('healthStatus' in data) || (data.healthStatus is string && data.healthStatus in ['SEHAT', 'WASPADA', 'KRITIS'])) &&
-             (!('priorityActionTitle' in data) || (data.priorityActionTitle is string && data.priorityActionTitle.size() <= 80)) &&
-             (!('priorityActionTarget' in data) || (data.priorityActionTarget is string && data.priorityActionTarget in ['KASBON', 'CRM', 'STOK', 'PERAWATAN', 'LAPORAN'])) &&
-             data.totalOmzet is number && data.totalOmzet >= 0 &&
-             (!('totalKasMasuk' in data) || (data.totalKasMasuk is number && data.totalKasMasuk >= 0)) &&
-             (!('totalKomisiKurir' in data) || (data.totalKomisiKurir is number && data.totalKomisiKurir >= 0)) &&
-             (!('totalPengeluaran' in data) || (data.totalPengeluaran is number && data.totalPengeluaran >= 0)) &&
-             (!('topExpenseCategory' in data) || (data.topExpenseCategory is string && data.topExpenseCategory.size() <= 100)) &&
-             (!('topExpenseAmount' in data) || (data.topExpenseAmount is number && data.topExpenseAmount >= 0)) &&
-             (!('labaBersih' in data) || data.labaBersih is number) &&
-             (!('marginLabaPersen' in data) || (data.marginLabaPersen is number && data.marginLabaPersen >= -1000 && data.marginLabaPersen <= 1000)) &&
-             data.totalGalon is number && data.totalGalon >= 0 &&
-             data.activeCustomers is number && data.activeCustomers >= 0 &&
-             (!('totalPiutang' in data) || (data.totalPiutang is number && data.totalPiutang >= 0)) &&
-             (!('overduePiutangOver30d' in data) || (data.overduePiutangOver30d is number && data.overduePiutangOver30d >= 0)) &&
-             (!('omzetGrowthPercent' in data) || (data.omzetGrowthPercent is number && data.omzetGrowthPercent >= -10000 && data.omzetGrowthPercent <= 10000)) &&
-             (!('galonGrowthPercent' in data) || (data.galonGrowthPercent is number && data.galonGrowthPercent >= -10000 && data.galonGrowthPercent <= 10000)) &&
-             (!('labaGrowthPercent' in data) || (data.labaGrowthPercent is number && data.labaGrowthPercent >= -10000 && data.labaGrowthPercent <= 10000)) &&
-             data.modelName is string && data.modelName.size() >= 1 && data.modelName.size() <= 64 &&
-             data.timestamp is timestamp && data.timestamp <= request.time;
+              (!('pengeluaranSyncId' in data) || data.pengeluaranSyncId == null || (data.pengeluaranSyncId is string && data.pengeluaranSyncId.size() <= 128));
     }
 
     match /users/{uid} {
@@ -354,7 +294,7 @@ service cloud.firestore {
                        isValidUserProfile(incoming(), uid) &&
                        (!('registeredAt' in existing()) || incoming().registeredAt == existing().registeredAt) &&
                        (!('subscriptionTier' in existing()) || incoming().subscriptionTier == existing().subscriptionTier);
-      allow delete: if false;
+      allow delete: if isSignedIn() && request.auth.uid == uid;
     }
 
     match /staff_links/{emailKey} {
@@ -401,7 +341,10 @@ service cloud.firestore {
 
       allow delete: if isSignedIn() &&
                        isValidEmailKey(emailKey) &&
-                       existing().ownerUid == request.auth.uid;
+                       (
+                         existing().ownerUid == request.auth.uid ||
+                         (hasVerifiedEmail() && request.auth.token.email.lower() == emailKey)
+                       );
     }
 
     match /depots/{depotId} {
@@ -420,23 +363,20 @@ service cloud.firestore {
                        isValidDepot(incoming()) &&
                        incoming().ownerUid == request.auth.uid &&
                        incoming().depotId == depotId &&
+                       (!('subscriptionTier' in incoming()) || incoming().subscriptionTier == 'FREE') &&
                        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
 
       allow update: if isSignedIn() &&
                        isValidId(depotId) &&
                        isValidDepot(incoming()) &&
+                       existing().ownerUid == request.auth.uid &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().depotId == existing().depotId &&
                        (
-                         (
-                           existing().ownerUid == request.auth.uid &&
-                           incoming().ownerUid == existing().ownerUid &&
-                           incoming().depotId == existing().depotId
-                         ) ||
-                         (
-                           isDepotMember(depotId) &&
-                           incoming().diff(existing()).affectedKeys().hasOnly(['currentTankStockLiters', 'updatedAt']) &&
-                           incoming().currentTankStockLiters is number
-                         )
+                         !('subscriptionTier' in incoming()) ||
+                         ('subscriptionTier' in existing() && incoming().subscriptionTier == existing().subscriptionTier) ||
+                         (!('subscriptionTier' in existing()) && incoming().subscriptionTier == 'FREE')
                        ) &&
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
 
@@ -461,7 +401,29 @@ service cloud.firestore {
       match /pelanggan/{docId} {
         allow get: if isValidId(docId) && isDepotMember(depotId);
         allow list: if isDepotMember(depotId);
-        allow create, update: if isValidId(docId) && isValidPelanggan(incoming(), docId) && isDepotMember(depotId);
+        allow create: if isValidId(docId) &&
+                         isValidPelanggan(incoming(), docId) &&
+                         isDepotMember(depotId) &&
+                         (
+                           isDepotOwner(depotId) ||
+                           (
+                             incoming().get('harga_khusus', null) == null &&
+                             incoming().sisa_kasbon == 0 &&
+                             incoming().get('_hardDeleted', false) != true
+                           )
+                         );
+        allow update: if isValidId(docId) &&
+                         isValidPelanggan(incoming(), docId) &&
+                         isDepotMember(depotId) &&
+                         (
+                           isDepotOwner(depotId) ||
+                           (
+                             incoming().get('harga_khusus', null) == existing().get('harga_khusus', null) &&
+                             incoming().get('kurirSyncId', null) == existing().get('kurirSyncId', null) &&
+                             incoming().get('_hardDeleted', false) != true &&
+                             !(existing().isDeleted == true && incoming().isDeleted == false)
+                           )
+                         );
         allow delete: if isValidId(docId) && isDepotOwner(depotId);
       }
 
@@ -469,11 +431,34 @@ service cloud.firestore {
         allow get: if isValidId(docId) && isDepotMember(depotId);
         allow list: if isDepotMember(depotId);
 
-        // PERBAIKAN: Tambahkan isValidTransaksiMath() untuk validasi matematika
-        allow create, update: if isValidId(docId) &&
-                              isValidTransaksi(incoming(), docId) &&
-                              isValidTransaksiMath(incoming()) &&
-                              isDepotMember(depotId);
+        allow create: if isValidId(docId) &&
+                         isValidTransaksi(incoming(), docId) &&
+                         isValidTransaksiMath(incoming()) &&
+                         isDepotMember(depotId) &&
+                         (
+                           isDepotOwner(depotId) ||
+                           incoming().get('_hardDeleted', false) != true
+                         );
+
+        allow update: if isValidId(docId) &&
+                         isValidTransaksi(incoming(), docId) &&
+                         isValidTransaksiMath(incoming()) &&
+                         isDepotMember(depotId) &&
+                         (
+                           isDepotOwner(depotId) ||
+                           (
+                             incoming().pelangganSyncId == existing().pelangganSyncId &&
+                             incoming().harga_satuan == existing().harga_satuan &&
+                             incoming().jumlah == existing().jumlah &&
+                             incoming().total_harga == existing().total_harga &&
+                             incoming().total_komisi == existing().total_komisi &&
+                             incoming().get('kurirSyncId', null) == existing().get('kurirSyncId', null) &&
+                             incoming().get('produkSyncId', null) == existing().get('produkSyncId', null) &&
+                             incoming().get('_hardDeleted', false) != true &&
+                             !(existing().isDeleted == true && incoming().isDeleted == false) &&
+                             !(existing().status == 'Dihapus' && incoming().status != 'Dihapus')
+                           )
+                         );
 
         allow delete: if isValidId(docId) && isDepotOwner(depotId);
       }
@@ -482,11 +467,24 @@ service cloud.firestore {
         allow get: if isValidId(docId) && isDepotMember(depotId);
         allow list: if isDepotMember(depotId);
 
-        // PERBAIKAN: Tambahkan isValidKasbonLogMath() untuk validasi matematika
-        allow create, update: if isValidId(docId) &&
-                              isValidKasbonLog(incoming(), docId) &&
-                              isValidKasbonLogMath(incoming()) &&
-                              isDepotMember(depotId);
+        allow create: if isValidId(docId) &&
+                         isValidKasbonLog(incoming(), docId) &&
+                         isValidKasbonLogMath(incoming()) &&
+                         isDepotMember(depotId);
+
+        allow update: if isValidId(docId) &&
+                         isValidKasbonLog(incoming(), docId) &&
+                         isValidKasbonLogMath(incoming()) &&
+                         isDepotMember(depotId) &&
+                         (
+                           isDepotOwner(depotId) ||
+                           (
+                             incoming().pelangganSyncId == existing().pelangganSyncId &&
+                             incoming().jumlah_bayar == existing().jumlah_bayar &&
+                             incoming().sisa_kasbon_sebelum == existing().sisa_kasbon_sebelum &&
+                             incoming().sisa_kasbon_sesudah == existing().sisa_kasbon_sesudah
+                           )
+                         );
 
         allow delete: if isValidId(docId) && isDepotOwner(depotId);
       }
@@ -511,31 +509,6 @@ service cloud.firestore {
         allow create, update: if isValidId(docId) && isValidPerawatanLog(incoming(), docId) && isDepotOwner(depotId);
         allow delete: if isValidId(docId) && isDepotOwner(depotId);
       }
-
-      match /tangki_refill/{docId} {
-        allow get: if isValidId(docId) && isDepotMember(depotId);
-        allow list: if isDepotMember(depotId);
-        allow create, update: if isValidId(docId) && isValidTangkiRefill(incoming(), docId) && isDepotOwner(depotId);
-        allow delete: if isValidId(docId) && isDepotOwner(depotId);
-      }
-    }
-
-    match /ai_insights/{insightId} {
-      allow get: if isSignedIn() &&
-                    isValidId(insightId) &&
-                    (
-                      insightId == ('latest_' + request.auth.uid) ||
-                      (resource != null && existing().ownerId == request.auth.uid)
-                    );
-      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
-      allow create: if isSignedIn() && isValidAiInsight(incoming(), insightId);
-      allow update: if isSignedIn() &&
-                       isValidAiInsight(incoming(), insightId) &&
-                       existing().ownerId == request.auth.uid &&
-                       incoming().ownerId == existing().ownerId;
-      allow delete: if isSignedIn() &&
-                       isValidId(insightId) &&
-                       existing().ownerId == request.auth.uid;
     }
   }
 }

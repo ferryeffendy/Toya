@@ -1,57 +1,63 @@
-# Santoya RO
+# TOYA (Santoya RO)
 
-Aplikasi kasir dan pencatatan depot air minum (galon) untuk Android.
-Data disimpan lokal di Room dan disinkronkan ke Cloud Firestore agar bisa dipakai
-beberapa perangkat dalam satu depot.
+Aplikasi kasir dan pencatatan depot air minum isi ulang (RO & Mineral) untuk Android (`applicationId = "id.toya.pos"`).
+Data disimpan secara *offline-first* di database lokal Room (SQLite) dan disinkronkan secara *real-time* ke Google Cloud Firestore agar bisa dipakai beberapa perangkat dalam satu depot.
 
 ## Fitur utama
 
-- Kasir cepat (tunai / kasbon) dan riwayat nota.
-- Pelanggan, harga khusus, kasbon, dan pelunasan.
-- Kurir, komisi per galon, dan laporan komisi historis.
-- Produk, pengeluaran, laporan omzet/laba, serta ekspor CSV/JSON.
-- Multi-perangkat dengan sinkronisasi real-time dan antrean offline.
+- Kasir cepat (tunai, transfer/QRIS, bayar sebagian/DP, kasbon) dan cetak struk termal Bluetooth.
+- Pelanggan, harga khusus, piutang kasbon, cicilan/pelunasan, serta pengingat jadwal isi ulang (CRM).
+- Kurir/karyawan, komisi per galon, dan laporan komisi historis.
+-Jadwal perawatan mesin RO, kalkulator rejeksi TDS membran RO, dan kalkulator takaran pencucian kimia (CIP).
+- Produk, pengeluaran operasional, laporan arus kas/omzet/laba bersih, serta ekspor PDF/CSV/JSON.
+- Multi-perangkat dengan sinkronisasi *real-time* (`documentChanges`) dan antrean *offline* (`pending_sync`).
 - Peran **Pemilik** dan **Karyawan**; karyawan hanya melihat data depot yang ditautkan.
 
 ## Prasyarat
 
 - Android Studio (JDK 17) atau JDK 17 + Android SDK 36.
-- JDK 21 diperlukan hanya untuk menjalankan unit test Robolectric dengan SDK 36.
+- JDK 21 diperlukan untuk menjalankan unit test Robolectric dengan SDK 36.
 - Proyek Firebase dengan **Authentication (Google)** dan **Cloud Firestore** aktif.
-- File `app/google-services.json` dari Firebase Console.
+- File `app/google-services.json` dari Firebase Console untuk `id.toya.pos`.
 
 ## Setup lokal
 
 1. Clone repo, lalu buka di Android Studio.
 2. Salin `app/google-services.json` dari Firebase Console ke folder `app/`.
-   File ini **tidak boleh** di-commit.
-3. Salin `.env.example` menjadi `.env` bila perlu mengubah konfigurasi publik.
-4. Build:
+   File ini sudah masuk `.gitignore` dan **tidak boleh** di-commit ke repositori publik.
+3. Build APK debug:
 
    ```bash
    ./gradlew assembleDebug
    ```
 
-5. Jalankan di perangkat/emulator. Login memakai akun Google yang sudah
-   didaftarkan sebagai pemilik atau karyawan depot.
+4. Jalankan seluruh unit test (Robolectric):
+
+   ```bash
+   ./gradlew testDebugUnitTest
+   ```
+
+5. Jalankan di perangkat/emulator. Masuk memakai akun Google yang sudah
+   didaftarkan sebagai pemilik atau karyawan depot (atau gunakan Mode Offline).
 
 ## Setup Firebase
 
-1. Aktifkan provider **Google** di Authentication.
-2. Buat database Firestore (mode production).
+1. Aktifkan provider **Google** di Firebase Authentication.
+2. Buat database Cloud Firestore (mode production).
 3. Deploy aturan keamanan:
 
    ```bash
    firebase deploy --only firestore:rules
    ```
 
-   Aturan ada di `firestore.rules`. Pemilik depot hanya bisa mengakses
+   Aturan ada di `firestore.rules` dan diuji melalui `firestore.test.js` serta `DepotFirestoreRuleTest.kt`. Pemilik depot hanya bisa mengakses
    `depots/{depotId}` miliknya; karyawan hanya bisa mengakses depot yang
    ditautkan lewat `staff_links/{email}`.
 
-4. Struktur data utama:
+4. Struktur koleksi Firestore utama:
 
    ```text
+   users/{uid}
    staff_links/{email}
    depots/{depotId}
      produk/{syncId}
@@ -60,56 +66,37 @@ beberapa perangkat dalam satu depot.
      transaksi/{syncId}
      kasbon_logs/{syncId}
      pengeluaran/{syncId}
+     perawatan_jadwal/{syncId}
+     perawatan_log/{syncId}
    ```
 
 ## Peran dan keamanan
 
-- Pemilik: akses semua layar, termasuk pengeluaran, laporan, produk, dan karyawan.
-- Karyawan: hanya dashboard, transaksi, dan pelanggan yang ditugaskan.
-- Jika pemilik menonaktifkan karyawan (`active=false`), aplikasi karyawan
-  terkunci, data lokal dibersihkan, dan transaksi baru diblokir.
-- Saat akun Google berganti di perangkat yang sama, seluruh data lokal dihapus
-  sebelum depot baru dimuat.
+- **Pemilik**: akses penuh ke semua layar, termasuk pengeluaran, laporan, produk, jadwal perawatan RO, pengaturan depot, serta penghapusan akun & data cloud.
+- **Karyawan**: hanya mengakses dashboard, transaksi, dan pelanggan pada depot tempatnya bertugas, serta tidak dapat mengubah harga khusus/kurir langganan pelanggan yang sudah ada.
+- Jika pemilik menonaktifkan karyawan (`active=false`), aplikasi karyawan terkunci, data lokal dibersihkan, dan transaksi baru diblokir.
+- Saat akun Google berganti di perangkat yang sama, seluruh data lokal dihapus sebelum depot baru dimuat.
 
-## Build APK lewat GitHub Actions
+## Build APK & AAB lewat GitHub Actions
 
-Workflow `.github/workflows/BuildAPK.yml` membuat APK debug. Tambahkan secret
-berikut di **Settings > Secrets and variables > Actions**:
-
-| Secret | Isi |
-| --- | --- |
-| `GOOGLE_SERVICES_JSON` | Isi lengkap file `google-services.json` |
-
-Setelah secret diisi, jalankan workflow **Build Android APK** dari tab
-**Actions** (atau push ke `main`). Unduh APK dari bagian **Artifacts**.
-
-Workflow `.github/workflows/CompileCheck.yml` berjalan otomatis pada setiap
-push/PR. Workflow ini membangun APK debug dengan konfigurasi Firebase dummy
-dan menjalankan unit test terpilih, sehingga error kompilasi cepat terdeteksi
-tanpa memerlukan secret.
-
-## Impor ke AI Studio
-
-1. Buka AI Studio Build, lalu pilih **Import from GitHub**.
-2. Pilih repo `ferryeffendy/Santoya-RO` dan branch `main`.
-3. AI Studio hanya mengimpor kode sumber; AI Studio tidak membangun APK.
-   Untuk membuat APK, gunakan GitHub Actions atau Android Studio.
-4. Jika AI Studio meminta konfigurasi Firebase, unggah
-   `app/google-services.json` yang sesuai dengan project Firebase aplikasi.
+- `.github/workflows/CompileCheck.yml`: Berjalan otomatis pada setiap push/PR, memvalidasi kompilasi APK debug dan menjalankan seluruh suite unit test (`testDebugUnitTest`).
+- `.github/workflows/BuildAPK.yml`: Membuat APK debug dengan konfigurasi `GOOGLE_SERVICES_JSON` dari GitHub Secrets.
+- `.github/workflows/ReleaseAAB.yml`: Memvalidasi seluruh unit test + tes emulator `firestore.rules`, lalu membangun Android App Bundle (`bundleRelease`) yang ditandatangani dengan keystore produksi (wajib mengisi secret `GOOGLE_SERVICES_JSON`, `RELEASE_KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_ALIAS`, dan `KEY_PASSWORD`).
 
 ## Catatan migrasi database
 
-Database Room saat ini berada di versi 16 (`exportSchema = true` di `app/schemas/`). Semua perubahan skema harus disertai
-`Migration` eksplisit di `AppDatabase.kt`; `fallbackToDestructiveMigration()`
-sengaja tidak dipakai agar data pengguna tidak terhapus otomatis.
+Database Room saat ini berada di **versi 25** (`exportSchema = true` di `app/schemas/`). Semua perubahan skema sejak versi 4 hingga 25 wajib disertai
+`Migration` eksplisit di `AppDatabase.kt` (`MIGRATION_4_5` s/d `MIGRATION_24_25`). `fallbackToDestructiveMigrationFrom(1, 2, 3)` hanya diterapkan untuk skema prototipe pra-rilis kuno (v1–v3), sedangkan `fallbackToDestructiveMigration()` penuh dilarang agar data pengguna tidak pernah terhapus otomatis.
 
 ## Struktur singkat
 
 ```text
 app/src/main/java/com/example/
-  data/          entity, DAO, repository, database
-  ui/            layar Compose dan komponen
-  util/          sinkronisasi Firestore, ekspor, helper struk
-  viewmodel/     state dan aksi aplikasi
-firestore.rules  aturan keamanan Firestore
+  data/          entity, DAO, repository delegates, AppDatabase (Room v25)
+  ui/            layar Jetpack Compose, navigasi, tema, dan komponen
+  util/          RealtimeSyncEngine, ekspor PDF/CSV/JSON, printer Bluetooth, kalkulator RO/CIP
+  viewmodel/     ViewModel terpisah per domain (Toya, Transaksi, Pelanggan, Laporan, Perawatan)
+firestore.rules  aturan keamanan Cloud Firestore
+firestore.test.js suite pengujian aturan keamanan Firestore
 ```
+

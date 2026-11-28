@@ -47,6 +47,9 @@ interface KurirDao {
     @Query("SELECT COUNT(*) FROM kurir")
     suspend fun count(): Int
 
+    @Query("SELECT COUNT(*) FROM kurir WHERE isDeleted = 0 AND akses_aktif = 1")
+    fun observeActiveCount(): Flow<Int>
+
     @Query("DELETE FROM kurir")
     suspend fun deleteAll()
 }

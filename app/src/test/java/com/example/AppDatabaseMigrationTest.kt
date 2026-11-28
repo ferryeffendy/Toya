@@ -193,7 +193,9 @@ class AppDatabaseMigrationTest {
                 AppDatabase.MIGRATION_19_20,
                 AppDatabase.MIGRATION_20_21,
                 AppDatabase.MIGRATION_21_22,
-                AppDatabase.MIGRATION_22_23
+                AppDatabase.MIGRATION_22_23,
+                AppDatabase.MIGRATION_23_24,
+                AppDatabase.MIGRATION_24_25
             )
             .allowMainThreadQueries()
             .build()
@@ -245,7 +247,9 @@ class AppDatabaseMigrationTest {
                 AppDatabase.MIGRATION_19_20,
                 AppDatabase.MIGRATION_20_21,
                 AppDatabase.MIGRATION_21_22,
-                AppDatabase.MIGRATION_22_23
+                AppDatabase.MIGRATION_22_23,
+                AppDatabase.MIGRATION_23_24,
+                AppDatabase.MIGRATION_24_25
             )
             .allowMainThreadQueries()
             .build()
@@ -331,7 +335,9 @@ class AppDatabaseMigrationTest {
                 AppDatabase.MIGRATION_19_20,
                 AppDatabase.MIGRATION_20_21,
                 AppDatabase.MIGRATION_21_22,
-                AppDatabase.MIGRATION_22_23
+                AppDatabase.MIGRATION_22_23,
+                AppDatabase.MIGRATION_23_24,
+                AppDatabase.MIGRATION_24_25
             )
             .allowMainThreadQueries()
             .build()
@@ -540,7 +546,13 @@ class AppDatabaseMigrationTest {
         }
 
         val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-            .addMigrations(AppDatabase.MIGRATION_20_21, AppDatabase.MIGRATION_21_22, AppDatabase.MIGRATION_22_23)
+            .addMigrations(
+                AppDatabase.MIGRATION_20_21,
+                AppDatabase.MIGRATION_21_22,
+                AppDatabase.MIGRATION_22_23,
+                AppDatabase.MIGRATION_23_24,
+                AppDatabase.MIGRATION_24_25
+            )
             .allowMainThreadQueries()
             .build()
         roomDb = db
@@ -605,7 +617,9 @@ class AppDatabaseMigrationTest {
                 AppDatabase.MIGRATION_19_20,
                 AppDatabase.MIGRATION_20_21,
                 AppDatabase.MIGRATION_21_22,
-                AppDatabase.MIGRATION_22_23
+                AppDatabase.MIGRATION_22_23,
+                AppDatabase.MIGRATION_23_24,
+                AppDatabase.MIGRATION_24_25
             )
             .allowMainThreadQueries()
             .build()
@@ -642,7 +656,9 @@ class AppDatabaseMigrationTest {
                 AppDatabase.MIGRATION_19_20,
                 AppDatabase.MIGRATION_20_21,
                 AppDatabase.MIGRATION_21_22,
-                AppDatabase.MIGRATION_22_23
+                AppDatabase.MIGRATION_22_23,
+                AppDatabase.MIGRATION_23_24,
+                AppDatabase.MIGRATION_24_25
             )
             .allowMainThreadQueries()
             .build()
@@ -656,7 +672,7 @@ class AppDatabaseMigrationTest {
                 indexNames.add(cursor.getString(0))
             }
         }
-        val expectedV23Indices = listOf(
+        val expectedV24Indices = listOf(
             "index_transaksi_id_kurir_tanggal_isDeleted",
             "index_transaksi_id_pelanggan_tanggal",
             "index_pelanggan_isDeleted_sisa_kasbon_nama",
@@ -667,27 +683,26 @@ class AppDatabaseMigrationTest {
             "index_perawatan_log_perawatanSyncId_tanggalSelesai",
             "index_kurir_isDeleted_nama"
         )
-        for (idxName in expectedV23Indices) {
-            assertTrue("Indeks v23 $idxName wajib ada", indexNames.contains(idxName))
+        for (idxName in expectedV24Indices) {
+            assertTrue("Indeks v24 $idxName wajib ada", indexNames.contains(idxName))
         }
-        // Pastikan tidak membuat indeks tak terpakai pada waterType
         assertFalse(indexNames.contains("index_transaksi_waterType"))
 
-        // Pastikan kolom & tabel legacy (waterType, tangki_refill) tetap aman demi kompatibilitas migrasi
+        // Migrasi v23 -> v24 menghapus tabel tangki_refill dan kolom waterType
         val tables = mutableSetOf<String>()
         db.openHelper.readableDatabase.query(
             "SELECT name FROM sqlite_master WHERE type = 'table'"
         ).use { cursor ->
             while (cursor.moveToNext()) tables.add(cursor.getString(0))
         }
-        assertTrue(tables.contains("tangki_refill"))
+        assertFalse(tables.contains("tangki_refill"))
 
         val txCols = mutableSetOf<String>()
         db.openHelper.readableDatabase.query("PRAGMA table_info(`transaksi`)").use { cursor ->
             val nameIdx = cursor.getColumnIndex("name")
             while (cursor.moveToNext()) txCols.add(cursor.getString(nameIdx))
         }
-        assertTrue(txCols.contains("waterType"))
+        assertFalse(txCols.contains("waterType"))
 
         // Pastikan data lama dari v13 tetap utuh dan DAO proyeksi ringan/batch berjalan normal
         val pelMappings = db.pelangganDao().getSyncIdMappings()
@@ -735,5 +750,237 @@ class AppDatabaseMigrationTest {
         val remaining = db.pendingSyncDao().getAllPending()
         assertEquals(1, remaining.size)
         assertEquals("pel_v23_b", remaining.first().syncId)
+    }
+
+    @Test
+    fun `migration 23 to 24 drops tangki_refill, cleans pending_sync, removes waterType, and preserves transaksi, legacy expenses, and Cuci Tangki`() = runBlocking {
+        createV13DatabaseWithExistingData()
+
+        // Jalankan migrasi bertahap v13 -> v23 lalu sisipkan data v23 dan uji v23 -> v24
+        val helperDbV23 = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(dbName)
+                .callback(object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(23) {
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {}
+                    override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                        val migrations = listOf(
+                            AppDatabase.MIGRATION_13_14,
+                            AppDatabase.MIGRATION_14_15,
+                            AppDatabase.MIGRATION_15_16,
+                            AppDatabase.MIGRATION_16_17,
+                            AppDatabase.MIGRATION_17_18,
+                            AppDatabase.MIGRATION_18_19,
+                            AppDatabase.MIGRATION_19_20,
+                            AppDatabase.MIGRATION_20_21,
+                            AppDatabase.MIGRATION_21_22,
+                            AppDatabase.MIGRATION_22_23
+                        )
+                        var current = oldVersion
+                        for (m in migrations) {
+                            if (m.startVersion == current && m.endVersion <= newVersion) {
+                                m.migrate(db)
+                                current = m.endVersion
+                            }
+                        }
+                    }
+                })
+                .build()
+        )
+        helperDbV23.writableDatabase.use { sdb ->
+            sdb.execSQL(
+                "INSERT INTO `tangki_refill` (`id`, `tanggal`, `volumeLiter`, `totalHarga`, `namaPemasok`, `catatan`, `linkedExpenseId`, `pengeluaranSyncId`, `updatedAt`, `syncId`, `isDeleted`, `deletedBy`) " +
+                    "VALUES (1, 1700000000000, 5000.0, 250000.0, 'Sumber Gunung', 'Isi toren', 2, 'exp_tangki_legacy', 1700000000000, 'tank_v23_1', 0, NULL)"
+            )
+            sdb.execSQL(
+                "INSERT INTO `pengeluaran` (`id`, `tanggal`, `nama_item`, `kategori`, `nominal`, `updatedAt`, `syncId`) " +
+                    "VALUES (2, 1700000000000, 'Beli Air Tangki 5.000 L', 'Beli Air Tangki', 250000.0, 1700000000000, 'exp_tangki_legacy')"
+            )
+            sdb.execSQL(
+                "INSERT INTO `pending_sync` (`collectionName`, `syncId`, `operation`, `updatedAt`) " +
+                    "VALUES ('tangki_refill', 'tank_v23_1', 'UPSERT', 1700000000000)"
+            )
+            sdb.execSQL(
+                "INSERT INTO `pending_sync` (`collectionName`, `syncId`, `operation`, `updatedAt`) " +
+                    "VALUES ('transaksi', 'tx_existing_1', 'UPSERT', 1700000000000)"
+            )
+        }
+        helperDbV23.close()
+
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
+            .addMigrations(AppDatabase.MIGRATION_23_24, AppDatabase.MIGRATION_24_25)
+            .allowMainThreadQueries()
+            .build()
+        roomDb = db
+
+        // 1. Tabel tangki_refill dihapus & kolom waterType dihapus dari transaksi
+        val tables = mutableSetOf<String>()
+        db.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE type = 'table'").use { cursor ->
+            while (cursor.moveToNext()) tables.add(cursor.getString(0))
+        }
+        assertFalse(tables.contains("tangki_refill"))
+
+        val txCols = mutableSetOf<String>()
+        db.openHelper.readableDatabase.query("PRAGMA table_info(`transaksi`)").use { cursor ->
+            val nameIdx = cursor.getColumnIndex("name")
+            while (cursor.moveToNext()) txCols.add(cursor.getString(nameIdx))
+        }
+        assertFalse(txCols.contains("waterType"))
+
+        // 2. Data transaksi lama tetap utuh
+        val allTx = db.transaksiDao().getAllOnce()
+        assertEquals(1, allTx.size)
+        assertEquals("tx_existing_1", allTx.first().syncId)
+
+        // 3. Data pengeluaran legacy "Beli Air Tangki" tetap dipertahankan
+        val legacyExpense = db.pengeluaranDao().getBySyncId("exp_tangki_legacy")
+        requireNotNull(legacyExpense)
+        assertEquals("Beli Air Tangki", legacyExpense.kategori)
+        assertEquals(250000.0, legacyExpense.nominal, 0.01)
+
+        // 4. Jadwal perawatan Cuci Tangki tetap dipertahankan
+        val cuciTangki = db.perawatanDao().getBySyncId("default_perawatan_cuci_tangki")
+        requireNotNull(cuciTangki)
+        assertEquals("Cuci Tangki", cuciTangki.nama)
+
+        // 5. Antrean pending_sync untuk tangki_refill dibersihkan, koleksi lain utuh
+        val pending = db.pendingSyncDao().getAllPending()
+        assertEquals(1, pending.size)
+        assertEquals("transaksi", pending.first().collectionName)
+    }
+
+    @Test
+    fun `migration 24 to 25 adds transaksiSyncIds column to kasbon_log`() = runBlocking {
+        createV13DatabaseWithExistingData()
+
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
+            .addMigrations(
+                AppDatabase.MIGRATION_13_14,
+                AppDatabase.MIGRATION_14_15,
+                AppDatabase.MIGRATION_15_16,
+                AppDatabase.MIGRATION_16_17,
+                AppDatabase.MIGRATION_17_18,
+                AppDatabase.MIGRATION_18_19,
+                AppDatabase.MIGRATION_19_20,
+                AppDatabase.MIGRATION_20_21,
+                AppDatabase.MIGRATION_21_22,
+                AppDatabase.MIGRATION_22_23,
+                AppDatabase.MIGRATION_23_24,
+                AppDatabase.MIGRATION_24_25
+            )
+            .allowMainThreadQueries()
+            .build()
+        roomDb = db
+
+        val logCols = mutableSetOf<String>()
+        db.openHelper.readableDatabase.query("PRAGMA table_info(`kasbon_log`)").use { cursor ->
+            val nameIdx = cursor.getColumnIndex("name")
+            while (cursor.moveToNext()) logCols.add(cursor.getString(nameIdx))
+        }
+        assertTrue(logCols.contains("transaksiSyncIds"))
+
+        val custId = db.pelangganDao().insert(
+            com.example.data.entity.Pelanggan(nama = "Bu Nina", alamat = "Jl. Air", syncId = "pel_v25_1")
+        ).toInt()
+        db.kasbonLogDao().insert(
+            com.example.data.entity.KasbonLog(
+                id_pelanggan = custId,
+                tanggal = 1_700_000_000_000L,
+                jumlah_bayar = 6_000.0,
+                sisa_kasbon_sebelum = 18_000.0,
+                sisa_kasbon_sesudah = 12_000.0,
+                metode_bayar = "Cash",
+                catatan = "Cicilan",
+                transaksiSyncIds = "tx_sync_a:6000",
+                syncId = "kl_v25_1"
+            )
+        )
+        val saved = db.kasbonLogDao().getBySyncId("kl_v25_1")
+        requireNotNull(saved)
+        assertEquals("tx_sync_a:6000", saved.transaksiSyncIds)
+    }
+
+    @Test
+    fun `updateTransaksi cancels initial DP when switching to full kasbon while preserving KasbonLog installments and tanggalBayar`() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        roomDb = db
+        val repo = ToyaRepository(db)
+
+        val produkId = repo.insertProduk(
+            com.example.data.entity.Produk(nama_produk = "Galon RO", harga = 6_000.0)
+        ).toInt()
+        val custId = repo.insertPelanggan(
+            com.example.data.entity.Pelanggan(nama = "Pak Budi", alamat = "Jl. Mawar")
+        ).toInt()
+
+        // Kasus A: DP awal Rp 6.000 lalu bayar cicilan Rp 4.000 -> total paid = 10.000, sisa = 8.000
+        val txId = repo.recordTransaksi(
+            tanggal = 1_700_000_000_000L,
+            idPelanggan = custId,
+            idKurir = null,
+            idProduk = produkId,
+            jumlah = 3,
+            hargaSatuan = 6_000.0,
+            metodeBayar = "Bayar Sebagian",
+            status = "Kasbon",
+            uangMuka = 6_000L,
+            sisaKasbon = 12_000L
+        ).toInt()
+        val breakdown = repo.bayarKasbonPelanggan(custId, 4_000.0, "Cash")
+        requireNotNull(breakdown)
+        assertEquals(4_000.0, breakdown.effectivePaid, 0.01)
+
+        val savedLogs = db.kasbonLogDao().getByPelangganIdOnce(custId)
+        assertEquals(1, savedLogs.size)
+        val txSyncId = requireNotNull(repo.getTransaksiDetailById(txId)).transaksi.syncId
+        assertEquals("$txSyncId:4000", savedLogs.first().transaksiSyncIds)
+
+        // Ganti ke Kasbon Penuh -> DP awal 6.000 dibatalkan, namun cicilan 4.000 dari KasbonLog tetap terjaga
+        repo.updateTransaksi(
+            id = txId,
+            tanggal = 1_700_000_000_000L,
+            idPelanggan = custId,
+            idKurir = null,
+            idProduk = produkId,
+            jumlah = 3,
+            hargaSatuan = 6_000.0,
+            metodeBayar = "-",
+            status = "Kasbon",
+            uangMuka = 0L
+        )
+        val afterCancelDp = requireNotNull(repo.getTransaksiDetailById(txId)).transaksi
+        assertEquals(4_000L, afterCancelDp.uangMuka)
+        assertEquals(14_000L, afterCancelDp.sisaKasbon)
+        assertEquals(14_000.0, requireNotNull(repo.getPelangganById(custId)).sisa_kasbon, 0.01)
+
+        // Kasus B: Nota Lunas awal (tanggalBayar == tanggal) diedit tanggalnya -> tanggalBayar ikut tanggal baru
+        val lunasId = repo.recordTransaksi(
+            tanggal = 1_700_000_000_000L,
+            idPelanggan = custId,
+            idKurir = null,
+            idProduk = produkId,
+            jumlah = 2,
+            hargaSatuan = 6_000.0,
+            metodeBayar = "Cash",
+            status = "Lunas",
+            uangMuka = 0L,
+            sisaKasbon = 0L
+        ).toInt()
+        val newDate = 1_700_086_400_000L
+        repo.updateTransaksi(
+            id = lunasId,
+            tanggal = newDate,
+            idPelanggan = custId,
+            idKurir = null,
+            idProduk = produkId,
+            jumlah = 2,
+            hargaSatuan = 6_000.0,
+            metodeBayar = "Cash",
+            status = "Lunas",
+            uangMuka = 0L
+        )
+        val editedLunas = requireNotNull(repo.getTransaksiDetailById(lunasId)).transaksi
+        assertEquals(newDate, editedLunas.tanggalBayar)
     }
 }

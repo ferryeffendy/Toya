@@ -35,10 +35,7 @@ data class DepotProfile(
     val receiptFooter: String = "",
     val role: String = ROLE_OWNER,
     val subscriptionTier: String = TIER_FREE,
-    val appVersion: String = "",
-    val depotType: String = TYPE_RO,
-    val tankCapacityLiters: Double = DEFAULT_TANK_CAPACITY_LITERS,
-    val currentTankStockLiters: Double = 0.0
+    val appVersion: String = ""
 ) {
     /**
      * Mengembalikan nama depot yang siap dicetak pada kop, atau fallback "DEPOT AIR MINUM" jika masih kosong.
@@ -64,23 +61,6 @@ data class DepotProfile(
      * Menunjukkan apakah peran pengguna saat ini adalah OWNER.
      */
     fun isOwnerRole(): Boolean = role.trim().equals(ROLE_OWNER, ignoreCase = true)
-
-    /**
-     * Menunjukkan apakah depot mendukung produk/stok air mineral (mode MINERAL atau BOTH).
-     */
-    fun isMineralSupported(): Boolean =
-        depotType.equals(TYPE_MINERAL, ignoreCase = true) || depotType.equals(TYPE_BOTH, ignoreCase = true)
-
-    /**
-     * Menunjukkan apakah depot mendukung perawatan mesin RO (mode RO atau BOTH).
-     */
-    fun isRoSupported(): Boolean =
-        depotType.equals(TYPE_RO, ignoreCase = true) || depotType.equals(TYPE_BOTH, ignoreCase = true)
-
-    /**
-     * Menunjukkan apakah depot menjalankan kedua jenis usaha sekaligus (RO dan Mineral).
-     */
-    fun isBothType(): Boolean = depotType.equals(TYPE_BOTH, ignoreCase = true)
 
     /**
      * Mengembalikan inisial 1–2 huruf dari nama depot (atau nama pemilik jika nama depot belum diatur)
@@ -153,12 +133,6 @@ data class DepotProfile(
         if (cleanAddress.isNotBlank()) {
             lines.add("Alamat: $cleanAddress")
         }
-        val typeLabel = when (depotType) {
-            TYPE_MINERAL -> "Depot Air Mineral"
-            TYPE_BOTH -> "Depot Air RO & Mineral"
-            else -> "Depot Air RO"
-        }
-        lines.add("Jenis Usaha: $typeLabel")
         return lines.joinToString("\n")
     }
 
@@ -169,14 +143,7 @@ data class DepotProfile(
         const val TIER_FREE = "FREE"
         const val TIER_PRO = "PRO"
         const val WATERMARK_TEXT = "Dicetak dengan Aplikasi TOYA"
-
-        const val TYPE_RO = "RO"
-        const val TYPE_MINERAL = "MINERAL"
-        const val TYPE_BOTH = "BOTH"
-        const val DEFAULT_TANK_CAPACITY_LITERS = 5000.0
         const val TOTAL_COMPLETENESS_FIELDS = 5
-
-        val TANK_CAPACITY_PRESETS_LITERS = listOf(1000L, 2000L, 3000L, 5000L, 8000L)
 
         /**
          * Merapikan input nomor telepon dengan menghapus spasi ganda namun tetap mempertahankan

@@ -3,6 +3,7 @@ package com.example.ui.screens.transaksi.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -36,6 +37,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,14 +120,12 @@ fun PosCustomerSelectorSection(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
 
-                Surface(
-                    shape = RoundedCornerShape(ToyaRadius.pill),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .heightIn(min = 36.dp)
+                        .heightIn(min = ToyaSize.touchTarget)
                         .clip(RoundedCornerShape(ToyaRadius.pill))
-                        .clickable {
+                        .clickable(role = Role.Button) {
                             onDropdownExpandedChange(false)
                             focusManager.clearFocus()
                             keyboardController?.hide()
@@ -133,25 +133,32 @@ fun PosCustomerSelectorSection(
                         }
                         .testTag("btn_quick_add_pelanggan")
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    Surface(
+                        shape = RoundedCornerShape(ToyaRadius.pill),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                        modifier = Modifier.heightIn(min = 36.dp)
                     ) {
-                        Icon(
-                            imageVector = IconixtoIcons.Linear.PersonAdd,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.tx_btn_pelanggan_baru),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Icon(
+                                imageVector = IconixtoIcons.Linear.PersonAdd,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.tx_btn_pelanggan_baru),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -348,7 +355,7 @@ fun PosCustomerSelectorSection(
                 val cleanCustAlamat = KaryawanScopeHelper.cleanPelangganAlamat(selectedPelanggan.alamat)
 
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(ToyaRadius.sm),
                     color = toyaColors.surfaceContainerLow,
                     border = BorderStroke(1.dp, borderColor),
                     modifier = Modifier.fillMaxWidth()
@@ -370,7 +377,7 @@ fun PosCustomerSelectorSection(
                             )
                             if (autoKurirName != null) {
                                 Surface(
-                                    shape = RoundedCornerShape(6.dp),
+                                    shape = RoundedCornerShape(ToyaRadius.xs),
                                     color = MaterialTheme.colorScheme.primaryContainer,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
                                 ) {
@@ -378,7 +385,7 @@ fun PosCustomerSelectorSection(
                                         text = stringResource(R.string.pelanggan_kurir_short, autoKurirName),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -405,7 +412,7 @@ fun PosCustomerSelectorSection(
             } ?: 0.0
             if (customerKasbon > 0) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(ToyaRadius.sm),
                     color = toyaColors.warningContainer,
                     border = BorderStroke(1.dp, toyaColors.warning.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
@@ -452,7 +459,7 @@ private fun PosCustomerPriceChip(
     val toyaColors = MaterialTheme.toyaColors
     val hasSpecialPrice = specialPrice != null && specialPrice > 0.0
     Surface(
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(ToyaRadius.xs),
         color = if (hasSpecialPrice) MaterialTheme.colorScheme.primaryContainer else toyaColors.surfaceContainerHigh
     ) {
         Text(
@@ -472,7 +479,7 @@ private fun PosCustomerPriceChip(
                 fontFeatureSettings = "tnum"
             ),
             fontWeight = FontWeight.Bold,
-            color = if (hasSpecialPrice) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            color = if (hasSpecialPrice) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)

@@ -831,26 +831,14 @@ class OfflineSyncQueueUnitTest {
             email = "owner@depot.com",
             syncId = "kurir_dup_1"
         )
-        val refill = com.example.data.entity.TangkiRefill(
-            id = 1,
-            tanggal = 1_700_000_000_000L,
-            volumeLiter = 6_000.0,
-            totalHarga = 300_000.0,
-            namaPemasok = "Sumber Jernih",
-            catatan = "Pengisian rutin",
-            syncId = "refill_sync_1"
-        )
-
         val json = com.example.util.ExportHelper.generateNestedJson(
             pelangganList = emptyList(),
             transaksiList = emptyList(),
             produkList = emptyList(),
             kurirList = listOf(kurir),
             pengeluaranList = emptyList(),
-            tangkiRefillList = listOf(refill),
             depotProfile = com.example.data.entity.DepotProfile(
-                depotName = "Depot Audit",
-                currentTankStockLiters = 4_250.0
+                depotName = "Depot Audit"
             )
         )
 
@@ -861,8 +849,7 @@ class OfflineSyncQueueUnitTest {
             ownerEmail = "owner@depot.com"
         )
         assertTrue(result.success)
-        assertEquals(1, result.tangkiRefillCount)
-        assertEquals(4_250.0, requireNotNull(result.importedDepotProfile?.currentTankStockLiters), 0.01)
+        assertEquals("Depot Audit", result.importedDepotProfile?.depotName)
         // Re-importing over soft-deleted kurir_dup_1 must NOT crash with UNIQUE constraint
         val importedKurir = requireNotNull(db.kurirDao().getBySyncId("kurir_dup_1"))
         assertEquals("Kurir Baru", importedKurir.nama)
@@ -872,9 +859,8 @@ class OfflineSyncQueueUnitTest {
         assertEquals("", importedKurir.email)
         // Fallback default product uses deterministic syncId
         assertNotNull(db.produkDao().getBySyncId("default_galon_ro_19l"))
-        assertNotNull(db.tangkiRefillDao().getBySyncId("refill_sync_1"))
 
-        // Legacy JSON array import preserves waterType
+        // Legacy JSON array import safely ignores deprecated waterType field without crashing
         val legacyJson = """
             [
               {
@@ -897,7 +883,7 @@ class OfflineSyncQueueUnitTest {
         """.trimIndent()
         val legacyRes = com.example.util.ExportHelper.importJsonData(context, db, legacyJson)
         assertTrue(legacyRes.success)
-        assertTrue(db.transaksiDao().getAllOnce().any { it.waterType == com.example.data.entity.Transaksi.WATER_TYPE_MINERAL })
+        assertTrue(db.transaksiDao().getAllOnce().any { it.jumlah == 2 && it.total_harga == 10_000.0 })
 
         // Corrupt & unrecognized JSON must fail clearly without mutating DB
         val txCountBeforeError = db.transaksiDao().getAllOnce().size
@@ -921,28 +907,25 @@ class OfflineSyncQueueUnitTest {
     }
 
     @Test
-    fun depotProfileStore_clampsNegativeTankStockAndTracksOfflinePendingSyncFlag() {
+    fun depotProfileStore_ignoresLegacyTorenAndMineralFieldsFromRemoteDocuments() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = com.example.util.DepotProfileStore(context)
-        val uid = "audit_uid_tank"
-
-        store.setTankStock(uid, newStockLiters = 500.0, newCapacityLiters = 5_000.0)
-        val clamped = store.adjustTankStock(uid, -900.0)
-        assertEquals(0.0, clamped.currentTankStockLiters, 0.001)
-        assertEquals(0.0, store.loadForUser(uid, null, null, "1.0").currentTankStockLiters, 0.001)
+        val uid = "audit_uid_ro_profile"
 
         val afterRemote = store.applyRemoteDepotProfile(
             uid = uid,
             role = com.example.data.entity.DepotProfile.ROLE_OWNER,
-            data = mapOf("currentTankStockLiters" to -123.0, "tankCapacityLiters" to 20.0)
+            data = mapOf(
+                "depotName" to "Depot RO Sentosa",
+                "ownerName" to "Pak Hasan",
+                "depotType" to "BOTH",
+                "currentTankStockLiters" to 4_500.0,
+                "tankCapacityLiters" to 5_000.0
+            )
         )
-        assertEquals(0.0, afterRemote.currentTankStockLiters, 0.001)
-        assertTrue(afterRemote.tankCapacityLiters >= 100.0)
-
-        store.markPendingTankStockSync(uid, true)
-        assertTrue(store.hasPendingTankStockSync(uid))
-        store.markPendingTankStockSync(uid, false)
-        org.junit.Assert.assertFalse(store.hasPendingTankStockSync(uid))
+        assertEquals("Depot RO Sentosa", afterRemote.depotName)
+        assertEquals("Pak Hasan", afterRemote.ownerName)
+        assertEquals("Depot RO Sentosa", store.loadForUser(uid, null, null, "1.0").depotName)
     }
 }
 

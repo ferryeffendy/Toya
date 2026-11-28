@@ -611,4 +611,202 @@ class LaporanFinanceCalculatorUnitTest {
         )
         assertTrue(nanSummary.trendPoints.all { it.totalOmzet.isFinite() && it.kasMasuk.isFinite() && it.bebanKeluar.isFinite() && it.labaBersih.isFinite() })
     }
+
+    @Test
+    fun `multi-note FIFO kasbon settlement with initial DP never double counts today cash inflow`() {
+        val day1 = epochMillis(2026, 11, 10, 9)
+        val day2Morning = epochMillis(2026, 11, 11, 9)
+        val day2Afternoon = epochMillis(2026, 11, 11, 15)
+        val cust = sampleCustomer(id = 7, nama = "Warung Melati", sisa = 25_000.0)
+        val prod = sampleProduk(harga = 6_000.0)
+
+        // Nota #1 kemarin: total 30.000, DP awal 10.000, dilunasi sisa 20.000 hari ini -> status Lunas, uangMuka tertimpa 30.000
+        val tx1 = Transaksi(
+            id = 1, tanggal = day1, id_pelanggan = cust.id, id_kurir = null, id_produk = prod.id,
+            jumlah = 5, harga_satuan = 6_000.0, total_harga = 30_000.0, total_komisi = 0.0,
+            metode_bayar = "Cash", status = "Lunas", uangMuka = 30_000L, sisaKasbon = 0L, tanggalBayar = day2Afternoon
+        )
+        // Nota #2 hari ini: total 30.000, DP awal 0, terpotong cicilan 5.000 hari ini -> status Kasbon, uangMuka 5.000, sisa 25.000
+        val tx2 = Transaksi(
+            id = 2, tanggal = day2Morning, id_pelanggan = cust.id, id_kurir = null, id_produk = prod.id,
+            jumlah = 5, harga_satuan = 6_000.0, total_harga = 30_000.0, total_komisi = 0.0,
+            metode_bayar = "Bayar Sebagian", status = "Kasbon", uangMuka = 5_000L, sisaKasbon = 25_000L, tanggalBayar = null
+        )
+        val details = listOf(TransaksiDetail(tx1, cust, null, prod), TransaksiDetail(tx2, cust, null, prod))
+        val day2Start = epochMillis(2026, 11, 11, 0)
+        val day2End = epochMillis(2026, 11, 11, 23)
+
+        // 1. Format catatan baru dengan nominal eksplisit per nota
+        val explicitLog = KasbonLog(
+            id = 11, id_pelanggan = cust.id, tanggal = day2Afternoon,
+            jumlah_bayar = 25_000.0, sisa_kasbon_sebelum = 50_000.0, sisa_kasbon_sesudah = 25_000.0,
+            metode_bayar = "Cash",
+            catatan = "Pelunasan Kasbon (Cash) • Nota #1 (Rp 20.000), #2 (Rp 5.000)"
+        )
+        val summaryExplicit = LaporanFinanceCalculator.summarizePeriod(
+            allTransaksi = details,
+            allPengeluaran = emptyList(),
+            allKasbonLogs = listOf(explicitLog),
+            allPelanggan = listOf(cust),
+            startTime = day2Start,
+            endTime = day2End,
+            zoneId = zoneId
+        )
+        assertEquals(0.0, summaryExplicit.penjualanTunaiLangsung, 0.01)
+        assertEquals(25_000.0, summaryExplicit.pelunasanKasbonPeriode, 0.01)
+        assertEquals(25_000.0, summaryExplicit.totalKasMasuk, 0.01)
+
+        // 2. Format catatan legacy tanpa nominal eksplisit per nota tetap bebas double-count via LIFO fallback
+        val legacyLog = explicitLog.copy(id = 12, catatan = "Pelunasan Kasbon (Cash) • Nota #1, #2")
+        val summaryLegacy = LaporanFinanceCalculator.summarizePeriod(
+            allTransaksi = details,
+            allPengeluaran = emptyList(),
+            allKasbonLogs = listOf(legacyLog),
+            allPelanggan = listOf(cust),
+            startTime = day2Start,
+            endTime = day2End,
+            zoneId = zoneId
+        )
+        assertEquals(0.0, summaryLegacy.penjualanTunaiLangsung, 0.01)
+        assertEquals(25_000.0, summaryLegacy.pelunasanKasbonPeriode, 0.01)
+        assertEquals(25_000.0, summaryLegacy.totalKasMasuk, 0.01)
+    }
+
+    @Test
+    fun `soft-deleted settled transaction excludes its KasbonLog from summary and 7d trend and clamps extreme margin`() {
+        val today = epochMillis(2026, 11, 15, 10)
+        val cust = sampleCustomer(id = 9, nama = "Pak Tono")
+        val prod = sampleProduk(harga = 6_000.0)
+        val deletedSettledTx = Transaksi(
+            id = 55, tanggal = today, id_pelanggan = cust.id, id_kurir = null, id_produk = prod.id,
+            jumlah = 4, harga_satuan = 6_000.0, total_harga = 24_000.0, total_komisi = 0.0,
+            metode_bayar = "Cash", status = KaryawanScopeHelper.STATUS_DIHAPUS,
+            uangMuka = 24_000L, sisaKasbon = 0L, tanggalBayar = today, isDeleted = true
+        )
+        val orphanLog = KasbonLog(
+            id = 77, id_pelanggan = cust.id, tanggal = today + 60_000L,
+            jumlah_bayar = 24_000.0, sisa_kasbon_sebelum = 24_000.0, sisa_kasbon_sesudah = 0.0,
+            metode_bayar = "Cash", catatan = "Pelunasan Kasbon (Cash) • Nota #55"
+        )
+
+        val dayStart = epochMillis(2026, 11, 15, 0)
+        val dayEnd = epochMillis(2026, 11, 15, 23)
+        val summary = LaporanFinanceCalculator.summarizePeriod(
+            allTransaksi = listOf(TransaksiDetail(deletedSettledTx, cust, null, prod)),
+            allPengeluaran = emptyList(),
+            allKasbonLogs = listOf(orphanLog),
+            allPelanggan = listOf(cust),
+            startTime = dayStart,
+            endTime = dayEnd,
+            zoneId = zoneId
+        )
+        assertEquals(0.0, summary.pelunasanKasbonPeriode, 0.01)
+        assertEquals(0.0, summary.totalKasMasuk, 0.01)
+        assertEquals(0.0, summary.labaBersih, 0.01)
+        assertTrue(summary.filteredKasbonLogs.isEmpty())
+
+        val trend = LaporanFinanceCalculator.buildSevenDayDashboardTrend(
+            allTransaksi = listOf(TransaksiDetail(deletedSettledTx, cust, null, prod)),
+            allKasbonLogs = listOf(orphanLog),
+            nowMillis = today,
+            zoneId = zoneId
+        )
+        assertEquals(0.0, trend.totalKasMasuk7d, 0.01)
+
+        // Margin clamp checks
+        assertEquals("-999%+", LaporanFinanceCalculator.formatDashboardMarginPercent(1_000.0, -19_900.0))
+        assertEquals("-167%", LaporanFinanceCalculator.formatDashboardMarginPercent(12_000.0, -166.67))
+        assertEquals("100%", LaporanFinanceCalculator.formatDashboardMarginPercent(10_000.0, 120.0))
+        assertEquals("", LaporanFinanceCalculator.formatDashboardMarginPercent(0.0, -50.0))
+    }
+
+    @Test
+    fun `cross-device KasbonLog correlates via transaksiSyncIds even when local Room ids differ`() {
+        val day1 = epochMillis(2026, 11, 10, 9)
+        val day2 = epochMillis(2026, 11, 12, 15)
+        val cust = sampleCustomer(id = 1, nama = "Bu Siti", sisa = 0.0)
+        val prod = sampleProduk(harga = 6_000.0)
+
+        // Perangkat B memberi Room id = 42, sedangkan perangkat A dulu mencatat log "#99"
+        val tx = Transaksi(
+            id = 42,
+            tanggal = day1,
+            id_pelanggan = cust.id,
+            id_kurir = null,
+            id_produk = prod.id,
+            jumlah = 5,
+            harga_satuan = 6_000.0,
+            total_harga = 30_000.0,
+            total_komisi = 0.0,
+            metode_bayar = "Transfer",
+            status = "Lunas",
+            uangMuka = 30_000L,
+            sisaKasbon = 0L,
+            tanggalBayar = day2,
+            syncId = "tx_sync_cross_device_1"
+        )
+        // DP awal Rp 10.000 pada hari 1, dilunasi Rp 20.000 via Transfer pada hari 2 (catatan menunjuk #99 lokal perangkat lama)
+        val crossDeviceLog = KasbonLog(
+            id = 88,
+            id_pelanggan = cust.id,
+            tanggal = day2,
+            jumlah_bayar = 20_000.0,
+            sisa_kasbon_sebelum = 20_000.0,
+            sisa_kasbon_sesudah = 0.0,
+            metode_bayar = "Transfer",
+            catatan = "Pelunasan Kasbon (Transfer) • Nota #99",
+            transaksiSyncIds = "tx_sync_cross_device_1:20000"
+        )
+
+        val monthSummary = LaporanFinanceCalculator.summarizePeriod(
+            allTransaksi = listOf(TransaksiDetail(tx, cust, null, prod)),
+            allPengeluaran = emptyList(),
+            allKasbonLogs = listOf(crossDeviceLog),
+            allPelanggan = listOf(cust),
+            startTime = epochMillis(2026, 11, 1, 0),
+            endTime = epochMillis(2026, 11, 30, 23),
+            zoneId = zoneId
+        )
+        assertEquals(10_000.0, monthSummary.penjualanTunaiLangsung, 0.01)
+        assertEquals(20_000.0, monthSummary.pelunasanKasbonPeriode, 0.01)
+        assertEquals(30_000.0, monthSummary.totalKasMasuk, 0.01)
+
+        // Jika nota tersebut soft-deleted di perangkat B (id tetap berbeda), log ikut tersaring via transaksiSyncIds
+        val deletedTx = tx.copy(status = KaryawanScopeHelper.STATUS_DIHAPUS, isDeleted = true)
+        val deletedSummary = LaporanFinanceCalculator.summarizePeriod(
+            allTransaksi = listOf(TransaksiDetail(deletedTx, cust, null, prod)),
+            allPengeluaran = emptyList(),
+            allKasbonLogs = listOf(crossDeviceLog),
+            allPelanggan = listOf(cust),
+            startTime = epochMillis(2026, 11, 1, 0),
+            endTime = epochMillis(2026, 11, 30, 23),
+            zoneId = zoneId
+        )
+        assertEquals(0.0, deletedSummary.pelunasanKasbonPeriode, 0.01)
+        assertTrue(deletedSummary.filteredKasbonLogs.isEmpty())
+
+        // Single source of truth resolveEffectiveCustomerKasbon
+        val staleProfileCust = cust.copy(sisa_kasbon = 0.0)
+        val unpaidDetail = TransaksiDetail(
+            tx.copy(status = "Kasbon", sisaKasbon = 15_000L, uangMuka = 15_000L, tanggalBayar = null),
+            staleProfileCust, null, prod
+        )
+        assertEquals(
+            15_000.0,
+            com.example.util.KasbonReconcileHelper.resolveEffectiveCustomerKasbon(
+                staleProfileCust,
+                listOf(unpaidDetail)
+            ),
+            0.01
+        )
+        val settledDetail = TransaksiDetail(tx, staleProfileCust.copy(sisa_kasbon = 20_000.0), null, prod)
+        assertEquals(
+            0.0,
+            com.example.util.KasbonReconcileHelper.resolveEffectiveCustomerKasbon(
+                staleProfileCust.copy(sisa_kasbon = 20_000.0),
+                listOf(settledDetail)
+            ),
+            0.01
+        )
+    }
 }

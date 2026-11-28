@@ -35,10 +35,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.data.entity.DepotProfile
 import com.example.data.entity.Kurir
 import com.example.data.entity.Produk
-import com.example.data.entity.Transaksi
 import com.example.data.entity.TransaksiDetail
 import com.example.ui.components.ToyaFilterPill
 import com.example.ui.components.ToyaFormBottomSheet
@@ -54,15 +52,14 @@ import com.example.util.FormatUtils
 import com.example.util.KaryawanScopeHelper
 import com.example.util.KomisiCalculator
 import com.example.viewmodel.TransaksiViewModel
+import kotlin.math.floor
 import kotlin.math.roundToInt
-import kotlin.math.roundToLong
 
 @Composable
 internal fun TransaksiEditBottomSheet(
     detail: TransaksiDetail,
     produkList: List<Produk>,
     kurirList: List<Kurir>,
-    depotProfile: DepotProfile,
     isKaryawan: Boolean,
     activeKaryawan: Kurir?,
     transaksiViewModel: TransaksiViewModel,
@@ -82,16 +79,15 @@ internal fun TransaksiEditBottomSheet(
         mutableStateOf(lockedEditKurirId ?: detail.transaksi.id_kurir)
     }
     var editProdukId by rememberSaveable(detail) { mutableStateOf(detail.transaksi.id_produk) }
-    var editWaterType by rememberSaveable(detail) { mutableStateOf(detail.transaksi.waterType) }
 
     val parsedJumlah = editJumlah.toIntOrNull() ?: 0
     val parsedHarga = editHarga.toDoubleOrNull() ?: 0.0
     val previewTotalHarga = parsedJumlah * parsedHarga
-    val previewTotalLong = previewTotalHarga.roundToLong().coerceAtLeast(0L)
+    val previewTotalLong = floor(previewTotalHarga).toLong().coerceAtLeast(0L)
     val isEditBayarSebagian = editMetode.equals("Bayar Sebagian", ignoreCase = true)
     val parsedEditDp = editUangMuka.toLongOrNull() ?: 0L
     val isValidEdit = parsedJumlah > 0 && parsedHarga > 0.0 &&
-        (!isEditBayarSebagian || (parsedEditDp > 0L && parsedEditDp < previewTotalLong))
+        (!isEditBayarSebagian || (parsedEditDp > 0L && parsedEditDp <= previewTotalLong))
 
     val jumlahFocus = remember { FocusRequester() }
     val hargaFocus = remember { FocusRequester() }
@@ -139,43 +135,11 @@ internal fun TransaksiEditBottomSheet(
                     metodeBayar = finalMetode,
                     status = finalStatus,
                     uangMuka = finalUangMuka,
-                    waterType = editWaterType,
                     onSuccess = onDismiss
                 )
             }
         }
     ) {
-        if (depotProfile.isBothType()) {
-            Text(
-                stringResource(R.string.pos_water_type_label),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ToyaFilterPill(
-                    label = stringResource(R.string.pos_water_type_ro),
-                    selected = editWaterType == Transaksi.WATER_TYPE_RO,
-                    onClick = { editWaterType = Transaksi.WATER_TYPE_RO },
-                    centerContent = true,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("chip_edit_tx_water_ro")
-                )
-                ToyaFilterPill(
-                    label = stringResource(R.string.pos_water_type_mineral),
-                    selected = editWaterType == Transaksi.WATER_TYPE_MINERAL,
-                    onClick = { editWaterType = Transaksi.WATER_TYPE_MINERAL },
-                    centerContent = true,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("chip_edit_tx_water_mineral")
-                )
-            }
-        }
         if (produkList.isNotEmpty()) {
             Text(
                 stringResource(R.string.pos_water_type_label),
@@ -194,11 +158,6 @@ internal fun TransaksiEditBottomSheet(
                         selected = isSelected,
                         onClick = {
                             editProdukId = prod.id
-                            if (prod.nama_produk.contains("mineral", ignoreCase = true)) {
-                                editWaterType = Transaksi.WATER_TYPE_MINERAL
-                            } else if (prod.nama_produk.contains("ro", ignoreCase = true)) {
-                                editWaterType = Transaksi.WATER_TYPE_RO
-                            }
                             editHarga = if (isKaryawan) {
                                 KaryawanScopeHelper.resolveAuthoritativeUnitPrice(
                                     pelanggan = detail.pelanggan,
@@ -534,8 +493,8 @@ internal fun TransaksiEditBottomSheet(
             }
 
             val editSisaPreview = (previewTotalLong - parsedEditDp).coerceAtLeast(0L)
-            val isEditDpOutOfRange = parsedEditDp <= 0L || parsedEditDp >= previewTotalLong
-            val isEditDpTooHigh = parsedEditDp >= previewTotalLong && previewTotalLong > 0L
+            val isEditDpOutOfRange = parsedEditDp <= 0L || parsedEditDp > previewTotalLong
+            val isEditDpTooHigh = parsedEditDp > previewTotalLong && previewTotalLong > 0L
             OutlinedTextField(
                 value = editUangMuka,
                 onValueChange = { editUangMuka = it.filter { c -> c.isDigit() } },
@@ -556,7 +515,7 @@ internal fun TransaksiEditBottomSheet(
                     {
                         Text(
                             text = stringResource(
-                                R.string.tx_dp_must_be_less_than_total,
+                                R.string.tx_dp_exceeds_inline,
                                 FormatUtils.formatRupiah(previewTotalLong.toDouble())
                             ),
                             style = MaterialTheme.typography.labelSmall,

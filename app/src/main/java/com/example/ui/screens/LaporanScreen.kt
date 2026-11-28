@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.app.DatePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -48,6 +47,7 @@ import com.example.ui.components.LaporanTrendChartCard
 import com.example.ui.components.ListCardSkeletonColumn
 import com.example.ui.components.SkeletonCrossfadeContainer
 import com.example.ui.components.ToyaAdaptiveTabPillRow
+import com.example.ui.components.ToyaDateRangePickerDialog
 import com.example.ui.components.ToyaEmptyState
 import com.example.ui.components.ToyaEmptyType
 import com.example.ui.components.ToyaTabPillItem
@@ -56,7 +56,7 @@ import com.example.ui.icons.Add
 import com.example.ui.icons.Analytics
 import com.example.ui.icons.IconixtoIcons
 import com.example.ui.icons.ReceiptLong
-import com.example.ui.icons.Timeline
+import com.example.ui.icons.TrendingUp
 import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaSpacing
 import com.example.ui.theme.toyaColors
@@ -219,47 +219,10 @@ fun LaporanScreen(
         )
     }
 
+    var showDateRangePicker by remember { mutableStateOf(false) }
+
     fun openCustomDateRangePicker() {
-        val startCal = Calendar.getInstance().apply { timeInMillis = customStartMillis }
-        DatePickerDialog(
-            context,
-            { _, year, month, dayOfMonth ->
-                val pickedStartCal = Calendar.getInstance().apply {
-                    set(year, month, dayOfMonth, 0, 0, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }
-                val pickedStart = pickedStartCal.timeInMillis
-                val endCal = Calendar.getInstance().apply { timeInMillis = customEndMillis }
-                DatePickerDialog(
-                    context,
-                    { _, endYear, endMonth, endDay ->
-                        val pickedEndCal = Calendar.getInstance().apply {
-                            set(endYear, endMonth, endDay, 23, 59, 59)
-                            set(Calendar.MILLISECOND, 999)
-                        }
-                        val pickedEnd = pickedEndCal.timeInMillis
-                        val rawMin = minOf(pickedStart, pickedEnd)
-                        val rawMax = maxOf(pickedStart, pickedEnd)
-                        customStartMillis = FormatUtils.getStartOfDay(rawMin)
-                        customEndMillis = FormatUtils.getEndOfDay(rawMax)
-                        isCustomDateRange = true
-                        showAllDetails = false
-                    },
-                    endCal.get(Calendar.YEAR),
-                    endCal.get(Calendar.MONTH),
-                    endCal.get(Calendar.DAY_OF_MONTH)
-                ).apply {
-                    setTitle(context.getString(R.string.date_picker_end_title))
-                    show()
-                }
-            },
-            startCal.get(Calendar.YEAR),
-            startCal.get(Calendar.MONTH),
-            startCal.get(Calendar.DAY_OF_MONTH)
-        ).apply {
-            setTitle(context.getString(R.string.date_picker_start_title))
-            show()
-        }
+        showDateRangePicker = true
     }
 
     fun launchPdfExport(activeProfile: DepotProfile, state: LaporanUiComputedState) {
@@ -372,7 +335,7 @@ fun LaporanScreen(
                         isCustomDateRange = isCustomDateRange,
                         periodRangeLabel = periodRangeLabel,
                         summary = summary,
-                        depotProfile = depotProfile,
+                        prevComparison = activeState.prevComparison,
                         onSelectPeriode = { filter ->
                             isCustomDateRange = false
                             laporanViewModel.setLaporanPeriode(filter)
@@ -420,20 +383,20 @@ fun LaporanScreen(
                                     label = ringkasanLabel,
                                     testTag = "tab_laporan_section_ringkasan",
                                     icon = IconixtoIcons.Linear.Analytics,
-                                    selectedIcon = IconixtoIcons.Linear.Analytics
+                                    selectedIcon = IconixtoIcons.Bulk.Analytics
                                 ),
                                 ToyaTabPillItem(
                                     label = analitikLabel,
                                     testTag = "tab_laporan_section_analitik",
-                                    icon = IconixtoIcons.Linear.Timeline,
-                                    selectedIcon = IconixtoIcons.Linear.Timeline
+                                    icon = IconixtoIcons.Linear.TrendingUp,
+                                    selectedIcon = IconixtoIcons.Bulk.TrendingUp
                                 ),
                                 ToyaTabPillItem(
                                     label = rincianLabel,
                                     badgeCount = if (totalDetailRecords > 0) totalDetailRecords else null,
                                     testTag = "tab_laporan_section_rincian",
                                     icon = IconixtoIcons.Linear.ReceiptLong,
-                                    selectedIcon = IconixtoIcons.Linear.ReceiptLong
+                                    selectedIcon = IconixtoIcons.Bulk.ReceiptLong
                                 )
                             )
                         }
@@ -678,6 +641,21 @@ fun LaporanScreen(
                 }
             }
         }
+    }
+
+    if (showDateRangePicker) {
+        ToyaDateRangePickerDialog(
+            initialStartMillis = customStartMillis,
+            initialEndMillis = customEndMillis,
+            onRangeSelected = { pickedStart, pickedEnd ->
+                customStartMillis = FormatUtils.getStartOfDay(minOf(pickedStart, pickedEnd))
+                customEndMillis = FormatUtils.getEndOfDay(maxOf(pickedStart, pickedEnd))
+                isCustomDateRange = true
+                showAllDetails = false
+                showDateRangePicker = false
+            },
+            onDismiss = { showDateRangePicker = false }
+        )
     }
 
     val currentState = computedState

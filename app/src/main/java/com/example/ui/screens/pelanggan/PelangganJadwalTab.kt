@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -262,7 +263,7 @@ internal fun PelangganJadwalTab(
                         modifier = Modifier
                             .heightIn(min = ToyaSize.touchTarget)
                             .clip(RoundedCornerShape(ToyaRadius.sm))
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 val next = if (selectedSort == CrmJadwalSort.PRIORITAS) {
                                     CrmJadwalSort.TERLAMBAT_LAMA
                                 } else {
@@ -394,7 +395,7 @@ internal fun PelangganJadwalTab(
                                     .fillMaxWidth()
                                     .wrapContentHeight()
                                     .clip(RoundedCornerShape(ToyaRadius.lg))
-                                    .clickable { onOpenDetail(cust) }
+                                    .clickable(role = Role.Button) { onOpenDetail(cust) }
                                     .animateContentSize()
                                     .testTag("jadwal_card_${cust.id}")
                             ) {

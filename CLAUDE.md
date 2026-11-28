@@ -62,10 +62,10 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
 
-## 5. APK Build & File Explorer Delivery Gate (MANDATORY)
+## 5. Build & Verification Gate
 
-Whenever the user requests building an APK or placing an APK in the File Explorer root:
-- **Never copy partial or unmerged DEX outputs** or leave a stale `TOYA_v*.apk` in the workspace root.
-- Always run the official Gradle task (`compile_applet` or `gradle :app:assembleDebug :app:syncVerifiedApkToRoot`), which automatically triggers `:app:syncVerifiedApkToRoot` in `app/build.gradle.kts`.
-- `:app:syncVerifiedApkToRoot` enforces a strict ZIP & DEX bytecode integrity gate on `app/build/outputs/apk/debug/app-debug.apk` (`AndroidManifest.xml`, `resources.arsc`, all `classes*.dex` buckets, `Lcom/example/ToyaApp;`, `Lcom/example/MainActivity;`, `Lcom/example/data/database/AppDatabase;`, and `Lcom/example/viewmodel/ToyaViewModel;`), performs an atomic staging copy to `TOYA_v<versionName>.apk` in the root directory, and deletes any stale `TOYA_*.apk` files from earlier versions.
+- Run `compile_applet` or `./gradlew :app:assembleDebug` to verify compilation.
+- Run `./gradlew :app:testDebugUnitTest` for local JVM / Robolectric unit tests and `node --test firestore.test.js` (against the Firestore emulator) for Firestore security rules verification.
+- Never commit `*.apk`, `*.aab`, `.build-outputs`, `*.keystore`, or `*.jks` to the repository; all build artifacts and signing credentials are ignored via `.gitignore`.
+
 

@@ -719,162 +719,6 @@ test("depots/{depotId} allows owner to sync optional profile fields and verified
   );
 });
 
-test("ai_insights/{insightId} enforces strict owner-only isolation, schema bounds, and filtered queries", async () => {
-  const oDb = ownerDb();
-  const sDb = staffDb(true);
-  const outDb = outsiderDb();
-  const unauthDb = testEnv.unauthenticatedContext().firestore();
-
-  const insightDocId = `latest_${OWNER_UID}`;
-  const validInsightPayload = (overrides = {}) => ({
-    ownerId: OWNER_UID,
-    depotId: DEPOT_ID,
-    periodDays: 30,
-    insights: [
-      "Penjualan galon RO mendominasi 78% omzet 30 hari terakhir.",
-      "Pelanggan aktif meningkat dan rasio lunas tetap terjaga baik.",
-      "Pengeluaran operasional utama berasal dari biaya filter & listrik.",
-    ],
-    stockAdvice: "Stok air RO toren masih cukup untuk sekitar 3 hari, jadwalkan pengisian sebelum akhir pekan.",
-    healthStatus: "SEHAT",
-    priorityActionTitle: "Tagih Kasbon >30 Hari",
-    priorityActionTarget: "KASBON",
-    totalOmzet: 1250000,
-    totalKasMasuk: 1180000,
-    totalKomisiKurir: 150000,
-    totalPengeluaran: 220000,
-    labaBersih: 810000,
-    marginLabaPersen: 68.6,
-    totalGalon: 210,
-    activeCustomers: 45,
-    totalPiutang: 95000,
-    overduePiutangOver30d: 35000,
-    omzetGrowthPercent: 12.5,
-    galonGrowthPercent: 8.0,
-    labaGrowthPercent: 15.2,
-    modelName: "gemini-3.8-flash",
-    timestamp: ts(),
-    ...overrides,
-  });
-
-  // 1. Owner can attach listener/get non-existent latest_{uid} before first analysis
-  await assertSucceeds(oDb.collection("ai_insights").doc(insightDocId).get());
-
-  // 2. Unauthenticated, staff, and outsider cannot read non-existent or other user's doc
-  await assertFails(unauthDb.collection("ai_insights").doc(insightDocId).get());
-  await assertFails(sDb.collection("ai_insights").doc(insightDocId).get());
-  await assertFails(outDb.collection("ai_insights").doc(insightDocId).get());
-  await assertFails(unauthDb.collection("ai_insights").where("ownerId", "==", OWNER_UID).get());
-
-  // 3. Unfiltered collection list is denied even for owner
-  await assertFails(oDb.collection("ai_insights").get());
-
-  // 4. Schema & ownership validation on create
-  await assertFails(
-    oDb.collection("ai_insights").doc("custom_doc_id").set(validInsightPayload())
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ ownerId: OUTSIDER_UID }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ depotId: `depot_${OUTSIDER_UID}` }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ insights: [] }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ stockAdvice: "" }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ stockAdvice: "x".repeat(1001) }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ totalOmzet: -1 }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ totalKasMasuk: -10 }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ overduePiutangOver30d: -5 }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ periodDays: 0 }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ periodDays: 4000 }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ periodLabel: "x".repeat(81) }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ topExpenseAmount: -1 }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ healthStatus: "BURUK" }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ priorityActionTarget: "SETTINGS" }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ priorityActionTitle: "x".repeat(81) }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ id: insightDocId }))
-  );
-  await assertFails(
-    oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({ timestamp: new Date(Date.now() + 60000) }))
-  );
-
-  // 5. Valid create & update (including dynamic Laporan period, negative net profit, & optional topExpense) succeeds, plus minimal legacy doc
-  await assertSucceeds(oDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload({
-    periodDays: 14,
-    periodLabel: "01 Nov – 14 Nov",
-    topExpenseCategory: "Listrik & Filter RO",
-    topExpenseAmount: 140000,
-  })));
-  await assertSucceeds(oDb.collection("ai_insights").doc(insightDocId).get());
-  await assertSucceeds(oDb.collection("ai_insights").where("ownerId", "==", OWNER_UID).get());
-  await assertSucceeds(
-    oDb.collection("ai_insights").doc(insightDocId).set(
-      validInsightPayload({
-        periodDays: 1,
-        periodLabel: "Hari Ini",
-        healthStatus: "KRITIS",
-        labaBersih: -125000,
-        marginLabaPersen: -15.4,
-        totalOmzet: 1320000,
-        totalGalon: 220,
-      })
-    )
-  );
-  await assertSucceeds(
-    oDb.collection("ai_insights").doc(insightDocId).set({
-      ownerId: OWNER_UID,
-      depotId: DEPOT_ID,
-      insights: ["Omzet stabil."],
-      stockAdvice: "Stok aman.",
-      totalOmzet: 500000,
-      totalGalon: 80,
-      activeCustomers: 12,
-      modelName: "gemini-3.8-flash",
-      timestamp: ts(),
-    })
-  );
-
-  // 6. Staff & outsider cannot read, list, overwrite, or delete owner's ai_insights
-  await assertFails(sDb.collection("ai_insights").doc(insightDocId).get());
-  await assertFails(sDb.collection("ai_insights").where("ownerId", "==", OWNER_UID).get());
-  await assertFails(sDb.collection("ai_insights").doc(insightDocId).set(validInsightPayload()));
-  await assertFails(sDb.collection("ai_insights").doc(insightDocId).delete());
-
-  await assertFails(outDb.collection("ai_insights").doc(insightDocId).get());
-  await assertFails(outDb.collection("ai_insights").where("ownerId", "==", OWNER_UID).get());
-  await assertFails(outDb.collection("ai_insights").doc(insightDocId).delete());
-
-  // 7. Owner can delete own ai_insight
-  await assertSucceeds(oDb.collection("ai_insights").doc(insightDocId).delete());
-});
-
 test("malicious other owner cannot hijack an active staff_link belonging to an active depot, but can link after revocation", async () => {
   await seedDepotWithStaff();
   const outDb = outsiderDb();
@@ -926,35 +770,58 @@ test("malicious other owner cannot hijack an active staff_link belonging to an a
   );
 });
 
-test("depot currentTankStockLiters rejects extreme out-of-range corruption while allowing valid updates", async () => {
+test("removed tangki_refill collection is denied and staff cannot update depot tank stock", async () => {
   await seedDepotWithStaff();
   const oDb = ownerDb();
   const sDb = staffDb(true);
+  const outDb = outsiderDb();
 
-  await assertSucceeds(
-    oDb.collection("depots").doc(DEPOT_ID).update({
-      currentTankStockLiters: 5000,
-      updatedAt: ts(),
-    })
-  );
-  await assertSucceeds(
+  // Staff can no longer update currentTankStockLiters or any field on depots/{depotId}
+  await assertFails(
     sDb.collection("depots").doc(DEPOT_ID).update({
       currentTankStockLiters: 4981,
       updatedAt: ts(),
     })
   );
-  await assertFails(
-    sDb.collection("depots").doc(DEPOT_ID).update({
-      currentTankStockLiters: -500000,
-      updatedAt: ts(),
-    })
+
+  // Legacy depot documents containing old toren/type fields remain merge-updatable by owner
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("depots").doc(DEPOT_ID).set(
+      {
+        depotType: "RO",
+        tankCapacityLiters: 5000,
+        currentTankStockLiters: 5000,
+      },
+      { merge: true }
+    );
+  });
+  await assertSucceeds(
+    oDb.collection("depots").doc(DEPOT_ID).set(
+      {
+        name: "Santoya RO Utama",
+        depotName: "Santoya RO Utama",
+        updatedAt: ts(),
+      },
+      { merge: true }
+    )
   );
-  await assertFails(
-    oDb.collection("depots").doc(DEPOT_ID).update({
-      currentTankStockLiters: 999999999,
-      updatedAt: ts(),
-    })
-  );
+
+  // Removed tangki_refill subcollection must be completely denied for owner, staff, and outsider
+  const tangkiPayload = {
+    syncId: "tank_1",
+    tanggal: 1700000000000,
+    volumeLiter: 5000,
+    totalHarga: 250000,
+    namaPemasok: "Sumber",
+    catatan: "",
+    updatedAt: 1700000000000,
+    isDeleted: false,
+    serverUpdatedAt: ts(),
+  };
+  await assertFails(oDb.collection("depots").doc(DEPOT_ID).collection("tangki_refill").doc("tank_1").set(tangkiPayload));
+  await assertFails(oDb.collection("depots").doc(DEPOT_ID).collection("tangki_refill").get());
+  await assertFails(sDb.collection("depots").doc(DEPOT_ID).collection("tangki_refill").get());
+  await assertFails(outDb.collection("depots").doc(DEPOT_ID).collection("tangki_refill").get());
 });
 
 test("produk and pengeluaran reject legacy consumable fields and removed consumable collections are denied", async () => {
@@ -1023,7 +890,395 @@ test("produk and pengeluaran reject legacy consumable fields and removed consuma
   );
 });
 
+test("kasbon_logs accepts bounded transaksiSyncIds string and owner can deactivate staff_links", async () => {
+  await seedDepotWithStaff();
+  const oDb = ownerDb();
+  const sDb = staffDb(true);
+  const logsCol = sDb.collection("depots").doc(DEPOT_ID).collection("kasbon_logs");
 
+  await assertSucceeds(
+    logsCol.doc("log_with_sync_ids").set({
+      syncId: "log_with_sync_ids",
+      pelangganSyncId: "cust_1",
+      tanggal: 1700000000000,
+      jumlah_bayar: 10000,
+      sisa_kasbon_sebelum: 18000,
+      sisa_kasbon_sesudah: 8000,
+      metode_bayar: "Cash",
+      catatan: "Pelunasan Kasbon (Cash) • Nota #1",
+      transaksiSyncIds: "tx_sync_1:10000",
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
 
+  await assertFails(
+    logsCol.doc("log_oversized_sync_ids").set({
+      syncId: "log_oversized_sync_ids",
+      pelangganSyncId: "cust_1",
+      tanggal: 1700000000000,
+      jumlah_bayar: 10000,
+      sisa_kasbon_sebelum: 18000,
+      sisa_kasbon_sesudah: 8000,
+      metode_bayar: "Cash",
+      catatan: "Pelunasan",
+      transaksiSyncIds: "x".repeat(1001),
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
 
+  await assertSucceeds(
+    oDb.collection("staff_links").doc(STAFF_EMAIL).set({
+      depotId: DEPOT_ID,
+      ownerUid: OWNER_UID,
+      ownerEmail: OWNER_EMAIL,
+      staffEmail: STAFF_EMAIL,
+      active: false,
+      createdAt: ts(),
+      updatedAt: ts(),
+    })
+  );
+});
+
+test("depots/{depotId} locks subscriptionTier from client escalation while users/{uid} allows self-delete only", async () => {
+  const oDb = ownerDb();
+  const sDb = staffDb(true);
+  const createdAt = new Date(Date.now() - 10000);
+
+  // Creating depot with PRO tier from client must fail
+  await assertFails(
+    oDb.collection("depots").doc(DEPOT_ID).set({
+      depotId: DEPOT_ID,
+      ownerUid: OWNER_UID,
+      ownerEmail: OWNER_EMAIL,
+      name: "Santoya RO",
+      subscriptionTier: "PRO",
+      memberEmails: [STAFF_EMAIL],
+      createdAt: ts(),
+      updatedAt: ts(),
+    })
+  );
+
+  // Creating depot with FREE tier succeeds
+  await assertSucceeds(
+    oDb.collection("depots").doc(DEPOT_ID).set({
+      depotId: DEPOT_ID,
+      ownerUid: OWNER_UID,
+      ownerEmail: OWNER_EMAIL,
+      name: "Santoya RO",
+      subscriptionTier: "FREE",
+      memberEmails: [STAFF_EMAIL],
+      createdAt: ts(),
+      updatedAt: ts(),
+    })
+  );
+
+  // Updating depot subscriptionTier to PRO from client must fail
+  await assertFails(
+    oDb.collection("depots").doc(DEPOT_ID).set(
+      {
+        subscriptionTier: "PRO",
+        updatedAt: ts(),
+      },
+      { merge: true }
+    )
+  );
+
+  // Create user profile, verify other user cannot delete it, then verify self-delete succeeds
+  await assertSucceeds(
+    oDb.collection("users").doc(OWNER_UID).set({
+      uid: OWNER_UID,
+      email: OWNER_EMAIL,
+      googleDisplayName: "Budi Santoso",
+      ownerName: "Budi Santoso",
+      depotName: "Santoya RO",
+      phoneNumber: "08123",
+      address: "Malang",
+      receiptFooter: "",
+      role: "OWNER",
+      subscriptionTier: "FREE",
+      registeredAt: createdAt,
+      lastActiveAt: createdAt,
+      appVersion: "1.4",
+    })
+  );
+
+  await assertFails(sDb.collection("users").doc(OWNER_UID).delete());
+  await assertSucceeds(oDb.collection("users").doc(OWNER_UID).delete());
+});
+
+test("staff cannot modify harga_khusus or kurirSyncId on existing pelanggan, inflate total_komisi above total_harga, or reassign pelangganSyncId on transaksi/kasbon_logs", async () => {
+  await seedDepotWithStaff();
+  const oDb = ownerDb();
+  const sDb = staffDb(true);
+
+  const custRefOwner = oDb.collection("depots").doc(DEPOT_ID).collection("pelanggan").doc("cust_protected");
+  const custRefStaff = sDb.collection("depots").doc(DEPOT_ID).collection("pelanggan").doc("cust_protected");
+
+  await assertSucceeds(
+    custRefOwner.set({
+      syncId: "cust_protected",
+      nama: "Pak Hendra",
+      alamat: "Jl. Melati",
+      no_hp: "08111",
+      sisa_kasbon: 12000,
+      harga_khusus: 5500,
+      kurirSyncId: "kurir_1",
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // Staff CAN update sisa_kasbon (legitimate offline-first kasbon sync) while preserving harga_khusus & kurirSyncId
+  await assertSucceeds(
+    custRefStaff.set({
+      syncId: "cust_protected",
+      nama: "Pak Hendra",
+      alamat: "Jl. Melati",
+      no_hp: "08111",
+      sisa_kasbon: 6000,
+      harga_khusus: 5500,
+      kurirSyncId: "kurir_1",
+      updatedAt: 1700000001000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // Staff CANNOT tamper with harga_khusus or kurirSyncId on update
+  await assertFails(
+    custRefStaff.set({
+      syncId: "cust_protected",
+      nama: "Pak Hendra",
+      alamat: "Jl. Melati",
+      no_hp: "08111",
+      sisa_kasbon: 6000,
+      harga_khusus: 1000,
+      kurirSyncId: "kurir_1",
+      updatedAt: 1700000002000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+  await assertFails(
+    custRefStaff.set({
+      syncId: "cust_protected",
+      nama: "Pak Hendra",
+      alamat: "Jl. Melati",
+      no_hp: "08111",
+      sisa_kasbon: 6000,
+      harga_khusus: 5500,
+      kurirSyncId: "kurir_hijack",
+      updatedAt: 1700000002000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // Inflated total_komisi > total_harga must fail
+  await assertFails(
+    sDb.collection("depots").doc(DEPOT_ID).collection("transaksi").doc("tx_inflated_komisi").set({
+      syncId: "tx_inflated_komisi",
+      tanggal: 1700000000000,
+      pelangganSyncId: "cust_protected",
+      jumlah: 2,
+      harga_satuan: 6000,
+      total_harga: 12000,
+      total_komisi: 50000,
+      metode_bayar: "Cash",
+      status: "Lunas",
+      uangMuka: 0,
+      sisaKasbon: 0,
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // Staff creates valid transaction, then tries to reassign pelangganSyncId on update -> must fail
+  const txRefStaff = sDb.collection("depots").doc(DEPOT_ID).collection("transaksi").doc("tx_lock_cust");
+  await assertSucceeds(
+    txRefStaff.set({
+      syncId: "tx_lock_cust",
+      tanggal: 1700000000000,
+      pelangganSyncId: "cust_protected",
+      jumlah: 2,
+      harga_satuan: 6000,
+      total_harga: 12000,
+      total_komisi: 2000,
+      metode_bayar: "-",
+      status: "Kasbon",
+      uangMuka: 0,
+      sisaKasbon: 12000,
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  await assertFails(
+    txRefStaff.set({
+      syncId: "tx_lock_cust",
+      tanggal: 1700000000000,
+      pelangganSyncId: "other_customer",
+      jumlah: 2,
+      harga_satuan: 6000,
+      total_harga: 12000,
+      total_komisi: 2000,
+      metode_bayar: "-",
+      status: "Kasbon",
+      uangMuka: 0,
+      sisaKasbon: 12000,
+      updatedAt: 1700000005000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // T-1: Staff cannot modify harga_satuan, jumlah, or total_komisi on an existing transaction
+  await assertFails(
+    txRefStaff.set({
+      syncId: "tx_lock_cust",
+      tanggal: 1700000000000,
+      pelangganSyncId: "cust_protected",
+      jumlah: 2,
+      harga_satuan: 1000,
+      total_harga: 2000,
+      total_komisi: 2000,
+      metode_bayar: "-",
+      status: "Kasbon",
+      uangMuka: 0,
+      sisaKasbon: 2000,
+      updatedAt: 1700000006000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  await assertFails(
+    txRefStaff.set({
+      syncId: "tx_lock_cust",
+      tanggal: 1700000000000,
+      pelangganSyncId: "cust_protected",
+      jumlah: 1,
+      harga_satuan: 6000,
+      total_harga: 6000,
+      total_komisi: 2000,
+      metode_bayar: "-",
+      status: "Kasbon",
+      uangMuka: 0,
+      sisaKasbon: 6000,
+      updatedAt: 1700000007000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // T-1: Staff CAN mark the transaction as paid without changing harga_satuan / jumlah / total_harga
+  await assertSucceeds(
+    txRefStaff.set({
+      syncId: "tx_lock_cust",
+      tanggal: 1700000000000,
+      pelangganSyncId: "cust_protected",
+      jumlah: 2,
+      harga_satuan: 6000,
+      total_harga: 12000,
+      total_komisi: 2000,
+      metode_bayar: "Cash",
+      status: "Lunas",
+      uangMuka: 0,
+      sisaKasbon: 0,
+      updatedAt: 1700000008000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // T-1: Staff cannot create a new customer with custom harga_khusus or non-zero initial sisa_kasbon
+  await assertFails(
+    sDb.collection("depots").doc(DEPOT_ID).collection("pelanggan").doc("cust_staff_custom_price").set({
+      syncId: "cust_staff_custom_price",
+      nama: "Cust Diskon Ilegal",
+      alamat: "Jl. Test",
+      no_hp: "081999",
+      sisa_kasbon: 0,
+      harga_khusus: 1000,
+      updatedAt: 1700000009000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  await assertFails(
+    sDb.collection("depots").doc(DEPOT_ID).collection("pelanggan").doc("cust_staff_initial_kasbon").set({
+      syncId: "cust_staff_initial_kasbon",
+      nama: "Cust Kasbon Awal",
+      alamat: "Jl. Test",
+      no_hp: "081888",
+      sisa_kasbon: 50000,
+      harga_khusus: null,
+      updatedAt: 1700000009000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // T-1: Staff CAN create a new customer with harga_khusus: null and sisa_kasbon: 0
+  await assertSucceeds(
+    sDb.collection("depots").doc(DEPOT_ID).collection("pelanggan").doc("cust_staff_valid").set({
+      syncId: "cust_staff_valid",
+      nama: "Cust Valid Staff",
+      alamat: "Jl. Valid",
+      no_hp: "081777",
+      sisa_kasbon: 0,
+      harga_khusus: null,
+      updatedAt: 1700000010000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // T-1: Staff cannot alter jumlah_bayar on an existing kasbon_log
+  const klRef = sDb.collection("depots").doc(DEPOT_ID).collection("kasbon_logs").doc("kl_immutable");
+  await assertSucceeds(
+    klRef.set({
+      syncId: "kl_immutable",
+      pelangganSyncId: "cust_protected",
+      tanggal: 1700000010000,
+      jumlah_bayar: 10000,
+      sisa_kasbon_sebelum: 50000,
+      sisa_kasbon_sesudah: 40000,
+      metode_bayar: "Cash",
+      catatan: "Cicilan 1",
+      updatedAt: 1700000010000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  await assertFails(
+    klRef.set({
+      syncId: "kl_immutable",
+      pelangganSyncId: "cust_protected",
+      tanggal: 1700000010000,
+      jumlah_bayar: 50000,
+      sisa_kasbon_sebelum: 50000,
+      sisa_kasbon_sesudah: 0,
+      metode_bayar: "Cash",
+      catatan: "Dimanipulasi",
+      updatedAt: 1700000011000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // N-1: Staff can delete their own staff_links document during account deletion
+  await assertSucceeds(
+    sDb.collection("staff_links").doc(STAFF_EMAIL).delete()
+  );
+});
 

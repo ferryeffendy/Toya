@@ -27,6 +27,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import com.example.ui.icons.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,11 +41,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -70,10 +74,10 @@ import com.example.ui.components.PerawatanHistoryCard
 import com.example.ui.components.PerawatanHistorySummaryBanner
 import com.example.ui.components.PerawatanQuickGuideDialog
 import com.example.ui.components.PerawatanScheduleCard
+import com.example.ui.components.PerawatanUrgencySectionHeader
 import com.example.ui.components.ReschedulePerawatanBottomSheet
 import com.example.ui.components.RoMembraneHealthTab
 import com.example.ui.components.SkeletonCrossfadeContainer
-import com.example.ui.components.TorenStockTab
 import com.example.ui.components.ToyaAdaptiveTabPillRow
 import com.example.ui.components.ToyaEmptyState
 import com.example.ui.components.ToyaEmptyType
@@ -91,16 +95,17 @@ import com.example.util.PerawatanScheduleFilter
 import com.example.util.PerawatanScheduler
 import com.example.viewmodel.PerawatanViewModel
 import com.example.viewmodel.ToyaViewModel
+import kotlin.math.absoluteValue
+import kotlinx.coroutines.launch
 
 private enum class PerawatanTabKind {
     JADWAL,
     RIWAYAT,
-    CEK_MEMBRAN,
-    STOK_TOREN
+    CEK_MEMBRAN
 }
 
 /**
- * Halaman Menu Perawatan khusus Pemilik Depot yang adaptif terhadap tipe depot (RO / Mineral / Keduanya),
+ * Halaman Menu Perawatan khusus Pemilik Depot Air RO,
  * dilengkapi Skor Kesehatan Terpadu, panduan singkat 1-ketukan, aksi selesai massal + SOP checklist,
  * grafik analitik tren TDS & biaya 6 bulan, filter komponen riwayat, serta integrasi lintas tab.
  */
@@ -121,11 +126,9 @@ fun PerawatanScreen(
     val isInitialDataLoaded by viewModel.isInitialDataLoaded.collectAsStateWithLifecycle()
     val overview by perawatanViewModel.perawatanOverviewState.collectAsStateWithLifecycle()
     val logs by perawatanViewModel.allPerawatanLogs.collectAsStateWithLifecycle()
-    val depotProfile by viewModel.depotProfile.collectAsStateWithLifecycle()
     val roMembraneState by perawatanViewModel.roMembraneUiState.collectAsStateWithLifecycle()
     val cipCalculatorState by perawatanViewModel.cipCalculatorUiState.collectAsStateWithLifecycle()
     val roMembraneSubTab by perawatanViewModel.roMembraneSubTab.collectAsStateWithLifecycle()
-    val tangkiRefills by perawatanViewModel.allTangkiRefill.collectAsStateWithLifecycle()
     val isImeVisible = rememberIsImeVisible()
 
     val evaluations = overview.evaluations
@@ -133,42 +136,49 @@ fun PerawatanScreen(
     val missingTemplateCount = overview.missingTemplateCount
     val componentMetricsMap = overview.componentMetricsMap
 
-    val availableTabs = remember(overview.supportsRo, overview.supportsMineral) {
-        buildList {
-            add(PerawatanTabKind.JADWAL)
-            add(PerawatanTabKind.RIWAYAT)
-            if (overview.supportsRo) {
-                add(PerawatanTabKind.CEK_MEMBRAN)
-            }
-            if (overview.supportsMineral) {
-                add(PerawatanTabKind.STOK_TOREN)
-            }
-        }
+    val availableTabs = remember {
+        listOf(
+            PerawatanTabKind.JADWAL,
+            PerawatanTabKind.RIWAYAT,
+            PerawatanTabKind.CEK_MEMBRAN
+        )
     }
 
     val requestedPerawatanTab by perawatanViewModel.requestedPerawatanTab.collectAsStateWithLifecycle()
     var activeTabKind by rememberSaveable { mutableStateOf(PerawatanTabKind.JADWAL) }
-    LaunchedEffect(availableTabs) {
-        if (activeTabKind !in availableTabs) {
-            activeTabKind = PerawatanTabKind.JADWAL
-        }
-    }
-    LaunchedEffect(requestedPerawatanTab, availableTabs) {
+    LaunchedEffect(requestedPerawatanTab) {
         val target = requestedPerawatanTab ?: return@LaunchedEffect
         val targetKind = when (target) {
             0 -> PerawatanTabKind.JADWAL
             1 -> PerawatanTabKind.RIWAYAT
-            2 -> if (PerawatanTabKind.CEK_MEMBRAN in availableTabs) PerawatanTabKind.CEK_MEMBRAN else PerawatanTabKind.JADWAL
-            3 -> if (PerawatanTabKind.STOK_TOREN in availableTabs) PerawatanTabKind.STOK_TOREN else PerawatanTabKind.JADWAL
+            2 -> PerawatanTabKind.CEK_MEMBRAN
             else -> PerawatanTabKind.JADWAL
         }
         activeTabKind = targetKind
         perawatanViewModel.consumeRequestedPerawatanTab()
     }
     val selectedTabIndex = availableTabs.indexOf(activeTabKind).coerceAtLeast(0)
+    val pagerState = rememberPagerState(
+        initialPage = selectedTabIndex,
+        pageCount = { availableTabs.size }
+    )
+    val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(selectedTabIndex, availableTabs.size) {
+        if (selectedTabIndex in availableTabs.indices && pagerState.currentPage != selectedTabIndex) {
+            pagerState.animateScrollToPage(selectedTabIndex)
+        }
+    }
+    LaunchedEffect(pagerState.settledPage, availableTabs) {
+        val settledKind = availableTabs.getOrNull(pagerState.settledPage)
+        if (settledKind != null && settledKind != activeTabKind) {
+            activeTabKind = settledKind
+        }
+    }
 
     var jadwalFilter by rememberSaveable { mutableStateOf(PerawatanScheduleFilter.SEMUA) }
     var jadwalQuery by rememberSaveable { mutableStateOf("") }
+    var expandedScheduleIds by rememberSaveable { mutableStateOf(listOf<String>()) }
 
     var riwayatPeriod by rememberSaveable { mutableStateOf(PerawatanHistoryPeriodFilter.SEMUA) }
     var riwayatComponent by rememberSaveable { mutableStateOf<String?>(null) }
@@ -189,6 +199,12 @@ fun PerawatanScreen(
     }
     val filteredEvaluations = remember(evaluations, jadwalFilter, jadwalQuery) {
         PerawatanScheduler.filterEvaluations(evaluations, jadwalFilter, jadwalQuery)
+    }
+    val urgentFilteredEvaluations = remember(filteredEvaluations) {
+        filteredEvaluations.filter { it.isReminderDue }
+    }
+    val safeFilteredEvaluations = remember(filteredEvaluations) {
+        filteredEvaluations.filterNot { it.isReminderDue }
     }
 
     LaunchedEffect(overview.availableLogComponents) {
@@ -223,17 +239,14 @@ fun PerawatanScreen(
             val jadwalTitle = stringResource(R.string.perawatan_tab_jadwal, evaluations.size)
             val riwayatTitle = stringResource(R.string.tx_tab_riwayat_count, logs.size)
             val membranTitle = stringResource(R.string.perawatan_tab_cek_membran)
-            val torenTitle = stringResource(R.string.perawatan_tab_stok_toren)
 
             val perawatanTabItems = remember(
                 availableTabs,
                 jadwalTitle,
                 riwayatTitle,
                 membranTitle,
-                torenTitle,
                 scheduleStats.dueActionCount,
-                scheduleStats.overdueCount,
-                overview.healthSummary.isTorenLowStock
+                scheduleStats.overdueCount
             ) {
                 availableTabs.map { tabKind ->
                     when (tabKind) {
@@ -243,27 +256,19 @@ fun PerawatanScreen(
                             isUrgentBadge = scheduleStats.overdueCount > 0,
                             testTag = "tab_jadwal_perawatan",
                             icon = IconixtoIcons.Linear.Schedule,
-                            selectedIcon = IconixtoIcons.Linear.Schedule
+                            selectedIcon = IconixtoIcons.Bulk.Schedule
                         )
                         PerawatanTabKind.RIWAYAT -> ToyaTabPillItem(
                             label = riwayatTitle,
                             testTag = "tab_riwayat_perawatan",
                             icon = IconixtoIcons.Linear.FactCheck,
-                            selectedIcon = IconixtoIcons.Linear.FactCheck
+                            selectedIcon = IconixtoIcons.Bulk.FactCheck
                         )
                         PerawatanTabKind.CEK_MEMBRAN -> ToyaTabPillItem(
                             label = membranTitle,
                             testTag = "tab_cek_membran_perawatan",
                             icon = IconixtoIcons.Linear.Science,
-                            selectedIcon = IconixtoIcons.Linear.Science
-                        )
-                        PerawatanTabKind.STOK_TOREN -> ToyaTabPillItem(
-                            label = torenTitle,
-                            badgeCount = if (overview.healthSummary.isTorenLowStock) 1 else null,
-                            isUrgentBadge = overview.healthSummary.isTorenLowStock,
-                            testTag = "tab_stok_toren_perawatan",
-                            icon = IconixtoIcons.Linear.WaterDrop,
-                            selectedIcon = IconixtoIcons.Linear.WaterDrop
+                            selectedIcon = IconixtoIcons.Bulk.Science
                         )
                     }
                 }
@@ -271,20 +276,35 @@ fun PerawatanScreen(
 
             ToyaAdaptiveTabPillRow(
                 items = perawatanTabItems,
-                selectedIndex = selectedTabIndex,
+                selectedIndex = pagerState.currentPage.coerceIn(0, (availableTabs.size - 1).coerceAtLeast(0)),
                 onSelect = { idx ->
-                    availableTabs.getOrNull(idx)?.let { activeTabKind = it }
+                    availableTabs.getOrNull(idx)?.let { tab ->
+                        activeTabKind = tab
+                        coroutineScope.launch {
+                            pagerState.animateScrollToPage(idx)
+                        }
+                    }
                 }
             )
 
-            AnimatedContent(
-                targetState = activeTabKind,
-                transitionSpec = {
-                    fadeIn(tween(200)) togetherWith fadeOut(tween(150))
-                },
-                label = "perawatan_tab_transition",
-                modifier = Modifier.weight(1f).fillMaxWidth()
-            ) { currentTab ->
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) { pageIndex ->
+                val currentTab = availableTabs.getOrElse(pageIndex) { PerawatanTabKind.JADWAL }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val pageOffset = (pagerState.currentPage - pageIndex) + pagerState.currentPageOffsetFraction
+                            alpha = (1f - (pageOffset.absoluteValue * 0.35f)).coerceIn(0.5f, 1f)
+                            val pageScale = (1f - (pageOffset.absoluteValue * 0.04f)).coerceIn(0.96f, 1f)
+                            scaleX = pageScale
+                            scaleY = pageScale
+                        }
+                ) {
             when (currentTab) {
                 PerawatanTabKind.JADWAL -> {
                     SkeletonCrossfadeContainer(
@@ -340,15 +360,8 @@ fun PerawatanScreen(
                                             }
                                         },
                                         onJumpCekMembran = {
-                                            if (overview.supportsRo) {
-                                                perawatanViewModel.setRoMembraneSubTab(0)
-                                                activeTabKind = PerawatanTabKind.CEK_MEMBRAN
-                                            }
-                                        },
-                                        onJumpStokToren = {
-                                            if (overview.supportsMineral) {
-                                                activeTabKind = PerawatanTabKind.STOK_TOREN
-                                            }
+                                            perawatanViewModel.setRoMembraneSubTab(0)
+                                            activeTabKind = PerawatanTabKind.CEK_MEMBRAN
                                         },
                                         onRestoreDefaults = { perawatanViewModel.restoreMissingDefaultPerawatan() },
                                         onRetrySync = { viewModel.retryPendingSyncNow() }
@@ -463,64 +476,115 @@ fun PerawatanScreen(
                                         }
                                     }
                                     else -> {
-                                        items(
-                                            filteredEvaluations,
-                                            key = { it.item.syncId },
-                                            contentType = { "perawatan_schedule_card" }
-                                        ) { eval ->
-                                            val isCekTds = overview.supportsRo && (
-                                                eval.item.syncId == "default_perawatan_cek_tds" ||
+                                        val showUrgencyHeaders = jadwalFilter == PerawatanScheduleFilter.SEMUA &&
+                                            urgentFilteredEvaluations.isNotEmpty() &&
+                                            safeFilteredEvaluations.isNotEmpty()
+
+                                        val renderScheduleList: (List<com.example.util.PerawatanEvaluation>) -> Unit = { list ->
+                                            items(
+                                                list,
+                                                key = { it.item.syncId },
+                                                contentType = { "perawatan_schedule_card" }
+                                            ) { eval ->
+                                                val isCekTds = eval.item.syncId == "default_perawatan_cek_tds" ||
                                                     eval.item.nama.contains("tds", ignoreCase = true)
-                                                )
-                                            val isMembranRo = overview.supportsRo && (
-                                                eval.item.syncId == "default_perawatan_membran_ro" ||
+                                                val isMembranRo = eval.item.syncId == "default_perawatan_membran_ro" ||
                                                     eval.item.nama.contains("membran", ignoreCase = true)
+                                                val quickLabel = when {
+                                                    isCekTds -> stringResource(R.string.perawatan_btn_quick_check_tds)
+                                                    isMembranRo -> stringResource(R.string.perawatan_btn_quick_cip)
+                                                    else -> null
+                                                }
+                                                val quickAction: (() -> Unit)? = when {
+                                                    isCekTds -> {
+                                                        {
+                                                            perawatanViewModel.setRoMembraneSubTab(0)
+                                                            activeTabKind = PerawatanTabKind.CEK_MEMBRAN
+                                                        }
+                                                    }
+                                                    isMembranRo -> {
+                                                        {
+                                                            perawatanViewModel.setRoMembraneSubTab(1)
+                                                            activeTabKind = PerawatanTabKind.CEK_MEMBRAN
+                                                        }
+                                                    }
+                                                    else -> null
+                                                }
+                                                val syncId = eval.item.syncId
+                                                val isExpanded = syncId in expandedScheduleIds
+                                                PerawatanScheduleCard(
+                                                    evaluation = eval,
+                                                    metrics = componentMetricsMap[syncId],
+                                                    searchQuery = jadwalQuery,
+                                                    onComplete = { itemToComplete = eval.item },
+                                                    onSnooze = { itemToSnooze = eval.item },
+                                                    onEdit = {
+                                                        itemToEdit = eval.item
+                                                        showAddEditSheet = true
+                                                    },
+                                                    onDelete = { itemToDelete = eval.item },
+                                                    isExpanded = isExpanded,
+                                                    onToggleExpand = {
+                                                        expandedScheduleIds = if (isExpanded) {
+                                                            expandedScheduleIds - syncId
+                                                        } else {
+                                                            expandedScheduleIds + syncId
+                                                        }
+                                                    },
+                                                    quickToolLabel = quickLabel,
+                                                    onQuickToolClick = quickAction
                                                 )
-                                            val isCuciTangki = overview.supportsMineral && (
-                                                eval.item.syncId == "default_perawatan_cuci_tangki" ||
-                                                    eval.item.nama.contains("tangki", ignoreCase = true) ||
-                                                    eval.item.nama.contains("toren", ignoreCase = true)
+                                            }
+                                        }
+
+                                        if (showUrgencyHeaders) {
+                                            item(
+                                                span = { GridItemSpan(maxLineSpan) },
+                                                key = "header_group_urgent"
+                                            ) {
+                                                val hasOverdue = urgentFilteredEvaluations.any {
+                                                    it.status == com.example.util.PerawatanStatus.TERLAMBAT
+                                                }
+                                                PerawatanUrgencySectionHeader(
+                                                    title = stringResource(R.string.perawatan_group_urgent_title),
+                                                    count = urgentFilteredEvaluations.size,
+                                                    accentColor = if (hasOverdue) {
+                                                        MaterialTheme.colorScheme.error
+                                                    } else {
+                                                        MaterialTheme.toyaColors.warning
+                                                    },
+                                                    badgeContainerColor = if (hasOverdue) {
+                                                        MaterialTheme.colorScheme.errorContainer
+                                                    } else {
+                                                        MaterialTheme.toyaColors.warningContainer
+                                                    },
+                                                    badgeContentColor = if (hasOverdue) {
+                                                        MaterialTheme.colorScheme.onErrorContainer
+                                                    } else {
+                                                        MaterialTheme.toyaColors.onWarningContainer
+                                                    },
+                                                    testTag = "header_perawatan_group_urgent"
                                                 )
-                                            val quickLabel = when {
-                                                isCekTds -> stringResource(R.string.perawatan_btn_quick_check_tds)
-                                                isMembranRo -> stringResource(R.string.perawatan_btn_quick_cip)
-                                                isCuciTangki -> stringResource(R.string.perawatan_btn_quick_toren)
-                                                else -> null
                                             }
-                                            val quickAction: (() -> Unit)? = when {
-                                                isCekTds -> {
-                                                    {
-                                                        perawatanViewModel.setRoMembraneSubTab(0)
-                                                        activeTabKind = PerawatanTabKind.CEK_MEMBRAN
-                                                    }
-                                                }
-                                                isMembranRo -> {
-                                                    {
-                                                        perawatanViewModel.setRoMembraneSubTab(1)
-                                                        activeTabKind = PerawatanTabKind.CEK_MEMBRAN
-                                                    }
-                                                }
-                                                isCuciTangki -> {
-                                                    {
-                                                        activeTabKind = PerawatanTabKind.STOK_TOREN
-                                                    }
-                                                }
-                                                else -> null
+                                            renderScheduleList(urgentFilteredEvaluations)
+
+                                            item(
+                                                span = { GridItemSpan(maxLineSpan) },
+                                                key = "header_group_safe"
+                                            ) {
+                                                PerawatanUrgencySectionHeader(
+                                                    title = stringResource(R.string.perawatan_group_safe_title),
+                                                    count = safeFilteredEvaluations.size,
+                                                    accentColor = MaterialTheme.toyaColors.success,
+                                                    badgeContainerColor = MaterialTheme.toyaColors.successContainer,
+                                                    badgeContentColor = MaterialTheme.toyaColors.onSuccessContainer,
+                                                    testTag = "header_perawatan_group_safe",
+                                                    modifier = Modifier.padding(top = 6.dp)
+                                                )
                                             }
-                                            PerawatanScheduleCard(
-                                                evaluation = eval,
-                                                metrics = componentMetricsMap[eval.item.syncId],
-                                                searchQuery = jadwalQuery,
-                                                onComplete = { itemToComplete = eval.item },
-                                                onSnooze = { itemToSnooze = eval.item },
-                                                onEdit = {
-                                                    itemToEdit = eval.item
-                                                    showAddEditSheet = true
-                                                },
-                                                onDelete = { itemToDelete = eval.item },
-                                                quickToolLabel = quickLabel,
-                                                onQuickToolClick = quickAction
-                                            )
+                                            renderScheduleList(safeFilteredEvaluations)
+                                        } else {
+                                            renderScheduleList(filteredEvaluations)
                                         }
                                     }
                                 }
@@ -555,16 +619,13 @@ fun PerawatanScreen(
                         ) {
                             item(span = { GridItemSpan(maxLineSpan) }, key = "analytics_panel") {
                                 PerawatanAnalyticsPanel(
-                                    supportsRo = overview.supportsRo,
                                     tdsPoints = overview.tdsTrendPoints,
                                     tdsDirection = overview.tdsTrendDirection,
                                     monthlyCosts = overview.monthlyCostPoints,
                                     componentBreakdown = overview.componentCostBreakdown,
                                     onStartMeasureTds = {
-                                        if (overview.supportsRo) {
-                                            perawatanViewModel.setRoMembraneSubTab(0)
-                                            activeTabKind = PerawatanTabKind.CEK_MEMBRAN
-                                        }
+                                        perawatanViewModel.setRoMembraneSubTab(0)
+                                        activeTabKind = PerawatanTabKind.CEK_MEMBRAN
                                     }
                                 )
                             }
@@ -705,13 +766,13 @@ fun PerawatanScreen(
                                     label = healthSubTabLabel,
                                     testTag = "subtab_ro_health",
                                     icon = IconixtoIcons.Linear.HealthAndSafety,
-                                    selectedIcon = IconixtoIcons.Linear.HealthAndSafety
+                                    selectedIcon = IconixtoIcons.Bulk.HealthAndSafety
                                 ),
                                 ToyaTabPillItem(
                                     label = cipSubTabLabel,
                                     testTag = "subtab_ro_cip",
                                     icon = IconixtoIcons.Linear.CleaningServices,
-                                    selectedIcon = IconixtoIcons.Linear.CleaningServices
+                                    selectedIcon = IconixtoIcons.Bulk.CleaningServices
                                 )
                             )
                         }
@@ -796,32 +857,8 @@ fun PerawatanScreen(
                         }
                     }
                 }
-                PerawatanTabKind.STOK_TOREN -> {
-                    TorenStockTab(
-                        depotProfile = depotProfile,
-                        tangkiRefills = tangkiRefills,
-                        isOwner = !viewModel.isUserKaryawan() && depotProfile.isOwnerRole(),
-                        precomputedSoldMineralGallons = overview.soldMineralGallons,
-                        linkedCuciTangkiSchedule = overview.linkedCuciTangkiSchedule,
-                        onRecordRefill = { vol, price, supplier, notes, autoExpense ->
-                            perawatanViewModel.catatBeliAirTangki(
-                                volumeLiter = vol,
-                                totalHarga = price,
-                                namaPemasok = supplier,
-                                catatan = notes,
-                                catatKePengeluaran = autoExpense
-                            )
-                        },
-                        onDeleteRefill = perawatanViewModel::hapusBeliAirTangki,
-                        onAdjustStock = { newStock, newCap ->
-                            perawatanViewModel.sesuaikanStokToren(newStock, newCap)
-                        },
-                        onKurasToren = { recordLog ->
-                            perawatanViewModel.kurasToren(recordCuciTangkiLog = recordLog)
-                        }
-                    )
-                }
             }
+                }
             }
         }
 
@@ -831,7 +868,6 @@ fun PerawatanScreen(
             exit = fadeOut() + scaleOut(),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
                 .padding(ToyaSpacing.pageHorizontal)
         ) {
             ToyaKeycapFab(
@@ -869,7 +905,6 @@ fun PerawatanScreen(
     if (showAddEditSheet) {
         PerawatanFormBottomSheet(
             initialItem = itemToEdit,
-            depotType = overview.depotType,
             onDismiss = { showAddEditSheet = false },
             onSave = { nama, intervalHari, jadwalBerikutnya ->
                 val editing = itemToEdit

@@ -9,8 +9,11 @@
     <string name="action_sign_out">Keluar</string>
     <string name="action_retry">Coba Lagi</string>
     <string name="action_reset">Reset</string>
+    <string name="action_select">Pilih</string>
     <string name="unit_galon">Galon</string>
     <string name="filter_all">Semua</string>
+    <string name="date_picker_single_title">Pilih Tanggal</string>
+    <string name="date_picker_range_title">Pilih Rentang Tanggal</string>
     <string name="date_picker_start_title">Pilih Tanggal Mulai</string>
     <string name="date_picker_end_title">Pilih Tanggal Akhir</string>
 
@@ -22,9 +25,9 @@
     <string name="dashboard_header_greeting_date_fmt">%1$s • %2$s</string>
     <string name="dashboard_header_edit_profile_cd">Ubah profil dan kop struk depot</string>
     <string name="dashboard_header_maintenance_due_cd">Ada jadwal perawatan mesin RO jatuh tempo</string>
-    <string name="dashboard_revoked_banner">Akun ini lagi dinonaktifkan pemilik depot. Hubungi pemilik dulu ya buat aktifkan lagi.</string>
+    <string name="dashboard_revoked_banner">Akun ini sedang dinonaktifkan oleh pemilik depot. Hubungi pemilik untuk mengaktifkan kembali.</string>
     <string name="dashboard_hero_staff_deposit">Setoran Tunai</string>
-    <string name="dashboard_hero_owner_revenue">Omzet Masuk</string>
+    <string name="dashboard_hero_owner_revenue">Kas Masuk</string>
     <string name="dashboard_net_profit_label">Laba Bersih</string>
     <string name="dashboard_staff_commission_today">Komisi Hari Ini</string>
     <string name="dashboard_perawatan_title">Perawatan Mesin RO (%1$d)</string>
@@ -34,7 +37,7 @@
     <string name="dashboard_menu_pelanggan_badge_count">%1$s Pelanggan</string>
     <string name="dashboard_menu_pelanggan_cd">Pelanggan, %1$s pelanggan</string>
     <string name="dashboard_staff_sign_out_title">Keluar Akun Karyawan</string>
-    <string name="dashboard_staff_sign_out_message">Mau keluar dari akun Google ini sekarang?</string>
+    <string name="dashboard_staff_sign_out_message">Keluar dari akun Google ini sekarang?</string>
     <string name="dashboard_perawatan_status_overdue">%1$d terlambat</string>
     <string name="dashboard_perawatan_status_today">%1$d hari ini</string>
     <string name="dashboard_perawatan_status_soon">%1$d H-3</string>
@@ -63,9 +66,12 @@
     <string name="laporan_period_weekly">Mingguan</string>
     <string name="laporan_period_monthly">Bulanan</string>
     <string name="laporan_period_yearly">Tahunan</string>
-    <string name="laporan_loading">Sebentar, lagi siapkan laporan…</string>
+    <string name="laporan_period_galon_count_fmt">%1$s Galon</string>
+    <string name="laporan_period_tx_count_fmt">%1$s Nota</string>
+    <string name="laporan_period_daily_avg_short_fmt">~%1$s gln/hr</string>
+    <string name="laporan_loading">Menyiapkan laporan…</string>
     <string name="laporan_empty_title">Belum ada transaksi di rentang ini</string>
-    <string name="laporan_empty_subtitle">Masih kosong nih. Coba ganti tanggal lain atau catat transaksi dulu.</string>
+    <string name="laporan_empty_subtitle">Belum ada transaksi pada periode ini. Coba pilih rentang tanggal lain atau catat penjualan terlebih dahulu.</string>
     <string name="laporan_profit_label">LABA BERSIH</string>
     <string name="laporan_loss_label">RUGI BERSIH</string>
     <string name="laporan_profit_desc">Uang masuk dikurangi biaya &amp; komisi</string>
@@ -162,7 +168,7 @@
     <string name="laporan_filter_subtotal_tx">Menampilkan %1$d nota • %2$s Galon • %3$s</string>
     <string name="laporan_filter_subtotal_pelunasan">Menampilkan %1$d pelunasan • %2$s</string>
     <string name="laporan_filter_subtotal_pengeluaran">Menampilkan %1$d pengeluaran • %2$s</string>
-    <string name="laporan_filter_empty_match">Nggak ada catatan yang cocok sama filter atau pencarianmu.</string>
+    <string name="laporan_filter_empty_match">Tidak ada catatan yang cocok dengan filter atau pencarian Anda.</string>
     <string name="laporan_filter_reset">Reset Filter</string>
     <string name="laporan_tx_meta_row">%1$s • %2$s • Komisi: %3$s</string>
     <string name="laporan_tx_dp_meta">Terbayar: %1$s • Sisa: %2$s</string>
@@ -172,8 +178,8 @@
     <!-- Pengeluaran -->
     <string name="pengeluaran_search_placeholder">Cari pengeluaran, kategori, nominal…</string>
     <string name="pengeluaran_empty_title">Belum Ada Pengeluaran</string>
-    <string name="pengeluaran_empty_filtered_title">Nggak Ketemu</string>
-    <string name="pengeluaran_empty_subtitle">Catat belanja listrik, tisu &amp; segel, atau bensin kurir biar hitungan laba bersih pas.</string>
+    <string name="pengeluaran_empty_filtered_title">Tidak Ditemukan</string>
+    <string name="pengeluaran_empty_subtitle">Catat belanja listrik, tisu &amp; segel, atau bensin kurir agar hitungan laba bersih akurat.</string>
     <string name="pengeluaran_empty_filtered_subtitle">Belum ada pengeluaran di tanggal dan kategori ini.</string>
     <string name="pengeluaran_sheet_title">Catat Pengeluaran</string>
     <string name="pengeluaran_sheet_subtitle">Biaya operasional depot &amp; antar</string>
@@ -183,10 +189,10 @@
     <string name="pengeluaran_name_hint">Contoh: Segel galon, Listrik</string>
     <string name="pengeluaran_category_label">Kategori</string>
     <string name="pengeluaran_nominal_label">Nominal (Rp) *</string>
-    <string name="pengeluaran_error_name_required">Nama pengeluarannya diisi dulu ya</string>
-    <string name="pengeluaran_error_invalid_nominal">Nominalnya belum pas nih, cek lagi ya</string>
+    <string name="pengeluaran_error_name_required">Nama pengeluaran wajib diisi.</string>
+    <string name="pengeluaran_error_invalid_nominal">Nominal pengeluaran tidak valid. Periksa kembali angka yang dimasukkan.</string>
     <string name="pengeluaran_delete_title">Hapus Catatan Ini?</string>
-    <string name="pengeluaran_delete_message">Yakin mau hapus \"%1$s\" (%2$s)?</string>
+    <string name="pengeluaran_delete_message">Hapus catatan pengeluaran \"%1$s\" (%2$s)?</string>
     <string name="pengeluaran_reset_date_cd">Reset tanggal</string>
     <string name="pengeluaran_btn_save_changes">Simpan Perubahan</string>
     <string name="pengeluaran_btn_cancel">Batal</string>
@@ -206,8 +212,8 @@
     <string name="pengeluaran_summary_search">Hasil Cari (%1$s • %2$s)</string>
     <string name="pengeluaran_avg_per_item">Rata-rata %1$s / catatan</string>
     <string name="pengeluaran_proportion_title">Proporsi per Kategori</string>
-    <string name="pengeluaran_proportion_tap_hint">Ketuk kategori buat filter</string>
-    <string name="pengeluaran_proportion_filter_active">Filter: %1$s (Ketuk lagi buat tampilkan semua)</string>
+    <string name="pengeluaran_proportion_tap_hint">Ketuk kategori untuk memfilter</string>
+    <string name="pengeluaran_proportion_filter_active">Filter: %1$s (Ketuk lagi untuk menampilkan semua)</string>
     <string name="pengeluaran_proportion_expand_cd">Tampilkan rincian proporsi</string>
     <string name="pengeluaran_proportion_collapse_cd">Sembunyikan rincian proporsi</string>
     <string name="pengeluaran_group_yesterday">Kemarin</string>
@@ -215,7 +221,7 @@
     <string name="pengeluaran_nominal_prefix">Rp </string>
     <string name="pengeluaran_deleted_snackbar">\"%1$s\" dihapus</string>
     <string name="pengeluaran_restored_snackbar">\"%1$s\" dikembalikan</string>
-    <string name="pengeluaran_undo_action">Batalin</string>
+    <string name="pengeluaran_undo_action">Batalkan</string>
 
     <!-- Settings & Cloud Sync -->
     <string name="settings_profile_default_owner">Pemilik Depot</string>
@@ -233,33 +239,33 @@
     <string name="settings_menu_perawatan_subtitle_alert">%1$d jadwal • %2$d perlu dicek</string>
     <string name="settings_section_sync">Data Online Antar HP</string>
     <string name="settings_sync_title">Simpan Online Otomatis</string>
-    <string name="settings_sync_subtitle">Data otomatis nyambung di semua HP</string>
-    <string name="settings_sync_offline_note">Tetap jalan tanpa sinyal • Aman tersimpan di HP</string>
-    <string name="settings_sync_pending_count">%1$d nota lagi nunggu sinyal buat dikirim</string>
+    <string name="settings_sync_subtitle">Data tersinkron otomatis di semua perangkat</string>
+    <string name="settings_sync_offline_note">Tetap aktif tanpa sinyal • Tersimpan aman di perangkat</string>
+    <string name="settings_sync_pending_count">%1$d nota menunggu koneksi untuk disinkronkan</string>
     <string name="settings_sync_last_synced">Terakhir diperbarui: %1$s</string>
     <string name="settings_sync_realtime_note">Setiap perubahan langsung tersimpan online.</string>
-    <string name="settings_sync_push_progress">Lagi kirim cadangan ke online…</string>
-    <string name="settings_sync_pull_progress">Lagi ambil data dari cadangan online…</string>
-    <string name="settings_sync_error_title">Belum Bisa Simpan Online</string>
-    <string name="settings_sync_error_default">Cek sambungan internetnya dulu ya.</string>
+    <string name="settings_sync_push_progress">Mengirim cadangan ke online…</string>
+    <string name="settings_sync_pull_progress">Mengambil data dari cadangan online…</string>
+    <string name="settings_sync_error_title">Gagal Menyimpan Online</string>
+    <string name="settings_sync_error_default">Periksa koneksi internet Anda lalu coba lagi.</string>
     <string name="settings_sync_btn_backup">Cadangkan</string>
     <string name="settings_sync_btn_restore">Ambil Data</string>
     <string name="settings_sync_btn_restoring">Mengambil…</string>
     <string name="settings_sync_restore_dialog_title">Tarik Data dari Online?</string>
-    <string name="settings_sync_restore_dialog_msg">Data pelanggan, produk, kurir, dan nota dari cadangan online akan digabung ke HP ini. Lanjut?</string>
+    <string name="settings_sync_restore_dialog_msg">Data pelanggan, produk, kurir, dan nota dari cadangan online akan digabung ke perangkat ini. Lanjutkan?</string>
     <string name="settings_sign_out_title">Keluar dari Akun?</string>
-    <string name="settings_sign_out_msg">Nanti tinggal masuk lagi pakai akun Google kalau mau buka data depot.</string>
+    <string name="settings_sign_out_msg">Masuk kembali dengan akun Google ini kapan saja untuk mengakses data depot.</string>
     <string name="settings_section_backup">Laporan &amp; File Cadangan</string>
     <string name="settings_backup_btn_json">File Cadangan</string>
     <string name="settings_backup_btn_excel">Laporan Excel</string>
     <string name="settings_backup_btn_restore_file">Pulihkan Cadangan</string>
     <string name="settings_backup_btn_restore_auto">Pulihkan Lokal</string>
-    <string name="settings_backup_note">Simpan Laporan Excel buat pembukuan atau File Cadangan buat jaga-jaga di HP.</string>
+    <string name="settings_backup_note">Simpan laporan Excel untuk pembukuan atau file cadangan lokal di perangkat ini.</string>
     <string name="settings_backup_dialog_auto_title">Pulihkan dari Cadangan HP?</string>
-    <string name="settings_backup_dialog_auto_msg">Nota dan data pelanggan di HP ini akan digabung dengan cadangan otomatis terakhir. Mau lanjut?</string>
+    <string name="settings_backup_dialog_auto_msg">Nota dan data pelanggan di perangkat ini akan digabung dengan cadangan otomatis terakhir. Lanjutkan?</string>
     <string name="settings_backup_dialog_auto_confirm">Ya, Pulihkan</string>
-    <string name="settings_export_json_success">Sip, file cadangan sudah siap dikirim atau disimpan</string>
-    <string name="settings_export_csv_success">Sip, laporan Excel sudah siap</string>
+    <string name="settings_export_json_success">File cadangan siap dikirim atau disimpan</string>
+    <string name="settings_export_csv_success">Laporan Excel siap dikirim atau disimpan</string>
     <string name="settings_section_about">Tentang Aplikasi</string>
     <string name="settings_about_app_name">TOYA</string>
     <string name="settings_about_app_desc">Antar, Catat, Rawat • Kasir Depot Air Minum</string>
@@ -272,26 +278,26 @@
     <string name="settings_about_status_connected">Terhubung</string>
 
     <!-- Revoked Access & Session -->
-    <string name="session_preparing_title">Sebentar, lagi siapkan akun…</string>
-    <string name="session_preparing_subtitle">Lagi bersihkan data akun sebelumnya biar nggak campur.</string>
-    <string name="revoked_access_title">Akses Lagi Ditutup</string>
-    <string name="revoked_access_message">Pemilik depot lagi menonaktifkan akun ini, jadi belum bisa buat nota baru. Hubungi pemilik dulu ya untuk buka aksesnya lagi.</string>
-    <string name="revoked_access_local_notice">Biar data depot tetap aman, salinan data di HP ini ikut dibersihkan saat keluar.</string>
+    <string name="session_preparing_title">Menyiapkan akun…</string>
+    <string name="session_preparing_subtitle">Membersihkan data akun sebelumnya agar tidak tercampur.</string>
+    <string name="revoked_access_title">Akses Akun Dinonaktifkan</string>
+    <string name="revoked_access_message">Akses akun ini sedang dinonaktifkan oleh pemilik depot, sehingga pencatatan nota baru ditangguhkan. Hubungi pemilik depot untuk mengaktifkan kembali.</string>
+    <string name="revoked_access_local_notice">Demi keamanan data depot, salinan data di perangkat ini akan dibersihkan saat keluar.</string>
     <string name="revoked_access_sign_out_button">Keluar dari Akun</string>
     <string name="revoked_access_confirm_title">Keluar &amp; Bersihkan Data?</string>
-    <string name="revoked_access_confirm_message">Akun bakal keluar dan salinan data depot di HP ini langsung dibersihkan.</string>
+    <string name="revoked_access_confirm_message">Akun akan keluar dan salinan data depot di perangkat ini akan langsung dibersihkan.</string>
     <string name="revoked_access_confirm_button">Ya, Keluar</string>
 
     <!-- Role Confirmation (Unregistered Account Gate) -->
-    <string name="role_confirm_title">Pilih Peranmu</string>
-    <string name="role_confirm_subtitle">Email %1$s belum tersambung ke depot mana pun.</string>
+    <string name="role_confirm_title">Pilih Peran Anda</string>
+    <string name="role_confirm_subtitle">Email %1$s belum terhubung ke depot mana pun.</string>
     <string name="role_confirm_staff_card_title">Karyawan / Kurir Depot</string>
-    <string name="role_confirm_staff_card_desc">Minta pemilik depot masukkan email %1$s di menu Karyawan &amp; Komisi pada HP Pemilik. Begitu disimpan, layar ini otomatis lanjut masuk.</string>
+    <string name="role_confirm_staff_card_desc">Minta pemilik depot mendaftarkan email %1$s di menu Karyawan &amp; Komisi pada perangkat Pemilik. Setelah disimpan, layar ini akan otomatis melanjutkan.</string>
     <string name="role_confirm_btn_recheck">Cek Ulang</string>
-    <string name="role_confirm_btn_checking">Sebentar, lagi cek tautan depot…</string>
+    <string name="role_confirm_btn_checking">Memeriksa tautan depot…</string>
     <string name="role_confirm_owner_btn">Pemilik Depot Baru (Buka Depot)</string>
     <string name="role_confirm_owner_dialog_title">Buka Depot Baru?</string>
-    <string name="role_confirm_owner_dialog_msg">Pilih ini kalau Anda pemilik usaha depot air (%1$s). Kalau Anda kurir atau karyawan, tekan Batal lalu minta pemilik daftarkan emailnya dulu ya.</string>
+    <string name="role_confirm_owner_dialog_msg">Pilih opsi ini jika Anda adalah pemilik usaha depot air (%1$s). Jika Anda kurir atau karyawan, tekan Batal lalu minta pemilik mendaftarkan email Anda terlebih dahulu.</string>
     <string name="role_confirm_owner_dialog_confirm">Ya, Pemilik Depot</string>
     <string name="role_confirm_sign_out_btn">Ganti Akun Google</string>
     <string name="sync_sheet_switch_to_staff_btn">Akun Karyawan? Sambungkan ke Depot</string>
@@ -307,7 +313,7 @@
     <string name="import_dialog_selected_file">File: %1$s</string>
     <string name="import_dialog_paste_label">Atau tempel teks cadangan:</string>
     <string name="import_dialog_read_success">File cadangan terbaca</string>
-    <string name="import_dialog_read_error">File cadangannya belum kebaca. Coba cek formatnya lagi ya.</string>
+    <string name="import_dialog_read_error">File cadangan belum dapat dibaca. Periksa kembali format filenya.</string>
 
     <!-- Perawatan & Kalkulator Kesehatan Membran RO -->
     <string name="perawatan_tab_jadwal">Jadwal (%1$d)</string>
@@ -373,13 +379,13 @@
     <string name="ro_calc_guide_green">Hijau (Sehat): Rejeksi sesuai datasheet (atau Air Jadi ≤ 10 ppm) &amp; Penurunan Flow &lt; 15%</string>
     <string name="ro_calc_guide_yellow" formatted="false">Kuning (Waspada): Rejeksi turun 2–7% di bawah min. pabrikan (atau 90–96%) atau Penurunan Flow 15–25%</string>
     <string name="ro_calc_guide_red">Merah (Kritis): Rejeksi jauh di bawah min. pabrikan (&lt; 90%) atau Penurunan Flow &gt; 25%</string>
-    <string name="ro_calc_err_required">Isi dulu ya</string>
-    <string name="ro_calc_err_gt_zero">Harus di atas 0 ya</string>
-    <string name="ro_calc_err_negative">Angkanya nggak boleh minus</string>
-    <string name="ro_calc_err_invalid_number">Format angkanya belum pas</string>
-    <string name="ro_calc_err_tds_jadi_exceeds_baku">TDS Air Jadi nggak mungkin lebih tinggi dari Air Baku</string>
-    <string name="ro_calc_err_pair_with_flow">Isi GPD / pilih tipe dulu ya kalau Flow Aktual diisi</string>
-    <string name="ro_calc_err_pair_with_gpd">Isi Flow Aktual dulu ya kalau GPD diisi, atau kosongkan dua-duanya</string>
+    <string name="ro_calc_err_required">Kolom ini wajib diisi</string>
+    <string name="ro_calc_err_gt_zero">Nilai harus lebih besar dari 0</string>
+    <string name="ro_calc_err_negative">Nilai tidak boleh negatif</string>
+    <string name="ro_calc_err_invalid_number">Format angka tidak valid</string>
+    <string name="ro_calc_err_tds_jadi_exceeds_baku">TDS Air Jadi tidak boleh lebih tinggi dari Air Baku</string>
+    <string name="ro_calc_err_pair_with_flow">Isi GPD atau pilih tipe membran jika Flow Aktual diisi</string>
+    <string name="ro_calc_err_pair_with_gpd">Isi Flow Aktual jika GPD diisi, atau kosongkan keduanya</string>
     <string name="ro_calc_err_out_of_range_temp">Suhu air baku biasanya antara 2 – 45 °C</string>
     <string name="ro_calc_subtab_health">Uji Membran</string>
     <string name="ro_calc_subtab_cip">Cuci CIP</string>
@@ -493,12 +499,12 @@
     <string name="pelanggan_form_phone_label">No. HP / WhatsApp</string>
     <string name="pelanggan_form_section_langganan">Pengaturan Langganan (Opsional)</string>
     <string name="pelanggan_form_price_label">Harga Khusus Galon (Rp)</string>
-    <string name="pelanggan_form_price_placeholder">Kosongkan kalau pakai harga biasa</string>
-    <string name="pelanggan_form_price_hint">Kosongkan kalau pakai harga normal.</string>
+    <string name="pelanggan_form_price_placeholder">Kosongkan untuk harga normal</string>
+    <string name="pelanggan_form_price_hint">Kosongkan untuk menggunakan harga normal.</string>
     <string name="pelanggan_form_kurir_label">Kurir Langganan</string>
-    <string name="pelanggan_form_kurir_hint">Kurir ini otomatis kepilih saat buat nota &amp; muncul di daftar HP-nya.</string>
-    <string name="pelanggan_form_error_name">Nama pelanggannya diisi dulu ya</string>
-    <string name="pelanggan_duplicate_warning">Ada pelanggan aktif yang mirip (%1$s). Cek dulu biar nggak dobel ya.</string>
+    <string name="pelanggan_form_kurir_hint">Kurir ini akan terpilih otomatis saat membuat nota &amp; muncul di daftar perangkatnya.</string>
+    <string name="pelanggan_form_error_name">Nama pelanggan wajib diisi</string>
+    <string name="pelanggan_duplicate_warning">Ditemukan pelanggan aktif yang mirip (%1$s). Periksa kembali agar tidak duplikat.</string>
     <string name="pelanggan_detail_total_belanja">Total Belanja</string>
     <string name="pelanggan_detail_galon_order">%1$d Galon • %2$dx Pesan</string>
     <string name="pelanggan_detail_last_order">Terakhir pesan %1$s</string>
@@ -515,7 +521,7 @@
     <string name="pelanggan_kasbon_pay_btn">Bayar Kasbon</string>
     <string name="pelanggan_kasbon_print_cd">Cetak Tagihan</string>
     <string name="pelanggan_kasbon_share_cd">Kirim ke WhatsApp</string>
-    <string name="pelanggan_empty_search_subtitle">Nggak ketemu data untuk \"%1$s\".</string>
+    <string name="pelanggan_empty_search_subtitle">Tidak ditemukan data untuk \"%1$s\".</string>
 
     <!-- CRM Jadwal, Pasif, Ranking & Tindak Lanjut -->
     <string name="crm_jadwal_filter_terlambat">Lewat Jadwal (%1$d)</string>
@@ -546,7 +552,7 @@
     <string name="pelanggan_detail_btn_add_contact">Pilih Kontak</string>
     <string name="pelanggan_detail_btn_manual_phone">Ketik Manual</string>
     <string name="pelanggan_contact_no_number_error">Kontak ini belum ada nomor HP-nya</string>
-    <string name="pelanggan_contact_picker_unavailable">Aplikasi Kontak nggak tersedia di HP ini</string>
+    <string name="pelanggan_contact_picker_unavailable">Aplikasi Kontak tidak tersedia di perangkat ini</string>
     <string name="pelanggan_contact_duplicate_title">Nomor HP Sudah Terdaftar</string>
     <string name="pelanggan_contact_duplicate_body">Nomor %1$s sudah dipakai oleh %2$s. Tetap simpan ke profil %3$s?</string>
     <string name="pelanggan_contact_duplicate_confirm">Tetap Simpan</string>
@@ -579,7 +585,7 @@
     <string name="nav_sub_pengeluaran">Catat belanja &amp; biaya depot</string>
     <string name="nav_sub_laporan">Omzet, laba &amp; ekspor</string>
     <string name="nav_sub_settings">Akun, tampilan &amp; cadangan</string>
-    <string name="nav_sub_perawatan">Servis &amp; stok toren RO</string>
+    <string name="nav_sub_perawatan">Servis &amp; jadwal mesin RO</string>
     <string name="nav_back_home_cd">Kembali ke Beranda</string>
 
     <!-- Auth -->
@@ -590,23 +596,23 @@
     <string name="auth_signing_in">Masuk ke akun…</string>
     <string name="auth_sign_in_google">Masuk dengan Google</string>
     <string name="auth_footer_hint">Gunakan akun Google Pemilik atau Karyawan</string>
-    <string name="auth_err_not_ready">Login belum siap nih. Hubungi pemilik depot ya.</string>
-    <string name="auth_err_google_unreadable">Akun Google-nya belum terbaca. Coba ulangi lagi ya.</string>
-    <string name="auth_err_timeout">Koneksinya lagi lambat nih. Cek internet lalu coba lagi ya.</string>
-    <string name="auth_err_generic">Belum berhasil masuk nih. Coba lagi ya.</string>
+    <string name="auth_err_not_ready">Layanan masuk belum siap. Silakan hubungi pemilik depot.</string>
+    <string name="auth_err_google_unreadable">Akun Google belum terbaca. Silakan coba lagi.</string>
+    <string name="auth_err_timeout">Koneksi internet lambat. Periksa sinyal lalu coba lagi.</string>
+    <string name="auth_err_generic">Belum berhasil masuk. Silakan coba lagi.</string>
 
     <!-- Status Online Sheet & Pills -->
     <string name="sync_sheet_title">Status Data Online</string>
     <string name="sync_sheet_subtitle">Cadangan Online Depot</string>
     <string name="sync_sheet_status_live_title">Online &amp; Aman</string>
     <string name="sync_sheet_status_live_desc">Data aman dan langsung tersimpan ke cadangan online.</string>
-    <string name="sync_sheet_status_syncing_title">Lagi Menyimpan…</string>
-    <string name="sync_sheet_status_syncing_desc">Lagi menyamakan pembaruan data antara HP dan cadangan online.</string>
+    <string name="sync_sheet_status_syncing_title">Sedang Menyimpan…</string>
+    <string name="sync_sheet_status_syncing_desc">Sedang menyelaraskan pembaruan data antara perangkat dan cadangan online.</string>
     <string name="sync_sheet_status_offline_title">Mode Tanpa Sinyal</string>
-    <string name="sync_sheet_status_offline_desc">Lagi nggak ada internet. Nota tetap aman di HP dan otomatis terkirim begitu online.</string>
+    <string name="sync_sheet_status_offline_desc">Tidak ada koneksi internet. Nota tetap aman di perangkat dan otomatis terkirim saat online.</string>
     <string name="sync_sheet_status_restricted_title">Akses Dibatasi</string>
-    <string name="sync_sheet_status_restricted_desc">Akun ini belum dapat izin akses depot atau lagi dinonaktifkan Pemilik.</string>
-    <string name="sync_sheet_status_error_title">Belum Bisa Nyambung</string>
+    <string name="sync_sheet_status_restricted_desc">Akun ini belum memiliki izin akses depot atau sedang dinonaktifkan Pemilik.</string>
+    <string name="sync_sheet_status_error_title">Gagal Terhubung</string>
     <string name="sync_sheet_btn_sync_now">Simpan Online</string>
     <string name="sync_sheet_queue_label">Data Menunggu Sinyal</string>
     <string name="sync_sheet_queue_pending">%1$d data menunggu dikirim</string>
@@ -618,14 +624,14 @@
     <string name="storage_pill_online_cd">Online Aktif</string>
     <string name="storage_pill_online">Online</string>
     <string name="storage_pill_local">Lokal HP</string>
-    <string name="loading_skeleton_default">Sebentar, lagi muat data…</string>
+    <string name="loading_skeleton_default">Memuat data…</string>
 
     <!-- Struk & Printer Bluetooth -->
     <string name="receipt_preview_subtitle">Pratinjau Struk Thermal</string>
     <string name="receipt_btn_print">Cetak Bluetooth</string>
     <string name="receipt_btn_share_image">Gambar WA</string>
     <string name="receipt_btn_share_text">Teks WA</string>
-    <string name="receipt_bluetooth_denied">Izin Bluetooth belum aktif. Nyalakan dulu di Pengaturan HP ya biar bisa cetak.</string>
+    <string name="receipt_bluetooth_denied">Izin Bluetooth belum aktif. Aktifkan di Pengaturan perangkat agar dapat mencetak struk.</string>
     <string name="receipt_subtitle_sale">DEPOT AIR MINUM RO</string>
     <string name="receipt_subtitle_kasbon_pay">BUKTI PELUNASAN KASBON</string>
     <string name="receipt_subtitle_kasbon_bill">RINCIAN TAGIHAN KASBON</string>
@@ -665,13 +671,13 @@
     <string name="pelanggan_phone_prefix">No. HP: %1$s</string>
     <string name="laporan_summary_counts">%1$d Nota • %2$d Lunas • %3$d Biaya</string>
     <string name="perawatan_empty_jadwal_title">Belum Ada Jadwal Perawatan</string>
-    <string name="perawatan_empty_jadwal_subtitle">Yuk, tambah jadwal cek TDS, ganti filter, atau servis pompa biar kualitas air tetap terjaga.</string>
+    <string name="perawatan_empty_jadwal_subtitle">Tambahkan jadwal cek TDS, ganti filter, atau servis pompa agar kualitas air tetap terjaga.</string>
     <string name="perawatan_empty_jadwal_cta">Tambah Jadwal</string>
     <string name="perawatan_empty_jadwal_restore_cta">Pakai Jadwal Bawaan</string>
     <string name="perawatan_empty_riwayat_title">Belum Ada Riwayat Servis</string>
-    <string name="perawatan_empty_riwayat_subtitle">Kalau jadwal sudah dikerjakan, tandai selesai di sini biar riwayat &amp; biayanya langsung rapi.</string>
+    <string name="perawatan_empty_riwayat_subtitle">Jika jadwal sudah dikerjakan, tandai selesai di sini agar riwayat &amp; biayanya tercatat rapi.</string>
     <string name="perawatan_empty_filter_title">Belum Ada yang Cocok</string>
-    <string name="perawatan_empty_filter_subtitle">Coba ganti kata kunci atau reset filter dulu ya.</string>
+    <string name="perawatan_empty_filter_subtitle">Coba ubah kata kunci atau reset filter pencarian.</string>
     <string name="perawatan_search_jadwal_hint">Cari komponen atau status jadwal…</string>
     <string name="perawatan_search_riwayat_hint">Cari nama perawatan, catatan, atau biaya…</string>
     <string name="perawatan_filter_due">Perlu Dicek (%1$d)</string>
@@ -718,24 +724,24 @@
     <string name="perawatan_form_preset_days">%1$d Hari</string>
     <string name="perawatan_form_next_due_btn">Jadwal Berikutnya: %1$s</string>
     <string name="perawatan_form_btn_add">Tambah</string>
-    <string name="perawatan_err_name_required">Nama perawatannya diisi dulu ya</string>
-    <string name="perawatan_err_name_too_long">Nama perawatannya kepanjangan (maks. 120 huruf)</string>
-    <string name="perawatan_err_interval_invalid">Jeda harinya isi antara 1 sampai 3.650 hari ya</string>
+    <string name="perawatan_err_name_required">Nama perawatan wajib diisi.</string>
+    <string name="perawatan_err_name_too_long">Nama perawatan terlalu panjang (maks. 120 karakter).</string>
+    <string name="perawatan_err_interval_invalid">Interval perawatan harus antara 1 sampai 3.650 hari.</string>
     <string name="perawatan_complete_title">Selesaikan Perawatan</string>
     <string name="perawatan_complete_subtitle">%1$s • Setiap %2$d hari</string>
     <string name="perawatan_complete_btn_save">Simpan Selesai</string>
     <string name="perawatan_complete_date_btn">Tanggal Selesai: %1$s</string>
     <string name="perawatan_complete_cost_presets_label">Isi Cepat Biaya</string>
     <string name="perawatan_complete_cost_label">Biaya Perawatan (Rp)</string>
-    <string name="perawatan_complete_cost_hint">0 kalau tanpa biaya</string>
-    <string name="perawatan_complete_cost_support_empty">Kalau ada biaya (&gt; Rp 0), otomatis ikut tercatat di Pengeluaran.</string>
+    <string name="perawatan_complete_cost_hint">Isi 0 jika tanpa biaya</string>
+    <string name="perawatan_complete_cost_support_empty">Biaya di atas Rp 0 otomatis dicatat ke Pengeluaran.</string>
     <string name="perawatan_complete_cost_support_preview">Biaya %1$s otomatis masuk ke Pengeluaran (Perawatan)</string>
     <string name="perawatan_complete_notes_label">Catatan (Opsional)</string>
     <string name="perawatan_complete_notes_hint">Contoh: TDS turun ke 12 ppm, ganti cartridge baru</string>
     <string name="perawatan_complete_notes_count">%1$d/500</string>
     <string name="perawatan_edit_log_title">Ubah Riwayat Perawatan</string>
     <string name="perawatan_edit_log_sync_info_paid">Biaya %1$s akan diperbarui di buku Pengeluaran (Perawatan).</string>
-    <string name="perawatan_edit_log_sync_info_free">Kalau biayanya Rp 0, catatan Pengeluaran yang terhubung otomatis dihapus.</string>
+    <string name="perawatan_edit_log_sync_info_free">Jika biaya Rp 0, catatan Pengeluaran terkait otomatis dihapus.</string>
     <string name="perawatan_snooze_title">Geser Jadwal Perawatan</string>
     <string name="perawatan_snooze_subtitle">%1$s • Jadwal saat ini: %2$s</string>
     <string name="perawatan_snooze_presets_label">Geser Cepat</string>
@@ -744,10 +750,10 @@
     <string name="perawatan_snooze_preview">Jadwal baru: %1$s</string>
     <string name="perawatan_snooze_btn_confirm">Simpan Jadwal</string>
     <string name="perawatan_delete_schedule_title">Hapus Jadwal Ini?</string>
-    <string name="perawatan_delete_schedule_msg">Mau hapus jadwal \"%1$s\" (tiap %2$d hari)? Riwayat dan biaya yang sudah pernah dicatat tetap aman.</string>
+    <string name="perawatan_delete_schedule_msg">Hapus jadwal \"%1$s\" (setiap %2$d hari)? Riwayat dan biaya sebelumnya tetap tersimpan.</string>
     <string name="perawatan_delete_log_title">Hapus Riwayat Ini?</string>
-    <string name="perawatan_delete_log_msg">Mau hapus catatan perawatan \"%1$s\" tanggal %2$s?</string>
-    <string name="perawatan_delete_log_msg_with_expense">Mau hapus catatan perawatan \"%1$s\" tanggal %2$s? Catatan pengeluaran sebesar %3$s juga ikut dihapus ya.</string>
+    <string name="perawatan_delete_log_msg">Hapus catatan perawatan \"%1$s\" tanggal %2$s?</string>
+    <string name="perawatan_delete_log_msg_with_expense">Hapus catatan perawatan \"%1$s\" tanggal %2$s? Catatan pengeluaran sebesar %3$s juga akan ikut dihapus.</string>
 
     <!-- Produk & Kurir Dialogs -->
     <string name="produk_form_add_title">Tambah Jenis Air</string>
@@ -756,29 +762,29 @@
     <string name="produk_name_label">Nama Produk *</string>
     <string name="produk_name_hint">Contoh: Galon RO 19L</string>
     <string name="produk_price_label">Harga Satuan (Rp) *</string>
-    <string name="produk_err_name">Nama produknya diisi dulu ya</string>
-    <string name="produk_err_price">Harganya harus di atas Rp 0 ya</string>
+    <string name="produk_err_name">Nama produk wajib diisi</string>
+    <string name="produk_err_price">Harga harus lebih besar dari Rp 0</string>
     <string name="produk_delete_title">Hapus Produk Ini?</string>
-    <string name="produk_delete_msg">\"%1$s\" mau dihapus dari daftar kasir?</string>
+    <string name="produk_delete_msg">Hapus \"%1$s\" dari daftar kasir?</string>
     <string name="produk_delete_price">Harga: %1$s</string>
     <string name="produk_delete_note">Nota lama di laporan tetap aman.</string>
     <string name="kurir_form_add_title">Tambah Karyawan</string>
     <string name="kurir_form_edit_title">Edit Karyawan</string>
     <string name="kurir_form_subtitle">Atur tarif komisi &amp; akun Google kurir</string>
     <string name="kurir_delete_title">Hapus Karyawan?</string>
-    <string name="kurir_delete_msg">Mau hapus \"%1$s\" dari daftar karyawan? Riwayat nota lamanya tetap aman.</string>
-    <string name="kurir_err_name">Nama karyawannya diisi dulu ya</string>
-    <string name="kurir_err_commission">Nominal komisinya belum pas</string>
-    <string name="kurir_err_email">Isi alamat email Google yang lengkap ya (contoh: nama@gmail.com)</string>
+    <string name="kurir_delete_msg">Hapus \"%1$s\" dari daftar karyawan? Riwayat nota sebelumnya tetap aman.</string>
+    <string name="kurir_err_name">Nama karyawan wajib diisi</string>
+    <string name="kurir_err_commission">Nominal komisi tidak valid</string>
+    <string name="kurir_err_email">Masukkan alamat email Google yang valid (contoh: nama@gmail.com)</string>
     <string name="kurir_err_duplicate_email">Email \'%1$s\' sudah dipakai karyawan lain</string>
     <string name="kurir_name_label">Nama Karyawan *</string>
 
     <!-- Error & Sync Messages (Mapped) -->
-    <string name="error_network_disconnected">Internet lagi terputus. Coba sebentar lagi ya.</string>
-    <string name="error_permission_denied">Aksesnya belum dibuka. Hubungi pemilik depot ya.</string>
-    <string name="error_save_local">Belum berhasil simpan di HP. Coba lagi ya.</string>
-    <string name="error_delete_local">Belum berhasil hapus di HP. Coba lagi ya.</string>
-    <string name="error_online_sync">Belum bisa kirim ke online. Cek sinyal internet dulu ya.</string>
+    <string name="error_network_disconnected">Koneksi internet terputus. Silakan coba beberapa saat lagi.</string>
+    <string name="error_permission_denied">Akses belum diizinkan. Hubungi pemilik depot.</string>
+    <string name="error_save_local">Gagal menyimpan data di perangkat. Silakan coba lagi.</string>
+    <string name="error_delete_local">Gagal menghapus data di perangkat. Silakan coba lagi.</string>
+    <string name="error_online_sync">Gagal mengirim data ke online. Periksa koneksi internet Anda.</string>
 
     <!-- Profil Pemilik & Depot -->
     <string name="depot_profile_unset_name">Nama Depot Belum Diatur</string>
@@ -804,9 +810,9 @@
     <string name="depot_profile_preview_phone_prefix">WA/Telp: %1$s</string>
     <string name="depot_profile_btn_save">Simpan Profil</string>
     <string name="depot_profile_saving">Menyimpan profil depot…</string>
-    <string name="depot_profile_save_success">Sip, profil depot sudah disimpan</string>
-    <string name="depot_profile_save_error">Belum berhasil simpan profil depot. Coba lagi ya.</string>
-    <string name="depot_profile_owner_required">Nama pemiliknya diisi dulu ya</string>
+    <string name="depot_profile_save_success">Profil depot berhasil disimpan</string>
+    <string name="depot_profile_save_error">Gagal menyimpan profil depot. Silakan coba lagi.</string>
+    <string name="depot_profile_owner_required">Nama pemilik wajib diisi</string>
     <string name="depot_profile_owner_only_error">Hanya pemilik depot yang bisa ubah profil usaha.</string>
     <string name="depot_profile_edit_cd">Ubah Profil Depot</string>
     <string name="depot_profile_copy_cd">Salin Identitas Depot</string>
@@ -848,58 +854,11 @@
     <string name="depot_quick_fill_btn_save">Simpan &amp; Lanjut</string>
     <string name="depot_quick_fill_btn_skip">Lewati Dulu</string>
 
-    <!-- Jenis Usaha Depot & Stok Air Toren -->
+    <!-- Identitas Depot RO -->
     <string name="depot_type_ro">Depot RO</string>
-    <string name="depot_type_mineral">Depot Air Mineral / Gunung</string>
-    <string name="depot_type_both">Keduanya (RO &amp; Air Mineral)</string>
 
-    <!-- Tab & Modul Stok Toren -->
-    <string name="perawatan_tab_stok_toren">Toren</string>
-    <string name="toren_stock_card_title">Stok Air Toren</string>
-    <string name="toren_stock_liter_display">%1$s Liter</string>
-    <string name="toren_stock_gallon_estimate">~%1$s Galon (19L)</string>
-    <string name="toren_stock_capacity_caption">Kapasitas Toren: %1$s L</string>
-    <string name="toren_stock_warning_low">Sisa air toren menipis! Segera hubungi pemasok air tangki.</string>
-    <string name="toren_stock_btn_beli_tangki">Beli Tangki</string>
-    <string name="toren_adjust_dialog_title">Atur Kapasitas &amp; Stok Toren</string>
-    <string name="toren_adjust_stock_label">Sisa Air Saat Ini (Liter)</string>
-    <string name="toren_adjust_capacity_label">Kapasitas Gabungan Seluruh Toren (Liter)</string>
-    <string name="toren_adjust_btn_save">Simpan Pengaturan</string>
-    <string name="toren_kuras_confirm_title">Kuras Seluruh Toren?</string>
-    <string name="toren_kuras_confirm_body">Sisa air toren akan direset menjadi 0 Liter. Tindakan ini tidak dicatat sebagai penjualan maupun pengeluaran.</string>
-    <string name="toren_kuras_btn_confirm">Kuras Toren</string>
-
-    <!-- Formulir & Riwayat Beli Air Tangki -->
-    <string name="tangki_refill_sheet_title">Catat Beli Air Tangki</string>
-    <string name="tangki_refill_sheet_subtitle">Pasokan air tangki curah untuk toren air mineral / air gunung</string>
-    <string name="tangki_refill_volume_label">Jumlah Air Masuk (Liter) *</string>
-    <string name="tangki_refill_price_label">Total Harga Beli (Rp) *</string>
-    <string name="tangki_refill_supplier_label">Nama Pemasok / Sopir Tangki (Opsional)</string>
-    <string name="tangki_refill_supplier_hint">Contoh: Tangki Pak Joko / Sumber Gunung</string>
-    <string name="tangki_refill_notes_hint">Contoh: Kualitas jernih, TDS 42</string>
-    <string name="tangki_refill_auto_expense">Otomatis catat ke Pengeluaran</string>
-    <string name="tangki_refill_btn_submit">Simpan Stok</string>
-    <string name="tangki_history_section_title">Riwayat Pembelian Air Tangki</string>
-    <string name="tangki_history_empty_title">Belum Ada Pembelian Air Tangki</string>
-    <string name="tangki_history_empty_subtitle">Catat pasokan air tangki curah pertama Anda di atas untuk memantau sisa air toren.</string>
-    <string name="tangki_delete_confirm_title">Hapus Riwayat Tangki?</string>
-    <string name="tangki_delete_confirm_body">Hapus catatan pasokan %1$s Liter (%2$s)? Sisa air toren akan dikembalikan berkurang %1$s Liter dan pengeluaran terkait otomatis dihapus.</string>
-    <string name="tangki_badge_linked_expense">Tercatat di Pengeluaran</string>
-
-    <!-- Evaluasi Susut Air (Water Loss) -->
-    <string name="water_loss_card_title">Evaluasi Susut Air Toren</string>
-    <string name="water_loss_in_label">Total Pasokan Air Masuk</string>
-    <string name="water_loss_out_label">Total Terjual (%1$d Galon)</string>
-    <string name="water_loss_diff_label">Selisih / Susut Air</string>
-    <string name="water_loss_status_normal">Susut wajar (&lt; 5%%)</string>
-    <string name="water_loss_status_alert">Susut tinggi (&gt;= 5%%), periksa kebocoran toren atau pipa</string>
-
-    <!-- Mode Kasir Campuran (RO vs Mineral) -->
-    <string name="pos_water_type_label">Jenis Air:</string>
-    <string name="pos_water_type_ro">Air RO</string>
-    <string name="pos_water_type_mineral">Air Mineral</string>
-    <string name="laporan_galon_ro_label">Air RO: %1$s Galon</string>
-    <string name="laporan_galon_mineral_label">Air Mineral: %1$s Galon</string>
+    <!-- Label Produk Kasir -->
+    <string name="pos_water_type_label">Pilih Produk:</string>
 
     <!-- Penyederhanaan Operasional & UX (Form Pelanggan Ringkas, Laporan Terpadu) -->
     <string name="pelanggan_form_optional_show">Tampilkan Opsi Tambahan (Alamat, Harga Khusus, Kurir)</string>
@@ -917,18 +876,18 @@
     <string name="offline_mode_badge">Mode Offline Lokal</string>
     <string name="offline_profile_subtitle">Tersimpan di HP ini</string>
     <string name="offline_connect_google_btn">Masuk Google &amp; Gabungkan Data</string>
-    <string name="offline_connect_google_desc">Sambungkan akun Google biar semua data di HP otomatis tersimpan aman secara online.</string>
+    <string name="offline_connect_google_desc">Sambungkan akun Google agar semua data di perangkat tersimpan aman secara online.</string>
     <string name="offline_exit_to_login_btn">Kembali ke Layar Masuk</string>
     <string name="offline_exit_dialog_title">Kembali ke Layar Masuk?</string>
-    <string name="offline_exit_dialog_msg">Semua nota, pelanggan, dan pengaturan di HP ini tetap aman dan nggak akan terhapus.</string>
+    <string name="offline_exit_dialog_msg">Semua nota, pelanggan, dan pengaturan di perangkat ini tetap aman dan tidak akan terhapus.</string>
     <string name="offline_exit_dialog_confirm">Kembali</string>
     <string name="offline_reset_data_btn">Hapus Semua Data Offline</string>
     <string name="offline_reset_dialog_title">Hapus Data Offline?</string>
-    <string name="offline_reset_dialog_msg">Hati-hati, semua transaksi, pelanggan, produk, dan pengaturan di HP ini bakal terhapus permanen.</string>
-    <string name="offline_sync_sheet_desc">Aplikasi tetap jalan penuh tanpa akun Google. Semua catatan aman di HP dan bisa digabung kapan saja begitu masuk Google.</string>
-    <string name="offline_sync_sheet_merge_ready">%1$d perubahan di HP siap digabung</string>
-    <string name="offline_requires_google_sync">Masuk pakai akun Google dulu ya buat simpan online.</string>
-    <string name="offline_merge_success">Sip, data mode offline sudah digabung ke akun Google.</string>
+    <string name="offline_reset_dialog_msg">Perhatian: seluruh transaksi, pelanggan, produk, dan pengaturan di perangkat ini akan terhapus permanen.</string>
+    <string name="offline_sync_sheet_desc">Aplikasi tetap berjalan penuh tanpa akun Google. Semua catatan aman di perangkat dan dapat digabungkan kapan saja saat masuk Google.</string>
+    <string name="offline_sync_sheet_merge_ready">%1$d perubahan di perangkat siap digabungkan</string>
+    <string name="offline_requires_google_sync">Masuk dengan akun Google terlebih dahulu untuk menyimpan online.</string>
+    <string name="offline_merge_success">Data mode offline berhasil digabungkan ke akun Google.</string>
     <string name="offline_merge_staff_notice">Sudah terhubung sebagai Karyawan. Data di HP sudah disesuaikan dengan depot pemilik.</string>
 
     <!-- Optimalisasi & Penyempurnaan Cloud Sync (Rincian Antrean, Progres Tahapan, Auto-Retry & Force Push) -->
@@ -940,38 +899,37 @@
     <string name="sync_col_pengeluaran">Pengeluaran</string>
     <string name="sync_col_perawatan_jadwal">Jadwal RO</string>
     <string name="sync_col_perawatan_log">Riwayat RO</string>
-    <string name="sync_col_tangki_refill">Isi Toren</string>
     <string name="sync_col_profil">Profil Depot</string>
     <string name="sync_col_chip_format">%1$d %2$s</string>
     <string name="sync_channel_health_format">Jalur Online: %1$d/%2$d Aktif</string>
     <string name="sync_channel_health_healthy">Sambungan Online Lancar</string>
-    <string name="sync_channel_health_degraded">Lagi nyambung ulang…</string>
-    <string name="sync_stage_verifying_access">Lagi cek akses depot &amp; akun…</string>
-    <string name="sync_stage_reenqueue_local">Lagi siapkan semua data HP untuk dikirim ulang…</string>
-    <string name="sync_stage_flushing_item">Lagi kirim %1$s (%2$d/%3$d)…</string>
-    <string name="sync_stage_pulling_collection">Lagi cek pembaruan online: %1$s (%2$d/%3$d)…</string>
-    <string name="sync_stage_reconciling">Sebentar, lagi rapikan data di HP…</string>
+    <string name="sync_channel_health_degraded">Menyambung ulang…</string>
+    <string name="sync_stage_verifying_access">Memeriksa akses depot &amp; akun…</string>
+    <string name="sync_stage_reenqueue_local">Menyiapkan data perangkat untuk dikirim ulang…</string>
+    <string name="sync_stage_flushing_item">Mengirim %1$s (%2$d/%3$d)…</string>
+    <string name="sync_stage_pulling_collection">Memeriksa pembaruan online: %1$s (%2$d/%3$d)…</string>
+    <string name="sync_stage_reconciling">Menyelaraskan data perangkat…</string>
     <string name="sync_progress_percent_format">%1$d%%</string>
     <string name="sync_auto_retry_scheduled_note">Otomatis dicoba kirim ulang di latar belakang (Percobaan %1$d/%2$d)</string>
     <string name="sync_btn_force_push_all">Kirim Semua</string>
     <string name="sync_btn_retry_queue_now">Kirim Sekarang</string>
     <string name="sync_force_push_dialog_title">Kirim Ulang Semua Data HP?</string>
-    <string name="sync_force_push_dialog_msg">Semua data di HP ini akan dikirim ulang ke online dengan aturan data terbaru sebagai acuan. Data terbaru di online nggak akan hilang. Lanjut?</string>
+    <string name="sync_force_push_dialog_msg">Semua data di perangkat ini akan dikirim ulang ke online dengan aturan data terbaru sebagai acuan. Data terbaru di online tidak akan hilang. Lanjut?</string>
     <string name="sync_force_push_dialog_confirm">Kirim Ulang Sekarang</string>
-    <string name="sync_force_push_progress">Lagi kirim ulang semua data HP ke online…</string>
-    <string name="sync_force_push_success_snackbar">Sip, semua data HP sudah terkirim ulang (%1$d pelanggan, %2$d nota)</string>
+    <string name="sync_force_push_progress">Mengirim ulang semua data perangkat ke online…</string>
+    <string name="sync_force_push_success_snackbar">Semua data perangkat berhasil dikirim ulang (%1$d pelanggan, %2$d nota)</string>
     <string name="settings_sync_summary_recap_full">Tersimpan Online: %1$d Pelanggan • %2$d Nota • %3$d Produk • %4$d Karyawan • %5$d Pengeluaran</string>
 
     <!-- Perlindungan Antrean Sinkronisasi Saat Keluar Akun / Pindah Peran (Fix H2) -->
     <string name="sign_out_pending_warning_title">Masih Ada %1$d Data Belum Terkirim!</string>
-    <string name="sign_out_pending_warning_msg">Masih ada %1$d perubahan di HP yang belum sempat tersimpan ke online. Biar aman, kirim dulu atau simpan File Cadangan sebelum keluar ya.</string>
+    <string name="sign_out_pending_warning_msg">Masih ada %1$d perubahan di perangkat yang belum tersimpan ke online. Kirim sekarang atau simpan File Cadangan sebelum keluar.</string>
     <string name="sign_out_btn_sync_and_exit">Simpan &amp; Keluar</string>
     <string name="sign_out_btn_backup_json">Simpan Cadangan</string>
     <string name="sign_out_btn_force_exit">Tetap Keluar (Cadangkan Otomatis)</string>
-    <string name="sign_out_flushing_pending_msg">Sebentar, lagi kirim sisa data sebelum keluar…</string>
-    <string name="sign_out_flush_failed_snackbar">Masih ada %1$d data belum terkirim. Cek internet atau simpan File Cadangan dulu ya.</string>
-    <string name="sign_out_auto_backup_saved_snackbar">Sip, file cadangan darurat sudah disimpan sebelum keluar akun.</string>
-    <string name="switch_staff_pending_blocked_snackbar">Masih ada %1$d data belum terkirim. Simpan online atau buat File Cadangan di Pengaturan dulu sebelum pindah ke Mode Karyawan ya.</string>
+    <string name="sign_out_flushing_pending_msg">Mengirim sisa data sebelum keluar…</string>
+    <string name="sign_out_flush_failed_snackbar">Masih ada %1$d data belum terkirim. Periksa internet atau simpan File Cadangan terlebih dahulu.</string>
+    <string name="sign_out_auto_backup_saved_snackbar">File cadangan darurat berhasil disimpan sebelum keluar akun.</string>
+    <string name="switch_staff_pending_blocked_snackbar">Masih ada %1$d data belum terkirim. Simpan online atau buat File Cadangan di Pengaturan sebelum pindah ke Mode Karyawan.</string>
 
     <!-- String UI Terpusat & Konsistensi Istilah Bahasa Indonesia -->
     <string name="payment_method_tunai">Tunai</string>
@@ -989,7 +947,7 @@
     <string name="kurir_google_email_placeholder">contoh: fitri@gmail.com</string>
     <string name="kurir_google_email_helper">Masukkan email Google kurir supaya datanya tersambung ke HP-nya.</string>
 
-    <!-- Penyempurnaan Menu Perawatan: Cek Membran, CIP, Stopwatch Live & Stok Toren -->
+    <!-- Penyempurnaan Menu Perawatan: Cek Membran, CIP & Stopwatch Live -->
     <string name="perawatan_btn_quick_check_tds">Cek TDS</string>
     <string name="perawatan_btn_quick_cip">Cuci CIP</string>
     <string name="ro_calc_btn_reset">Reset Angka</string>
@@ -1015,10 +973,6 @@
     <string name="cip_calc_err_conc_positive">Konsentrasi harus lebih besar dari 0%%</string>
     <string name="cip_calc_err_conc_negative">Konsentrasi tidak boleh negatif</string>
     <string name="cip_calc_err_conc_invalid">Masukkan angka konsentrasi yang valid</string>
-    <string name="toren_stock_btn_adjust_short">Atur Stok</string>
-    <string name="toren_stock_btn_kuras_short">Kuras Toren</string>
-    <string name="tangki_err_invalid_volume">Masukkan jumlah air (Liter) yang valid</string>
-    <string name="tangki_history_empty_action">Catat Beli Tangki</string>
 
     <!-- Penyederhanaan 1 Tabung & Pencarian Merek / Tipe Membran via Internet -->
     <string name="ro_calc_brand_type_section_title">Merek &amp; Tipe Membran (1 Tabung)</string>
@@ -1060,7 +1014,7 @@
     <!-- Audit UI/UX: Status Sync Permanen, POS Cepat, Aksesibilitas & Skeleton -->
     <string name="sync_status_pending_count">Antre %1$d</string>
     <string name="sync_status_error_retry">Gagal • Coba</string>
-    <string name="sync_global_error_banner_title">Penyimpanan online lagi terganggu</string>
+    <string name="sync_global_error_banner_title">Sinkronisasi online terganggu</string>
     <string name="sync_global_error_banner_pending">%1$d data lokal menunggu koneksi internet.</string>
     <string name="sync_global_error_banner_desc">Data tetap aman di perangkat dan akan dikirim ulang saat tersambung.</string>
     <string name="tx_sync_badge_pending">Menunggu Kirim</string>
@@ -1131,27 +1085,27 @@
     <string name="pelanggan_kasbon_preset_20k">20rb</string>
     <string name="pelanggan_kasbon_method_label">Dibayar Pakai</string>
     <string name="pelanggan_kasbon_remaining_after">Sisa setelah bayar:</string>
-    <string name="pelanggan_kasbon_invalid_amount">Nominal bayarnya belum pas nih</string>
+    <string name="pelanggan_kasbon_invalid_amount">Nominal pembayaran tidak valid</string>
     <string name="pelanggan_delete_address_line">Alamat: %1$s</string>
-    <string name="pelanggan_delete_kasbon_block">Pelanggan ini masih punya kasbon %1$s. Lunasi dulu ya sebelum dihapus.</string>
+    <string name="pelanggan_delete_kasbon_block">Pelanggan ini masih memiliki kasbon %1$s. Lunasi terlebih dahulu sebelum dihapus.</string>
     <string name="pelanggan_delete_history_safe">Catatan nota lamanya tetap aman di laporan.</string>
     <string name="action_confirm">Konfirmasi</string>
     <string name="action_delete_permanent">Hapus Permanen</string>
     <string name="action_role_staff_fallback">Karyawan</string>
 
     <string name="receipt_sale_title">Struk Transaksi Penjualan</string>
-    <string name="skeleton_loading_pelanggan">Sebentar, lagi muat daftar pelanggan…</string>
-    <string name="skeleton_loading_dashboard">Sebentar, lagi muat ringkasan depot…</string>
-    <string name="skeleton_loading_pengeluaran">Sebentar, lagi muat pengeluaran…</string>
-    <string name="skeleton_loading_produk">Sebentar, lagi muat daftar air…</string>
-    <string name="skeleton_loading_kurir">Sebentar, lagi muat daftar karyawan…</string>
-    <string name="skeleton_loading_perawatan">Sebentar, lagi muat jadwal perawatan RO…</string>
+    <string name="skeleton_loading_pelanggan">Memuat daftar pelanggan…</string>
+    <string name="skeleton_loading_dashboard">Memuat ringkasan depot…</string>
+    <string name="skeleton_loading_pengeluaran">Memuat catatan pengeluaran…</string>
+    <string name="skeleton_loading_produk">Memuat daftar produk…</string>
+    <string name="skeleton_loading_kurir">Memuat daftar karyawan…</string>
+    <string name="skeleton_loading_perawatan">Memuat jadwal perawatan RO…</string>
 
     <string name="produk_tab_daftar">Daftar Produk</string>
     <string name="produk_banner_subtitle">Harga jual yang dipakai di kasir</string>
     <string name="produk_banner_badge">%1$d Jenis Air</string>
     <string name="produk_empty_title">Belum Ada Daftar Air</string>
-    <string name="produk_empty_subtitle">Tambahkan jenis air (RO / Mineral) &amp; harganya biar kasir langsung bisa catat nota.</string>
+    <string name="produk_empty_subtitle">Tambahkan produk galon RO &amp; harganya agar kasir dapat langsung mencatat nota.</string>
 
     <!-- Optimalisasi & Penyempurnaan Menu Perawatan -->
     <string name="perawatan_health_title">Kesehatan Mesin Depot</string>
@@ -1162,24 +1116,22 @@
     <string name="perawatan_health_summary_due">Ada %1$d jadwal yang mendekati waktu pengerjaan.</string>
     <string name="perawatan_health_summary_overdue">Ada %1$d jadwal terlambat — segera kerjakan agar kualitas air terjaga.</string>
     <string name="perawatan_health_summary_tds_warn">TDS air jadi terakhir (%1$s ppm) mulai tinggi — cek filter atau membran.</string>
-    <string name="perawatan_health_summary_toren_low">Stok air toren menipis (%1$s) — siapkan pengisian tangki.</string>
     <string name="perawatan_health_pill_schedule">Jadwal Aman %1$d/%2$d</string>
     <string name="perawatan_health_pill_overdue">%1$d Terlambat</string>
     <string name="perawatan_health_pill_tds">TDS: %1$s ppm</string>
     <string name="perawatan_health_pill_tds_empty">Belum Cek TDS</string>
-    <string name="perawatan_health_pill_toren">Toren: %1$s</string>
     <string name="perawatan_cd_quick_guide">Buka panduan singkat menu perawatan</string>
 
     <string name="perawatan_guide_title">Panduan Singkat Perawatan</string>
     <string name="perawatan_guide_colors_title">Arti Warna Status</string>
-    <string name="perawatan_guide_color_green">Hijau (Aman / Prima): Jadwal terjaga &amp; TDS ≤ 10 ppm (sangat murni).</string>
-    <string name="perawatan_guide_color_yellow">Kuning (Perlu Cek): Jatuh tempo hari ini, H-3, atau TDS 11–50 ppm.</string>
-    <string name="perawatan_guide_color_red">Merah (Segera Tangani): Jadwal terlambat, TDS &gt; 50 ppm, atau stok toren menipis.</string>
+    <string name="perawatan_guide_color_green">Hijau (Aman / Prima): Jadwal terjaga &amp; TDS ≤ 50 ppm (RO Murni).</string>
+    <string name="perawatan_guide_color_yellow">Kuning / Biru (Layak WHO): Jatuh tempo hari ini, H-3, atau TDS 51–300 ppm (Standar Layak Minum WHO).</string>
+    <string name="perawatan_guide_color_red">Merah (Segera Tangani): Jadwal terlambat atau TDS &gt; 300 ppm (Perlu Cek).</string>
     <string name="perawatan_guide_steps_title">3 Langkah Mudah Pemakaian</string>
     <string name="perawatan_guide_step_1">1. Cek warna status di kartu atas untuk tahu apa yang perlu dikerjakan hari ini.</string>
     <string name="perawatan_guide_step_2">2. Ketuk Selesai lalu centang daftar periksa (SOP) agar catatan otomatis rapi.</string>
     <string name="perawatan_guide_step_3">3. Pantau grafik tren TDS dan biaya bulanan di tab Riwayat kapan saja.</string>
-    <string name="perawatan_guide_score_note">Skor Kesehatan (0–100) dihitung otomatis dari ketepatan jadwal, hasil cek TDS terakhir (depot RO), dan kondisi stok toren (depot Mineral).</string>
+    <string name="perawatan_guide_score_note">Skor Kesehatan (0–100) dihitung otomatis dari ketepatan jadwal perawatan mesin RO dan hasil cek TDS air jadi terakhir.</string>
     <string name="perawatan_guide_btn_close">Mengerti</string>
 
     <string name="perawatan_sync_pending_banner">%1$d perubahan perawatan menunggu dikirim ke online</string>
@@ -1198,9 +1150,6 @@
     <string name="perawatan_cycle_wear_remaining">Umur pakai: sisa %1$d dari %2$d hari</string>
     <string name="perawatan_cycle_wear_today">Jatuh tempo hari ini (siklus %1$d hari)</string>
     <string name="perawatan_cycle_wear_overdue">Lewat %1$d hari dari siklus %2$d hari</string>
-    <string name="perawatan_btn_quick_toren">Stok Toren</string>
-    <string name="perawatan_form_templates_mineral_label">Templat Cepat Depot Mineral</string>
-    <string name="perawatan_form_subtitle_mineral">Atur komponen depot air mineral dan interval pengingat</string>
 
     <string name="perawatan_sop_label">Daftar Periksa Cepat (Ketuk untuk isi catatan)</string>
     <string name="perawatan_sop_helper">Butir yang dicentang otomatis ditambahkan ke kolom catatan di bawah.</string>
@@ -1220,7 +1169,7 @@
     <string name="perawatan_tds_insight_improving">Bagus! TDS air jadi membaik turun ke %1$s ppm.</string>
     <string name="perawatan_tds_insight_rising">Perhatian: TDS air jadi naik ke %1$s ppm — cek filter/membran.</string>
     <string name="perawatan_tds_insight_single">Tercatat 1 hasil ukur (%1$s ppm). Catat lagi di cek berikutnya untuk lihat garis tren.</string>
-    <string name="perawatan_tds_legend">Hijau ≤10 ppm Murni  •  Biru ≤50 ppm Layak  •  Merah &gt;50 ppm Cek Mesin</string>
+    <string name="perawatan_tds_legend">Hijau ≤50 ppm RO Murni  •  Biru 51–300 ppm Layak WHO  •  Merah &gt;300 ppm Perlu Cek</string>
     <string name="perawatan_tds_tooltip_full">%1$s • Jadi %2$s ppm (Baku %3$s ppm • Rejeksi %4$s)</string>
     <string name="perawatan_tds_tooltip_simple">%1$s • TDS Air Jadi %2$s ppm (%3$s)</string>
     <string name="perawatan_tds_empty_title">Belum Ada Data Tren TDS</string>
@@ -1240,9 +1189,6 @@
     <string name="perawatan_link_tds_schedule_preview">Jadwal berikutnya otomatis maju ke %1$s</string>
     <string name="perawatan_link_cip_schedule_title">Sekaligus perbarui jadwal \"%1$s\"</string>
     <string name="perawatan_link_cip_schedule_preview">Jatuh tempo \"%1$s\" otomatis direset ke %2$s</string>
-    <string name="perawatan_link_toren_kuras_title">Sekaligus catat selesai di jadwal \"%1$s\"</string>
-    <string name="perawatan_link_toren_kuras_preview">Tercatat di Riwayat &amp; jadwal berikutnya maju ke %1$s</string>
-    <string name="perawatan_link_toren_kuras_standalone">Catat pengurasan ini ke Riwayat Perawatan</string>
 
     <!-- Optimalisasi & Penyempurnaan Menu Pelanggan -->
     <string name="pelanggan_tab_semua">Semua</string>
@@ -1254,19 +1200,19 @@
     <string name="pelanggan_search_semua_hint">Cari nama, alamat, atau No. HP…</string>
     <string name="pelanggan_search_kasbon_hint">Cari nama, No. HP, atau nominal kasbon…</string>
     <string name="pelanggan_search_jadwal_hint">Cari pelanggan yang waktunya pesan…</string>
-    <string name="pelanggan_search_pasif_hint">Cari pelanggan yang lama nggak pesan…</string>
+    <string name="pelanggan_search_pasif_hint">Cari pelanggan yang lama tidak memesan…</string>
     <string name="pelanggan_search_ranking_hint">Cari nama atau No. HP…</string>
 
     <string name="pelanggan_empty_semua_title">Belum ada pelanggan</string>
-    <string name="pelanggan_empty_semua_subtitle">Ketuk tombol + di kanan bawah buat tambah pelanggan baru ya.</string>
-    <string name="pelanggan_empty_not_found_title">Pelanggannya nggak ketemu</string>
+    <string name="pelanggan_empty_semua_subtitle">Ketuk tombol + di kanan bawah untuk menambah pelanggan baru.</string>
+    <string name="pelanggan_empty_not_found_title">Pelanggan tidak ditemukan</string>
     <string name="pelanggan_empty_filter_title">Belum ada pelanggan yang cocok</string>
-    <string name="pelanggan_empty_filter_subtitle">Coba ubah atau reset filter dulu ya biar daftarnya muncul lagi.</string>
+    <string name="pelanggan_empty_filter_subtitle">Ubah atau reset filter untuk menampilkan daftar pelanggan.</string>
 
     <string name="pelanggan_filter_btn">Filter</string>
     <string name="pelanggan_filter_btn_count">Filter (%1$d)</string>
     <string name="pelanggan_filter_sheet_title">Filter &amp; Urutkan Pelanggan</string>
-    <string name="pelanggan_filter_sheet_subtitle">Pilih kategori yang mau ditampilkan biar daftarnya lebih fokus</string>
+    <string name="pelanggan_filter_sheet_subtitle">Pilih kategori untuk memfokuskan daftar pelanggan</string>
     <string name="pelanggan_filter_section_category">Kategori Pelanggan</string>
     <string name="pelanggan_filter_section_status">Status Data</string>
     <string name="pelanggan_filter_section_sort">Urutkan Berdasarkan</string>
@@ -1285,9 +1231,9 @@
     <string name="pelanggan_card_call_cd">Telepon pelanggan</string>
     <string name="pelanggan_card_wa_cd">Kirim pesan WhatsApp</string>
 
-    <string name="pelanggan_kasbon_loading">Sebentar, lagi muat daftar kasbon…</string>
-    <string name="pelanggan_kasbon_empty_title">Nggak ada tagihan kasbon</string>
-    <string name="pelanggan_kasbon_empty_subtitle">Mantap, semua kasbon sudah lunas!</string>
+    <string name="pelanggan_kasbon_loading">Memuat daftar kasbon…</string>
+    <string name="pelanggan_kasbon_empty_title">Tidak ada tagihan kasbon</string>
+    <string name="pelanggan_kasbon_empty_subtitle">Semua tagihan kasbon sudah lunas.</string>
     <string name="pelanggan_kasbon_empty_kurir_subtitle">Belum ada pelanggan yang punya kasbon untuk kurir ini.</string>
     <string name="pelanggan_kasbon_total_piutang">Total Piutang Kasbon</string>
     <string name="pelanggan_kasbon_customer_count">%1$d Pelanggan</string>
@@ -1306,7 +1252,7 @@
 
     <string name="crm_jadwal_sort_terlama">Terlama</string>
     <string name="crm_jadwal_summary_pending">%1$d belum dikabari dari %2$d jadwal</string>
-    <string name="crm_jadwal_summary_done">Mantap, semua %1$d jadwal sudah dikabari hari ini!</string>
+    <string name="crm_jadwal_summary_done">Semua %1$d jadwal sudah dihubungi hari ini.</string>
     <string name="crm_jadwal_potential_galon">Perkiraan ±%1$d gln</string>
     <string name="crm_jadwal_kurir_sheet_title">Filter Jadwal per Kurir</string>
     <string name="crm_jadwal_kurir_sheet_subtitle">Fokuskan pengingat isi ulang sesuai kurir langganan</string>
@@ -1316,14 +1262,14 @@
     <string name="crm_pasif_days_short">&gt; %1$d Hr</string>
     <string name="crm_pasif_days_long">&gt; %1$d Hari</string>
     <string name="crm_pasif_empty_title">Semua Pelanggan Masih Aktif</string>
-    <string name="crm_pasif_empty_subtitle">Mantap, nggak ada pelanggan yang pasif lebih dari %1$d hari.</string>
-    <string name="crm_pasif_days_last">%1$d hari nggak pesan • Terakhir %2$s</string>
+    <string name="crm_pasif_empty_subtitle">Tidak ada pelanggan yang pasif lebih dari %1$d hari.</string>
+    <string name="crm_pasif_days_last">%1$d hari tidak memesan • Terakhir %2$s</string>
     <string name="crm_pasif_filter_sheet_title">Filter &amp; Urutkan Pelanggan Pasif</string>
-    <string name="crm_pasif_filter_sheet_subtitle">Pisahkan pelanggan lama dan baru biar sapaannya pas</string>
+    <string name="crm_pasif_filter_sheet_subtitle">Pisahkan pelanggan lama dan baru agar tindak lanjut lebih tepat</string>
     <string name="crm_pasif_segment_churn_risk">Jarang Pesan</string>
 
     <string name="crm_ranking_empty_title">Belum Ada Peringkat</string>
-    <string name="crm_ranking_empty_subtitle">Daftar peringkat bakal terisi otomatis setelah ada penjualan di periode ini.</string>
+    <string name="crm_ranking_empty_subtitle">Daftar peringkat terisi otomatis setelah ada penjualan pada periode ini.</string>
     <string name="crm_ranking_fallback_address">Pelanggan Setia</string>
     <string name="crm_ranking_order_omzet">%1$dx Pesan • %2$s</string>
     <string name="crm_ranking_galon_badge">%1$d Gln</string>
@@ -1331,8 +1277,8 @@
     <string name="crm_ranking_segment_rutin">Rutin (%1$d)</string>
     <string name="crm_loyalty_tier_vip">Utama (VIP)</string>
     <string name="crm_loyalty_tier_rutin">Rutin</string>
-    <string name="crm_trend_up">Lagi Naik</string>
-    <string name="crm_trend_down">Lagi Turun</string>
+    <string name="crm_trend_up">Tren Naik</string>
+    <string name="crm_trend_down">Tren Turun</string>
     <string name="crm_cycle_reliable_badge">Jadwal Rutin</string>
 
     <string name="pelanggan_detail_product_qty">%1$s (%2$d gln)</string>
@@ -1359,6 +1305,9 @@
     <string name="nav_rail_produk">Produk</string>
     <string name="nav_rail_kurir">Kurir</string>
     <string name="nav_rail_settings">Atur</string>
+    <string name="nav_rail_group_daily">Harian</string>
+    <string name="nav_rail_group_finance">Keuangan</string>
+    <string name="nav_rail_group_depot">Depot</string>
 
     <string name="receipt_default_product">Galon RO</string>
     <string name="receipt_default_customer_umum">Umum</string>
@@ -1384,126 +1333,113 @@
     <string name="laporan_aging_nota_count">%1$d nota</string>
     <string name="laporan_hero_new_this_month">Baru bulan ini</string>
     <string name="laporan_chart_axis_zero">Rp 0</string>
-    <string name="perawatan_chart_tds_safe">10 ppm</string>
-    <string name="perawatan_chart_tds_limit">50 ppm</string>
+    <string name="perawatan_chart_tds_safe">50 ppm</string>
+    <string name="perawatan_chart_tds_limit">300 ppm</string>
 
     <string name="tx_form_view_all_customers">Lihat semua (%1$d pelanggan)</string>
 
     <!-- Centralized ViewModel Snackbars & Transaksi Screen Microcopy -->
-    <string name="msg_account_disabled_no_tx">Akun lagi dinonaktifkan pemilik, jadi belum bisa catat nota baru ya.</string>
-    <string name="msg_confirm_role_first">Pilih dulu peran akun Anda ya.</string>
-    <string name="msg_owner_only_perawatan">Menu Jadwal Perawatan khusus untuk Pemilik Depot ya.</string>
-    <string name="msg_owner_only_settings">Menu Pengaturan khusus untuk Pemilik Depot ya.</string>
-    <string name="msg_kasbon_reconciled">Sip, nota kasbon %1$d pelanggan sudah dirapikan</string>
-    <string name="msg_kasbon_already_synced">Semua saldo kasbon dan nota sudah cocok nih</string>
-    <string name="msg_owner_only_tangki_add">Hanya Pemilik Depot yang bisa catat beli air tangki ya.</string>
-    <string name="msg_tank_volume_positive">Isi volume airnya lebih dari 0 liter ya</string>
-    <string name="msg_tank_stock_added">Sip, stok toren bertambah %1$s L</string>
-    <string name="msg_tank_save_failed">Belum berhasil simpan pengisian tangki. Coba lagi ya.</string>
-    <string name="msg_owner_only_tangki_delete">Hanya Pemilik Depot yang bisa hapus riwayat tangki ya.</string>
-    <string name="msg_tank_history_deleted">Riwayat tangki dihapus &amp; stok toren disesuaikan</string>
-    <string name="msg_tank_delete_failed">Belum berhasil hapus riwayat tangki. Coba lagi ya.</string>
-    <string name="msg_owner_only_toren_adjust">Hanya Pemilik Depot yang bisa atur stok toren ya.</string>
-    <string name="msg_toren_stock_adjusted">Sip, stok toren disesuaikan ke %1$s L</string>
-    <string name="msg_owner_only_toren_kuras">Hanya Pemilik Depot yang bisa kuras toren ya.</string>
-    <string name="msg_toren_kuras_with_schedule">Toren dikuras (0 L) &amp; jadwal \"%1$s\" ikut diperbarui</string>
-    <string name="msg_toren_kuras_with_log">Toren dikuras (0 L) &amp; sudah masuk ke Riwayat Perawatan</string>
-    <string name="msg_toren_kuras_done">Toren sudah dikuras (Stok 0 L)</string>
-    <string name="msg_depot_ready">Sip, depot baru siap dipakai!</string>
-    <string name="msg_staff_linked_success">Sip, akun sudah terhubung ke depot pemilik</string>
-    <string name="msg_staff_link_not_found">Email %1$s belum terdaftar di depot mana pun. Minta pemilik simpan emailnya dulu ya.</string>
-    <string name="msg_staff_switched_success">Sudah masuk ke depot pemilik</string>
-    <string name="msg_staff_waiting_link">Mode karyawan aktif. Tinggal tunggu pemilik menautkan akun ini ya.</string>
-    <string name="msg_fast_cash_sold">Sip, %1$d galon tunai langsung masuk kas!</string>
-    <string name="msg_select_product_first">Pilih jenis airnya dulu ya</string>
-    <string name="msg_dp_zero_error">Uang mukanya jangan Rp 0 ya</string>
-    <string name="msg_dp_exceeds_total">Uang mukanya kegedean nih, melebihi total belanja</string>
-    <string name="msg_select_customer_first">Pilih nama pelanggannya dulu ya</string>
-    <string name="msg_tx_saved">Sip, nota sudah dicatat</string>
-    <string name="msg_tx_marked_paid">Sip, nota ditandai lunas (%1$s)</string>
+    <string name="msg_account_disabled_no_tx">Akun sedang dinonaktifkan pemilik sehingga belum dapat mencatat nota baru.</string>
+    <string name="msg_confirm_role_first">Pilih peran akun Anda terlebih dahulu.</string>
+    <string name="msg_owner_only_perawatan">Menu Jadwal Perawatan khusus untuk Pemilik Depot.</string>
+    <string name="msg_owner_only_settings">Menu Pengaturan khusus untuk Pemilik Depot.</string>
+    <string name="msg_kasbon_reconciled">Nota kasbon %1$d pelanggan berhasil dirapikan</string>
+    <string name="msg_kasbon_already_synced">Semua saldo kasbon dan nota sudah sinkron</string>
+    <string name="msg_depot_ready">Depot baru siap digunakan</string>
+    <string name="msg_staff_linked_success">Akun berhasil terhubung ke depot pemilik</string>
+    <string name="msg_staff_link_not_found">Email %1$s belum terdaftar di depot mana pun. Minta pemilik menyimpan email terlebih dahulu.</string>
+    <string name="msg_staff_switched_success">Berhasil masuk ke depot pemilik</string>
+    <string name="msg_staff_waiting_link">Mode karyawan aktif. Menunggu pemilik menautkan akun ini.</string>
+    <string name="msg_fast_cash_sold">%1$d galon tunai berhasil dicatat ke kas</string>
+    <string name="msg_select_product_first">Pilih jenis air terlebih dahulu</string>
+    <string name="msg_dp_zero_error">Uang muka harus lebih dari Rp 0</string>
+    <string name="msg_dp_exceeds_total">Uang muka tidak boleh melebihi total belanja</string>
+    <string name="msg_select_customer_first">Pilih pelanggan terlebih dahulu</string>
+    <string name="msg_tx_saved">Nota berhasil dicatat</string>
+    <string name="msg_tx_marked_paid">Nota ditandai lunas (%1$s)</string>
     <string name="msg_tx_deleted_staff">Nota dihapus (dicatat oleh %1$s)</string>
-    <string name="msg_tx_deleted">Nota sudah dihapus</string>
-    <string name="msg_owner_only_tx_restore">Hanya Pemilik Depot yang bisa pulihkan nota ya.</string>
-    <string name="msg_tx_restored">Sip, nota sudah dipulihkan</string>
-    <string name="msg_owner_only_delete_perm">Hanya Pemilik Depot yang bisa hapus permanen ya.</string>
-    <string name="msg_tx_deleted_perm">Nota sudah dihapus permanen</string>
-    <string name="msg_tx_updated">Sip, nota sudah diperbarui</string>
-    <string name="msg_customer_added">Sip, %1$s masuk daftar pelanggan</string>
-    <string name="msg_customer_updated">Data %1$s sudah diperbarui</string>
-    <string name="msg_contact_phone_invalid">Nomor HP kontaknya kurang pas nih, cek lagi ya</string>
-    <string name="msg_customer_phone_added">Nomor HP %1$s sudah tersimpan</string>
+    <string name="msg_tx_deleted">Nota berhasil dihapus</string>
+    <string name="msg_owner_only_tx_restore">Hanya Pemilik Depot yang dapat memulihkan nota.</string>
+    <string name="msg_tx_restored">Nota berhasil dipulihkan</string>
+    <string name="msg_owner_only_delete_perm">Hanya Pemilik Depot yang dapat menghapus permanen.</string>
+    <string name="msg_tx_deleted_perm">Nota berhasil dihapus permanen</string>
+    <string name="msg_tx_updated">Nota berhasil diperbarui</string>
+    <string name="msg_customer_added">%1$s ditambahkan ke daftar pelanggan</string>
+    <string name="msg_customer_updated">Data %1$s berhasil diperbarui</string>
+    <string name="msg_contact_phone_invalid">Nomor HP kontak tidak valid. Periksa kembali.</string>
+    <string name="msg_customer_phone_added">Nomor HP %1$s berhasil disimpan</string>
     <string name="msg_customer_deleted_staff">%1$s dihapus (dicatat oleh %2$s)</string>
     <string name="msg_customer_deleted">Pelanggan %1$s dihapus</string>
-    <string name="msg_customer_has_kasbon">Pelanggan ini masih punya kasbon aktif. Lunasi dulu ya sebelum dihapus.</string>
-    <string name="msg_owner_only_customer_restore">Hanya Pemilik Depot yang bisa pulihkan data pelanggan ya.</string>
-    <string name="msg_customer_restored">Sip, data %1$s dipulihkan lagi</string>
-    <string name="msg_customer_deleted_perm">Data %1$s sudah dihapus permanen</string>
-    <string name="msg_owner_only_produk">Hanya Pemilik Depot yang bisa atur daftar air &amp; harga ya.</string>
-    <string name="msg_produk_added">Sip, %1$s ditambahkan</string>
+    <string name="msg_customer_has_kasbon">Pelanggan ini masih memiliki kasbon aktif. Lunasi terlebih dahulu sebelum dihapus.</string>
+    <string name="msg_owner_only_customer_restore">Hanya Pemilik Depot yang dapat memulihkan data pelanggan.</string>
+    <string name="msg_customer_restored">Data %1$s berhasil dipulihkan</string>
+    <string name="msg_customer_deleted_perm">Data %1$s berhasil dihapus permanen</string>
+    <string name="msg_owner_only_produk">Hanya Pemilik Depot yang dapat mengatur daftar air &amp; harga.</string>
+    <string name="msg_produk_added">%1$s berhasil ditambahkan</string>
     <string name="msg_produk_updated">Harga &amp; info %1$s diperbarui</string>
     <string name="msg_produk_deleted">%1$s dihapus dari daftar</string>
-    <string name="msg_owner_only_kurir">Hanya Pemilik Depot yang bisa atur data kurir ya.</string>
-    <string name="msg_owner_email_cannot_be_staff">Email pemilik nggak bisa didaftarkan sebagai karyawan ya.</string>
-    <string name="msg_kurir_added">Sip, %1$s ditambahkan sebagai karyawan</string>
+    <string name="msg_owner_only_kurir">Hanya Pemilik Depot yang dapat mengatur data kurir.</string>
+    <string name="msg_owner_email_cannot_be_staff">Email pemilik tidak dapat didaftarkan sebagai karyawan.</string>
+    <string name="msg_kurir_added">%1$s ditambahkan sebagai karyawan</string>
     <string name="msg_kurir_deleted">%1$s dihapus dari daftar karyawan</string>
-    <string name="msg_owner_only_expense_add">Hanya Pemilik Depot yang bisa catat pengeluaran ya.</string>
-    <string name="msg_expense_saved">Sip, pengeluaran sudah dicatat</string>
-    <string name="msg_owner_only_expense_edit">Hanya Pemilik Depot yang bisa ubah pengeluaran ya.</string>
-    <string name="msg_expense_updated">Sip, pengeluaran diperbarui</string>
-    <string name="msg_owner_only_expense_delete">Hanya Pemilik Depot yang bisa hapus pengeluaran ya.</string>
-    <string name="msg_owner_only_expense_restore">Hanya Pemilik Depot yang bisa pulihkan pengeluaran ya.</string>
-    <string name="msg_owner_only_perawatan_manage">Hanya Pemilik Depot yang bisa atur jadwal perawatan ya.</string>
-    <string name="msg_perawatan_added">Sip, jadwal \"%1$s\" ditambahkan</string>
-    <string name="msg_owner_only_perawatan_edit">Hanya Pemilik Depot yang bisa ubah jadwal perawatan ya.</string>
-    <string name="msg_perawatan_updated">Jadwal \"%1$s\" sudah diperbarui</string>
-    <string name="msg_owner_only_perawatan_snooze">Hanya Pemilik Depot yang bisa geser jadwal ya.</string>
+    <string name="msg_owner_only_expense_add">Hanya Pemilik Depot yang dapat mencatat pengeluaran.</string>
+    <string name="msg_expense_saved">Pengeluaran berhasil dicatat</string>
+    <string name="msg_owner_only_expense_edit">Hanya Pemilik Depot yang dapat mengubah pengeluaran.</string>
+    <string name="msg_expense_updated">Pengeluaran diperbarui</string>
+    <string name="msg_owner_only_expense_delete">Hanya Pemilik Depot yang dapat menghapus pengeluaran.</string>
+    <string name="msg_owner_only_expense_restore">Hanya Pemilik Depot yang dapat memulihkan pengeluaran.</string>
+    <string name="msg_owner_only_perawatan_manage">Hanya Pemilik Depot yang dapat mengatur jadwal perawatan.</string>
+    <string name="msg_perawatan_added">Jadwal \"%1$s\" berhasil ditambahkan</string>
+    <string name="msg_owner_only_perawatan_edit">Hanya Pemilik Depot yang dapat mengubah jadwal perawatan.</string>
+    <string name="msg_perawatan_updated">Jadwal \"%1$s\" diperbarui</string>
+    <string name="msg_owner_only_perawatan_snooze">Hanya Pemilik Depot yang dapat menggeser jadwal.</string>
     <string name="msg_perawatan_snoozed">Jadwal \"%1$s\" digeser ke %2$s</string>
-    <string name="msg_perawatan_not_found">Jadwal perawatannya nggak ketemu</string>
-    <string name="msg_perawatan_templates_added">Sip, %1$d jadwal bawaan ditambahkan</string>
-    <string name="msg_perawatan_templates_all_exist">Semua jadwal bawaan sudah ada di daftar kok</string>
-    <string name="msg_owner_only_perawatan_complete">Hanya Pemilik Depot yang bisa tandai perawatan selesai ya.</string>
-    <string name="msg_perawatan_batch_done">Sip, %1$d jadwal perawatan selesai &amp; diperbarui</string>
+    <string name="msg_perawatan_not_found">Jadwal perawatan tidak ditemukan</string>
+    <string name="msg_perawatan_templates_added">%1$d jadwal bawaan ditambahkan</string>
+    <string name="msg_perawatan_templates_all_exist">Semua jadwal bawaan sudah tersedia di daftar</string>
+    <string name="msg_owner_only_perawatan_complete">Hanya Pemilik Depot yang dapat menandai perawatan selesai.</string>
+    <string name="msg_perawatan_batch_done">%1$d jadwal perawatan selesai &amp; diperbarui</string>
     <string name="msg_perawatan_batch_none">Belum ada jadwal yang berubah</string>
-    <string name="msg_owner_only_perawatan_delete">Hanya Pemilik Depot yang bisa hapus jadwal ya.</string>
+    <string name="msg_owner_only_perawatan_delete">Hanya Pemilik Depot yang dapat menghapus jadwal.</string>
     <string name="msg_perawatan_deleted">Jadwal \"%1$s\" dihapus</string>
-    <string name="msg_owner_only_perawatan_log_edit">Hanya Pemilik Depot yang bisa ubah riwayat perawatan ya.</string>
-    <string name="msg_perawatan_log_not_found">Riwayat perawatannya nggak ketemu</string>
-    <string name="msg_owner_only_perawatan_log_delete">Hanya Pemilik Depot yang bisa hapus riwayat perawatan ya.</string>
+    <string name="msg_owner_only_perawatan_log_edit">Hanya Pemilik Depot yang dapat mengubah riwayat perawatan.</string>
+    <string name="msg_perawatan_log_not_found">Riwayat perawatan tidak ditemukan</string>
+    <string name="msg_owner_only_perawatan_log_delete">Hanya Pemilik Depot yang dapat menghapus riwayat perawatan.</string>
     <string name="msg_perawatan_log_deleted">Riwayat perawatan dihapus</string>
-    <string name="msg_owner_only_membrane_save">Hanya Pemilik Depot yang bisa simpan hasil cek membran ya.</string>
-    <string name="msg_membrane_saved_with_schedule">Sip, hasil cek disimpan &amp; jadwal \"%1$s\" otomatis maju</string>
-    <string name="msg_membrane_saved">Sip, hasil cek membran masuk ke Riwayat Perawatan</string>
-    <string name="msg_membrane_save_failed">Belum berhasil simpan hasil cek membran. Coba lagi ya.</string>
-    <string name="msg_owner_only_cip_save">Hanya Pemilik Depot yang bisa simpan riwayat cuci membran ya.</string>
-    <string name="msg_cip_save_failed">Belum berhasil simpan riwayat cuci membran. Coba lagi ya.</string>
-    <string name="msg_owner_only_wipe_all">Hanya Pemilik Depot yang bisa hapus semua data ya.</string>
-    <string name="msg_all_local_wiped">Semua data di HP sudah dibersihkan</string>
+    <string name="msg_owner_only_membrane_save">Hanya Pemilik Depot yang dapat menyimpan hasil cek membran.</string>
+    <string name="msg_membrane_saved_with_schedule">Hasil cek disimpan &amp; jadwal \"%1$s\" otomatis maju</string>
+    <string name="msg_membrane_saved">Hasil cek membran disimpan ke Riwayat Perawatan</string>
+    <string name="msg_membrane_save_failed">Gagal menyimpan hasil cek membran. Silakan coba lagi.</string>
+    <string name="msg_owner_only_cip_save">Hanya Pemilik Depot yang dapat menyimpan riwayat cuci membran.</string>
+    <string name="msg_cip_save_failed">Gagal menyimpan riwayat cuci membran. Silakan coba lagi.</string>
+    <string name="msg_owner_only_wipe_all">Hanya Pemilik Depot yang dapat menghapus semua data.</string>
+    <string name="msg_all_local_wiped">Semua data di perangkat berhasil dibersihkan</string>
 
     <string name="tx_price_locked_owner">Harga dikunci Pemilik</string>
     <string name="tx_dp_placeholder">Tulis nominal uang muka</string>
-    <string name="tx_dp_exceeds_inline">Uang mukanya melebihi total belanja (%1$s)</string>
+    <string name="tx_dp_exceeds_inline">Uang muka melebihi total belanja (%1$s)</string>
     <string name="tx_add_customer_title">Tambah Pelanggan Baru</string>
     <string name="tx_edit_dialog_title">Edit Nota</string>
     <string name="tx_edit_dialog_subtitle">Pelanggan: %1$s</string>
     <string name="tx_history_search_placeholder">Cari pelanggan, kurir, atau nominal…</string>
     <string name="tx_history_deleted_banner_title">%1$d Nota Dihapus Karyawan</string>
-    <string name="tx_history_deleted_banner_sub">Nggak ikut dihitung ke omzet &amp; kasbon</string>
-    <string name="tx_history_empty_search_title">Notanya nggak ketemu</string>
+    <string name="tx_history_deleted_banner_sub">Tidak ikut dihitung ke omzet &amp; kasbon</string>
+    <string name="tx_history_empty_search_title">Nota tidak ditemukan</string>
     <string name="tx_history_empty_title">Belum Ada Riwayat</string>
-    <string name="tx_history_empty_search_sub">Nggak ketemu nota untuk \"%1$s\".</string>
+    <string name="tx_history_empty_search_sub">Tidak ditemukan nota untuk \"%1$s\".</string>
     <string name="tx_history_empty_filter_sub">Belum ada nota %1$s.</string>
     <string name="tx_history_kurir_pickup">ambil sendiri tanpa kurir</string>
     <string name="tx_history_deleted_by_tag">dihapus %1$s</string>
-    <string name="msg_kasbon_paid_with_change">Sip, pembayaran %1$s (%2$s) sudah dicatat • Kembalian %3$s</string>
-    <string name="msg_kasbon_paid">Sip, pembayaran %1$s (%2$s) sudah dicatat</string>
-    <string name="msg_perawatan_completed_with_cost">Sip, perawatan \"%1$s\" selesai &amp; biaya %2$s masuk ke Pengeluaran</string>
-    <string name="msg_perawatan_completed">Sip, perawatan \"%1$s\" sudah ditandai selesai</string>
+    <string name="msg_kasbon_paid_with_change">Pembayaran %1$s (%2$s) tercatat • Kembalian %3$s</string>
+    <string name="msg_kasbon_paid">Pembayaran %1$s (%2$s) berhasil dicatat</string>
+    <string name="msg_perawatan_completed_with_cost">Perawatan \"%1$s\" selesai &amp; biaya %2$s masuk ke Pengeluaran</string>
+    <string name="msg_perawatan_completed">Perawatan \"%1$s\" ditandai selesai</string>
     <string name="msg_perawatan_log_updated_with_cost">Riwayat \"%1$s\" diperbarui &amp; diselaraskan ke Pengeluaran (%2$s)</string>
-    <string name="msg_perawatan_log_updated">Riwayat \"%1$s\" sudah diperbarui</string>
+    <string name="msg_perawatan_log_updated">Riwayat \"%1$s\" berhasil diperbarui</string>
     <string name="msg_cip_schedule_suffix"> &amp; jadwal \"%1$s\" ikut diperbarui</string>
-    <string name="msg_cip_saved_with_cost">Sip, riwayat cuci membran &amp; biaya %1$s disimpan%2$s</string>
-    <string name="msg_cip_saved">Sip, riwayat cuci membran (CIP) disimpan%1$s</string>
-    <string name="msg_owner_only_import">Hanya Pemilik Depot yang bisa impor cadangan data ya.</string>
+    <string name="msg_cip_saved_with_cost">Riwayat cuci membran &amp; biaya %1$s disimpan%2$s</string>
+    <string name="msg_cip_saved">Riwayat cuci membran (CIP) disimpan%1$s</string>
+    <string name="msg_owner_only_import">Hanya Pemilik Depot yang dapat mengimpor cadangan data.</string>
     <string name="tx_dropdown_add_missing">\"%1$s\" belum ada • Tambah pelanggan baru</string>
     <string name="tx_dropdown_kasbon">Kasbon: %1$s</string>
     <string name="tx_payment_cash_lunas">Tunai (Lunas)</string>
@@ -1527,13 +1463,10 @@
     <string name="tx_edit_commission_fmt">Komisi %1$s (%2$s/gal):</string>
     <string name="tx_edit_payment_label">Pembayaran:</string>
     <string name="tx_edit_courier_label">Kurir Pengantar:</string>
-    <string name="tx_history_deleted_no_revenue">Nggak ikut dihitung ke omzet</string>
+    <string name="tx_history_deleted_no_revenue">Tidak dihitung ke omzet</string>
     <string name="tx_history_dp_and_remaining">Uang Muka: %1$s\nSisa: %2$s</string>
     <string name="tx_history_unpaid_kasbon">Belum Dibayar</string>
-    <string name="tx_history_default_galon_mineral">Galon Air Mineral</string>
     <string name="tx_history_default_galon_ro">Galon Air RO</string>
-    <string name="tx_history_product_mineral_suffix">%1$s (Air Mineral)</string>
-    <string name="tx_history_product_ro_suffix">%1$s (Air RO)</string>
     <string name="tx_history_general_customer">Pelanggan Umum</string>
     <string name="tx_history_product_qty_fmt">%1$s • %2$d Galon</string>
     <string name="tx_filter_today">Hari Ini</string>
@@ -1663,7 +1596,6 @@
     <string name="pengeluaran_template_tisu_galon">Tisu Galon</string>
     <string name="pengeluaran_template_token_listrik">Token Listrik Pompa</string>
     <string name="pengeluaran_template_bensin_antar">Bensin Antar Galon</string>
-    <string name="pengeluaran_template_air_tangki">Air Tangki Baku</string>
     <string name="pengeluaran_template_ganti_sedimen">Ganti Filter Sedimen</string>
     <string name="pengeluaran_template_konsumsi_staff">Konsumsi / Makan Karyawan</string>
 
@@ -1695,8 +1627,6 @@
     <string name="ro_custom_psi_hint_fmt">%1$d PSI</string>
     <string name="ro_custom_max_tds_hint_fmt">Aplikasi maks. %1$s ppm</string>
 
-    <string name="toren_dashboard_stock_display_fmt">%1$s L (~%2$d galon)</string>
-    <string name="tangki_refill_volume_display_fmt">+%1$s Liter (~%2$d gln)</string>
     <string name="depot_profile_preview_sample_item">1x Galon RO</string>
     <string name="depot_profile_preview_sample_price">Rp 6.000</string>
     <string name="perawatan_tile_schedule_title">Jadwal Servis</string>
@@ -1717,9 +1647,9 @@
 
     <!-- Aqua Clean UI Overhaul -->
     <string name="nav_bar_perawatan">Perawatan</string>
-    <string name="dashboard_water_status_normal">Normal</string>
-    <string name="dashboard_water_status_pure">Murni</string>
-    <string name="dashboard_water_status_check">Perlu cek</string>
+    <string name="dashboard_water_status_normal">Layak WHO</string>
+    <string name="dashboard_water_status_pure">RO Murni</string>
+    <string name="dashboard_water_status_check">Perlu Cek</string>
     <string name="dashboard_water_status_unmeasured">Belum diukur</string>
     <string name="dashboard_water_tds_value_fmt">%1$s ppm</string>
     <string name="dashboard_water_tds_empty">-- ppm</string>
@@ -1731,10 +1661,12 @@
 
     <!-- Single-Screen Bento Dashboard & Horizontal TDS Meter Bar -->
     <string name="dashboard_bento_summary_title">Ringkasan Hari Ini</string>
+    <string name="dashboard_summary_owner_cd">Ringkasan hari ini, buka laporan keuangan hari ini</string>
+    <string name="dashboard_summary_staff_cd">Ringkasan kerja hari ini, buka riwayat transaksi hari ini</string>
     <string name="dashboard_bento_galon_margin_pill">%1$d galon • %2$s</string>
     <string name="dashboard_bento_galon_orders_pill">%1$d galon • %2$d nota</string>
-    <string name="dashboard_bento_trend_up_pill">↑ +%1$d%%</string>
-    <string name="dashboard_bento_trend_down_pill">↓ %1$d%%</string>
+    <string name="dashboard_bento_trend_up_pill">↑ +%1$d%% 7h</string>
+    <string name="dashboard_bento_trend_down_pill">↓ %1$d%% 7h</string>
     <string name="dashboard_bento_trend_flat_pill">Stabil 7h</string>
     <string name="dashboard_bento_kasir_title">Kasir Penjualan</string>
     <string name="dashboard_bento_kasir_subtitle_today">%1$d transaksi hari ini</string>
@@ -1754,12 +1686,13 @@
     <string name="dashboard_tds_bar_quick_btn_cd">Catat pengukuran TDS cepat</string>
     <string name="dashboard_tds_bar_open_cd">Buka kalkulator kesehatan membran RO</string>
     <string name="dashboard_tds_bar_scale_0">0 ppm</string>
-    <string name="dashboard_tds_bar_scale_10">10 (Murni)</string>
-    <string name="dashboard_tds_bar_scale_50">50 (Layak)</string>
-    <string name="dashboard_tds_bar_scale_100">100+</string>
+    <string name="dashboard_tds_bar_scale_10">50 (RO Murni)</string>
+    <string name="dashboard_tds_bar_scale_50">300 (Layak WHO)</string>
+    <string name="dashboard_tds_bar_scale_100">300+</string>
+    <string name="dashboard_tds_bar_who_standard_tag">Standar WHO</string>
     <string name="dashboard_tds_bar_meta_baku_rej">Baku %1$s ppm • Rejeksi %2$s%%</string>
+    <string name="dashboard_tds_bar_meta_baku_only">Baku %1$s ppm</string>
     <string name="dashboard_tds_bar_meta_unmeasured">Ketuk Catat TDS untuk pantau kemurnian air</string>
-    <string name="dashboard_tds_bar_toren_pill">Toren %1$d%%</string>
     <string name="dashboard_ops_section_title">Operasional Depot</string>
     <string name="dashboard_ops_rawat_ro_title">Rawat RO</string>
     <string name="dashboard_ops_rawat_ro_due_sub">%1$d jadwal</string>
@@ -1769,6 +1702,7 @@
     <string name="dashboard_quick_tds_dialog_subtitle">Perbarui pembacaan TDS harian &amp; simpan ke riwayat</string>
     <string name="dashboard_quick_tds_open_full_calc">Buka Kalkulator Membran Lengkap →</string>
     <string name="dashboard_quick_tds_saved_snackbar">TDS Air RO (%1$s ppm) berhasil diperbarui</string>
+    <string name="dashboard_quick_tds_preview_rejection_fmt">Rejeksi %1$s%%</string>
 
     <!-- Compact Ranking Filter & Summary Redesign -->
     <string name="crm_ranking_period_bulan_ini_short">Bln Ini</string>
@@ -1833,4 +1767,105 @@
     <string name="pengeluaran_quick_add_expand_cd">Perluas catat cepat</string>
     <string name="pengeluaran_quick_add_collapsed_hint">Ketuk panah untuk catat pengeluaran cepat</string>
     <string name="pengeluaran_quick_add_full_form_label">Form Lengkap</string>
+
+    <!-- Kurir Metric Micro-Labels & Appearance / Dark Mode Settings -->
+    <string name="kurir_metric_deliveries_label">Total Antar</string>
+    <string name="kurir_metric_commission_label">Total Komisi</string>
+    <string name="kurir_metric_deliveries_value_fmt">%1$s Galon (%2$dx)</string>
+    <string name="settings_section_appearance">Tampilan Aplikasi</string>
+    <string name="settings_theme_title">Mode Tema</string>
+    <string name="settings_theme_subtitle">Pilih tampilan terang, gelap, atau ikuti pengaturan perangkat</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Terang</string>
+    <string name="settings_theme_dark">Gelap</string>
+
+    <!-- Bluetooth Thermal Print -->
+    <string name="bluetooth_target_printer_not_found">Printer terpilih belum terhubung. Cek Bluetooth atau pilih ulang printer.</string>
+
+    <!-- ViewModel Progress & Sync Messages -->
+    <string name="msg_adding_produk">Menambahkan produk...</string>
+    <string name="msg_updating_produk">Memperbarui produk...</string>
+    <string name="msg_deleting_produk">Menghapus produk...</string>
+    <string name="msg_adding_kurir">Menambahkan kurir...</string>
+    <string name="msg_updating_kurir">Memperbarui data kurir...</string>
+    <string name="msg_deleting_kurir">Menghapus kurir...</string>
+    <string name="msg_importing_backup">Mengimpor data cadangan...</string>
+    <string name="msg_wiping_local">Menghapus data lokal...</string>
+    <string name="msg_owner_only_generic">Menu ini hanya dapat diakses oleh Pemilik Depot.</string>
+    <string name="sync_push_progress">Menyimpan data online...</string>
+    <string name="sync_pull_progress">Mengambil cadangan online...</string>
+    <string name="sync_push_success_snackbar">Data online tersimpan (%1$d pelanggan, %2$d nota)</string>
+    <string name="sync_pull_success_snackbar">Cadangan online diterapkan (%1$d pelanggan, %2$d nota)</string>
+
+    <!-- Quick TDS Log Notes -->
+    <string name="msg_saving_tds_note">Menyimpan catatan TDS...</string>
+    <string name="ro_tds_rejection_note_fmt">Rejeksi TDS: %1$s%% (Baku %2$s ppm -> Jadi %3$s ppm)</string>
+    <string name="ro_tds_ro_only_note_fmt">Cek TDS Air RO: %1$s ppm</string>
+    <string name="ro_tds_default_schedule_name">Cek TDS Air RO</string>
+
+    <!-- Kebijakan Privasi & Penghapusan Akun (Google Play Data Safety Compliance) -->
+    <string name="settings_about_btn_privacy_policy">Kebijakan Privasi &amp; Keamanan Data</string>
+    <string name="settings_about_btn_delete_account">Hapus Akun &amp; Data Cloud</string>
+    <string name="auth_privacy_policy_link">Kebijakan Privasi &amp; Keamanan Data</string>
+    <string name="privacy_policy_dialog_title">Kebijakan Privasi &amp; Keamanan Data</string>
+    <string name="privacy_policy_web_url" translatable="false">https://toya-pos.web.app/privacy</string>
+    <string name="account_deletion_web_url" translatable="false">https://toya-pos.web.app/delete-account</string>
+    <string name="privacy_policy_btn_open_web">Buka Kebijakan Privasi (Web)</string>
+    <string name="privacy_policy_btn_open_delete_web">Halaman Permintaan Hapus Akun (Web)</string>
+    <string name="privacy_policy_section_summary_title">1. Prinsip Penyimpanan Offline-First</string>
+    <string name="privacy_policy_section_summary_body">TOYA menyimpan data transaksi, pelanggan, produk, kurir, pengeluaran, dan jadwal perawatan mesin RO secara lokal di perangkat Anda (database SQLite/Room) agar operasional depot tetap berjalan tanpa sinyal internet.</string>
+    <string name="privacy_policy_section_cloud_title">2. Sinkronisasi Cloud &amp; Autentikasi Google</string>
+    <string name="privacy_policy_section_cloud_body">Saat Anda masuk dengan Akun Google, nama tampilan, alamat email, profil depot, serta data operasional depot disinkronkan secara terenkripsi (HTTPS/TLS) ke Google Cloud Firestore pada ruang lingkup depot Anda (depots/{depotId}). Data ini hanya dapat diakses oleh Pemilik Depot dan akun karyawan/kurir aktif yang didaftarkan oleh Pemilik.</string>
+    <string name="privacy_policy_section_permissions_title">3. Izin Perangkat (Bluetooth &amp; Kontak)</string>
+    <string name="privacy_policy_section_permissions_body">• Bluetooth: Hanya digunakan saat Anda mencetak struk atau tagihan ke printer termal Bluetooth.\n• Kontak (Pemilih Sistem): Hanya membaca nama dan nomor telepon satu kontak yang Anda pilih secara eksplisit saat menambah pelanggan.</string>
+    <string name="privacy_policy_section_crashlytics_title">4. Laporan Gangguan &amp; Diagnostik (Firebase Crashlytics)</string>
+    <string name="privacy_policy_section_crashlytics_body">Aplikasi menggunakan Google Firebase Crashlytics untuk mengumpulkan log kesalahan teknis (crash stack trace), model perangkat, versi Android, dan Firebase Installation ID secara otomatis saat terjadi gangguan agar stabilitas aplikasi dapat diperbaiki. Aplikasi tidak mengumpulkan ID iklan (Advertising ID) maupun melacak aktivitas lintas aplikasi.</string>
+    <string name="privacy_policy_section_retention_title">5. Masa Simpan (Retensi) &amp; Pemroses Data</string>
+    <string name="privacy_policy_section_retention_body">• Data Lokal (Room): Tersimpan di perangkat selama aplikasi terpasang atau hingga Anda keluar akun/menghapus data aplikasi.\n• Data Cloud (Google Cloud Firestore &amp; Firebase Auth): Disimpan selama akun aktif dan dihapus permanen segera saat Anda menjalankan fitur Hapus Akun.\n• Log Crashlytics: Disimpan maksimal 90 hari sesuai kebijakan retensi standar Google Firebase.\n• Pemroses Data: Google LLC (Firebase Authentication, Cloud Firestore, Firebase Crashlytics).</string>
+    <string name="privacy_policy_section_deletion_title">6. Hak Penghapusan Akun &amp; Data (In-App &amp; Web)</string>
+    <string name="privacy_policy_section_deletion_body">Anda dapat menghapus akun beserta seluruh data profil, tautan staf, dan data depot di Cloud maupun lokal kapan saja melalui menu Pengaturan → Tentang Aplikasi → Hapus Akun &amp; Data Cloud, atau melalui tautan web penghapusan akun resmi di bawah ini. Kami tidak pernah menjual atau membagikan data usaha Anda kepada pihak ketiga.</string>
+    <string name="delete_account_dialog_title">Hapus Akun &amp; Seluruh Data?</string>
+    <string name="delete_account_dialog_msg">Tindakan ini bersifat permanen dan tidak dapat dibatalkan:\n\n• Menghapus profil pengguna (users) serta dokumen dan seluruh subkoleksi depot Anda di Cloud Firestore.\n• Menghapus atau memutus tautan akses karyawan/kurir (staff_links) yang terkait.\n• Menghapus seluruh data lokal (pelanggan, transaksi, kasbon, laporan) di perangkat ini setelah penghapusan cloud berhasil.\n• Menghapus akun masuk Firebase Auth dan mengeluarkan sesi Anda (dapat meminta login ulang Google bila sesi sudah lama).\n\nJika penghapusan cloud gagal karena gangguan jaringan, proses dibatalkan dan data lokal Anda tetap aman.</string>
+    <string name="delete_account_confirm_btn">Ya, Hapus Permanen</string>
+    <string name="delete_account_progress_msg">Menghapus akun dan data cloud...</string>
+    <string name="delete_account_success_msg">Akun dan seluruh data berhasil dihapus.</string>
+    <string name="delete_account_reauth_required_msg">Data cloud dan lokal telah dihapus, serta sesi telah dikeluarkan. Silakan konfirmasi login Google untuk menuntaskan penghapusan kredensial login.</string>
+    <string name="delete_account_error_msg">Gagal menghapus data akun di cloud. Data lokal tidak dihapus; periksa koneksi internet Anda lalu coba lagi.</string>
+
+    <!-- Redesign Menu Perawatan: Urgensi, Gauge Visual, Expandable Card & Wizard RO/CIP -->
+    <string name="perawatan_group_urgent_title">Perlu Tindakan</string>
+    <string name="perawatan_group_safe_title">Jadwal Aman</string>
+    <string name="perawatan_group_count_badge">%1$d item</string>
+    <string name="perawatan_card_expand_cd">Buka rincian jadwal %1$s</string>
+    <string name="perawatan_card_collapse_cd">Tutup rincian jadwal %1$s</string>
+    <string name="perawatan_card_next_short">Jadwal %1$s</string>
+    <string name="perawatan_card_last_done_label">Servis Terakhir</string>
+    <string name="perawatan_card_history_label">Riwayat Servis</string>
+    <string name="perawatan_card_btn_edit_short">Ubah</string>
+    <string name="perawatan_card_btn_delete_short">Hapus</string>
+    <string name="perawatan_health_score_suffix">/100</string>
+    <string name="perawatan_health_metric_schedule">Jadwal %1$d%%</string>
+    <string name="perawatan_health_metric_water">Air %1$d%%</string>
+    <string name="perawatan_history_top_component_label">Komponen Terbesar</string>
+    <string name="perawatan_history_avg_label">Rata-rata / Servis</string>
+    <string name="perawatan_wizard_step_prev">Kembali</string>
+    <string name="perawatan_wizard_step_next">Lanjut</string>
+    <string name="perawatan_wizard_step_change">Ubah</string>
+    <string name="ro_wizard_step_1">Membran</string>
+    <string name="ro_wizard_step_2">Ukur</string>
+    <string name="ro_wizard_step_3">Hasil</string>
+    <string name="ro_wizard_next_to_measure">Lanjut ke Ukur TDS</string>
+    <string name="ro_wizard_active_spec_chip">%1$s • %2$s GPD</string>
+    <string name="ro_wizard_empty_result_title">Belum Ada Hasil Diagnosis</string>
+    <string name="ro_wizard_empty_result_subtitle">Masukkan TDS air baku dan air jadi pada langkah Ukur, lalu ketuk Hitung Diagnosis.</string>
+    <string name="ro_wizard_empty_result_cta">Isi Data Ukur</string>
+    <string name="ro_wizard_gauge_rejection_caption">Rejeksi</string>
+    <string name="cip_wizard_step_1">Housing</string>
+    <string name="cip_wizard_step_2">Kimia</string>
+    <string name="cip_wizard_step_3">Resep</string>
+    <string name="cip_wizard_next_to_chemical">Lanjut Pilih Kimia</string>
+    <string name="cip_wizard_vessel_summary_chip">%1$s • %2$s L air</string>
+    <string name="cip_wizard_empty_result_title">Belum Ada Resep Takaran</string>
+    <string name="cip_wizard_empty_result_subtitle">Tentukan ukuran housing dan jenis bahan kimia, lalu ketuk Hitung Takaran CIP.</string>
+    <string name="cip_wizard_empty_result_cta">Pilih Kimia &amp; Hitung</string>
 </resources>

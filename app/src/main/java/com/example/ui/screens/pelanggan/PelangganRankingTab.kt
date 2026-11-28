@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,7 @@ import com.example.ui.theme.RankGoldContainer
 import com.example.ui.theme.RankSilverContainer
 import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaNumericFontFamily
+import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
@@ -259,7 +261,7 @@ internal fun PelangganRankingTab(
                         modifier = Modifier
                             .heightIn(min = ToyaSize.touchTarget)
                             .clip(RoundedCornerShape(ToyaRadius.sm))
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 val next = if (selectedSort == CrmRankingSort.GALON) {
                                     CrmRankingSort.OMZET
                                 } else {
@@ -347,11 +349,7 @@ internal fun PelangganRankingTab(
                                         activeRankingSummary.top3SharePercent
                                     )
                                 },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = ToyaNumericFontFamily,
-                                    fontSize = 11.sp,
-                                    fontFeatureSettings = "tnum"
-                                ),
+                                style = ToyaNumericTypography.badgeCounter,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1,
@@ -483,7 +481,7 @@ internal fun PelangganRankingTab(
                                 .fillMaxWidth()
                                 .wrapContentHeight()
                                 .clip(RoundedCornerShape(ToyaRadius.lg))
-                                .clickable { onOpenDetail(cust) }
+                                .clickable(role = Role.Button) { onOpenDetail(cust) }
                                 .testTag("ranking_card_${cust.id}")
                         ) {
                             Row(
@@ -730,7 +728,7 @@ internal fun PelangganRankingTab(
                                                 ),
                                                 fontWeight = FontWeight.ExtraBold,
                                                 color = MaterialTheme.colorScheme.primary,
-                                                minFontSize = 11.sp
+                                                minFontSize = 12.sp
                                             )
                                         }
                                     } else {

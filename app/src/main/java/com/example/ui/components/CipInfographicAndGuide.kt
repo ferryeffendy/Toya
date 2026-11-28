@@ -200,8 +200,8 @@ fun CipProcessInfographicCard(
             steps.forEach { step ->
                 Surface(
                     shape = RoundedCornerShape(ToyaRadius.lg),
-                    color = step.accent.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, step.accent.copy(alpha = 0.22f)),
+                    color = toyaColors.surfaceContainerLow,
+                    border = BorderStroke(1.dp, step.accent.copy(alpha = 0.30f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(

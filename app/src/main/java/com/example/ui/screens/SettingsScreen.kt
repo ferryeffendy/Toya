@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
@@ -40,10 +41,12 @@ import com.example.data.entity.TransaksiDetail
 import com.example.ui.components.DepotProfileEditSheet
 import com.example.ui.components.ImportJsonDialog
 import com.example.ui.screens.settings.SettingsAboutCard
+import com.example.ui.screens.settings.SettingsAppearanceCard
 import com.example.ui.screens.settings.SettingsBackupCard
 import com.example.ui.screens.settings.SettingsConfirmationDialog
 import com.example.ui.screens.settings.SettingsIdentityHeroCard
 import com.example.ui.screens.settings.SettingsOperationsCard
+import com.example.ui.screens.settings.SettingsPrivacyPolicyDialog
 import com.example.ui.screens.settings.SettingsSectionTitle
 import com.example.ui.screens.settings.SettingsSignOutDialog
 import com.example.ui.screens.settings.SettingsSyncCard
@@ -58,6 +61,8 @@ import com.example.viewmodel.ToyaViewModel
 import com.example.viewmodel.TransaksiViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 @Composable
 fun SettingsScreen(
@@ -101,6 +106,8 @@ fun SettingsScreen(
     var showForcePushCloudDialog by remember { mutableStateOf(false) }
     var showRestoreAutoBackupDialog by remember { mutableStateOf(false) }
     var showDepotProfileSheet by remember { mutableStateOf(false) }
+    var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
     val depotProfile by viewModel.depotProfile.collectAsStateWithLifecycle()
     val hasPendingProfileSync by viewModel.hasPendingProfileSync.collectAsStateWithLifecycle()
@@ -110,6 +117,7 @@ fun SettingsScreen(
     val cloudSyncError by viewModel.cloudSyncError.collectAsStateWithLifecycle()
     val lastSyncSummary by viewModel.lastSyncSummary.collectAsStateWithLifecycle()
     val syncState by viewModel.realtimeSyncState.collectAsStateWithLifecycle()
+    val appPreferences by viewModel.appPreferences.collectAsStateWithLifecycle()
     val perawatanEvaluations by perawatanViewModel.allPerawatanEvaluations.collectAsStateWithLifecycle()
 
     val currentUser = remember(isOfflineMode) { if (isOfflineMode) null else Firebase.auth.currentUser }
@@ -161,6 +169,17 @@ fun SettingsScreen(
                 onOpenProduk = { viewModel.navigateTo(ToyaScreen.PRODUK) },
                 onOpenKurir = { viewModel.navigateTo(ToyaScreen.KURIR) },
                 onOpenPerawatan = { viewModel.navigateTo(ToyaScreen.PERAWATAN) }
+            )
+        }
+    }
+
+    val appearanceSection: @Composable () -> Unit = {
+        Column {
+            SettingsSectionTitle(stringResource(R.string.settings_section_appearance))
+            Spacer(modifier = Modifier.height(8.dp))
+            SettingsAppearanceCard(
+                selectedMode = appPreferences.themeMode,
+                onSelectMode = { mode -> viewModel.setThemeMode(mode) }
             )
         }
     }
@@ -242,7 +261,12 @@ fun SettingsScreen(
         Column {
             SettingsSectionTitle(stringResource(R.string.settings_section_about))
             Spacer(modifier = Modifier.height(8.dp))
-            SettingsAboutCard(isOfflineMode = isOfflineMode)
+            SettingsAboutCard(
+                isOfflineMode = isOfflineMode,
+                hasActiveUser = currentUser != null,
+                onOpenPrivacyPolicy = { showPrivacyPolicyDialog = true },
+                onDeleteAccountClick = { showDeleteAccountDialog = true }
+            )
         }
     }
 
@@ -268,6 +292,7 @@ fun SettingsScreen(
                 ) {
                     identitySection()
                     operationsSection()
+                    appearanceSection()
                     aboutSection()
                 }
                 Column(
@@ -283,12 +308,14 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = ToyaBreakpoint.mediumMax)
-                    .padding(horizontal = ToyaSpacing.pageHorizontal),
+                    .padding(horizontal = ToyaSpacing.pageHorizontal)
+                    .testTag("settings_list"),
                 contentPadding = PaddingValues(top = ToyaSpacing.lg, bottom = ToyaSpacing.listBottom),
                 verticalArrangement = Arrangement.spacedBy(ToyaSpacing.lg)
             ) {
                 item(key = "settings_identity", contentType = "settings_section") { identitySection() }
                 item(key = "settings_operations", contentType = "settings_section") { operationsSection() }
+                item(key = "settings_appearance", contentType = "settings_section") { appearanceSection() }
                 item(key = "settings_sync", contentType = "settings_section") { syncSection() }
                 item(key = "settings_backup", contentType = "settings_section") { backupSection() }
                 item(key = "settings_about", contentType = "settings_section") { aboutSection() }
@@ -428,6 +455,58 @@ fun SettingsScreen(
                     }
                 )
             }
+        )
+    }
+
+    if (showPrivacyPolicyDialog) {
+        SettingsPrivacyPolicyDialog(
+            onDismiss = { showPrivacyPolicyDialog = false }
+        )
+    }
+
+    if (showDeleteAccountDialog) {
+        SettingsConfirmationDialog(
+            title = stringResource(R.string.delete_account_dialog_title),
+            message = stringResource(R.string.delete_account_dialog_msg),
+            confirmText = stringResource(R.string.delete_account_confirm_btn),
+            confirmTag = "btn_confirm_delete_account",
+            dismissTag = "btn_cancel_delete_account",
+            isDestructive = true,
+            onConfirm = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                showDeleteAccountDialog = false
+                viewModel.deleteAccountAndData(
+                    onComplete = { ok ->
+                        if (ok) {
+                            onSignOut()
+                        }
+                    },
+                    onReauthRequired = {
+                        GoogleSignInHelper.signIn(
+                            context = context,
+                            credentialManager = credentialManager,
+                            coroutineScope = coroutineScope,
+                            onLoadingChange = {},
+                            onSuccess = {
+                                coroutineScope.launch {
+                                    runCatching {
+                                        Firebase.auth.currentUser?.delete()?.await()
+                                    }
+                                    runCatching {
+                                        Firebase.auth.signOut()
+                                    }
+                                    viewModel.showSnackbar(context.getString(R.string.delete_account_success_msg))
+                                    onSignOut()
+                                }
+                            },
+                            onError = {
+                                onSignOut()
+                            }
+                        )
+                    }
+                )
+            },
+            onDismiss = { showDeleteAccountDialog = false }
         )
     }
 }

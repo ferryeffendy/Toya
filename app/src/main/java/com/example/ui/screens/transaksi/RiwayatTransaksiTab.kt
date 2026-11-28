@@ -117,6 +117,7 @@ fun RiwayatTransaksiTab(
     produkList: List<Produk> = emptyList(),
     effectiveKasbonByCustomer: Map<Int, Double> = emptyMap(),
     pendingSyncIds: Set<String> = emptySet(),
+    dateTick: Long = 0L,
     isKaryawan: Boolean = false,
     activeKaryawan: Kurir? = null,
     modifier: Modifier = Modifier
@@ -142,6 +143,13 @@ fun RiwayatTransaksiTab(
     }
 
     var selectedFilter by remember { mutableStateOf(RiwayatFilterOption.SEMUA) }
+    val pendingRiwayatFilterToday by transaksiViewModel.pendingRiwayatFilterToday.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingRiwayatFilterToday) {
+        if (pendingRiwayatFilterToday) {
+            selectedFilter = RiwayatFilterOption.HARI_INI
+            transaksiViewModel.consumePendingRiwayatFilterToday()
+        }
+    }
     var showAllHistory by remember { mutableStateOf(false) }
     var editingTransaksi by remember { mutableStateOf<TransaksiDetail?>(null) }
     var deletingTransaksi by remember { mutableStateOf<TransaksiDetail?>(null) }
@@ -155,7 +163,7 @@ fun RiwayatTransaksiTab(
     val kurirNameById = remember(kurirList) { kurirList.associate { it.id to it.nama } }
     val produkById = remember(produkList) { produkList.associateBy { it.id } }
 
-    val nowMillis = remember(transaksiList) { System.currentTimeMillis() }
+    val nowMillis = remember(transaksiList, dateTick) { System.currentTimeMillis() }
 
     val activeTransactions = remember(transaksiList) {
         transaksiList.filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
@@ -215,7 +223,6 @@ fun RiwayatTransaksiTab(
                     SearchField(detail.pelanggan?.no_hp.orEmpty(), weight = 14, isPhone = true),
                     SearchField(kurirLabel, weight = 12),
                     SearchField(detail.produk?.nama_produk.orEmpty(), weight = 10),
-                    SearchField(detail.transaksi.waterType, weight = 9),
                     SearchField(metodeLabel, weight = 8),
                     SearchField(detail.transaksi.status, weight = 8),
                     SearchField(formattedTotal, weight = 8),
@@ -774,7 +781,6 @@ fun RiwayatTransaksiTab(
             detail = detail,
             produkList = produkList,
             kurirList = kurirList,
-            depotProfile = depotProfile,
             isKaryawan = isKaryawan,
             activeKaryawan = activeKaryawan,
             transaksiViewModel = transaksiViewModel,

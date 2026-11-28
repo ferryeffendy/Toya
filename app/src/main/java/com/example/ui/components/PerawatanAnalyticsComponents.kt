@@ -24,8 +24,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import com.example.ui.icons.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -54,6 +56,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,7 +74,6 @@ import com.example.util.PerawatanEvaluation
 import com.example.util.PerawatanScheduler
 import com.example.util.RoMembraneCalculator
 import com.example.util.TdsWaterQuality
-import com.example.util.TorenWaterCalculator
 
 /**
  * Efek gelombang ganda Pure Azure yang lembut untuk latar Kartu Hero menu Perawatan.
@@ -108,8 +110,8 @@ internal fun Modifier.pureAzureHeroWaves(waveTint: Color): Modifier = this.drawB
 }
 
 /**
- * Kartu Ringkasan Kesehatan Mesin Depot (0-100) dengan busur visual, kesimpulan bahasa sehari-hari,
- * chip pintas status (jadwal / TDS / toren), tombol panduan singkat (?), serta status sinkronisasi.
+ * Kartu Ringkasan Kesehatan Mesin Depot RO (0-100) dengan busur visual, kesimpulan bahasa sehari-hari,
+ * chip pintas status (jadwal / TDS), tombol panduan singkat (?), serta status sinkronisasi.
  */
 @Composable
 fun PerawatanHealthOverviewCard(
@@ -119,7 +121,6 @@ fun PerawatanHealthOverviewCard(
     onOpenGuide: () -> Unit,
     onFilterUrgentClick: () -> Unit,
     onJumpCekMembran: () -> Unit,
-    onJumpStokToren: () -> Unit,
     onRestoreDefaults: () -> Unit,
     onRetrySync: () -> Unit,
     modifier: Modifier = Modifier
@@ -151,13 +152,9 @@ fun PerawatanHealthOverviewCard(
             R.string.perawatan_health_summary_overdue,
             health.overdueCount
         )
-        health.supportsRo && health.latestTdsPoint?.quality == TdsWaterQuality.PERLU_CEK -> stringResource(
+        health.latestTdsPoint?.quality == TdsWaterQuality.PERLU_CEK -> stringResource(
             R.string.perawatan_health_summary_tds_warn,
             RoMembraneCalculator.formatDecimalId(health.latestTdsPoint.tdsJadiPpm, 1)
-        )
-        health.isTorenLowStock -> stringResource(
-            R.string.perawatan_health_summary_toren_low,
-            TorenWaterCalculator.formatLiters(health.currentTankStockLiters)
         )
         health.dueActionCount > 0 -> stringResource(
             R.string.perawatan_health_summary_due,
@@ -185,43 +182,95 @@ fun PerawatanHealthOverviewCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                HealthScoreArcGauge(
-                    score = health.score,
+                PerawatanVisualArcGauge(
+                    progress = health.score / 100f,
+                    centerValueText = health.score.toString(),
+                    captionText = stringResource(R.string.perawatan_health_score_suffix),
                     accentColor = accentColor,
-                    trackColor = toyaColors.waterTrack
+                    trackColor = toyaColors.waterTrack,
+                    size = 78.dp,
+                    strokeWidth = 7.dp
                 )
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = stringResource(R.string.perawatan_health_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(ToyaRadius.pill),
-                            color = badgeBg,
-                            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.25f))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = stringResource(levelLabelRes),
-                                style = MaterialTheme.typography.labelSmall,
+                                text = stringResource(R.string.perawatan_health_title),
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = badgeFg,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(ToyaRadius.pill),
+                                    color = badgeBg,
+                                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.28f))
+                                ) {
+                                    Text(
+                                        text = stringResource(levelLabelRes),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = badgeFg,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                                if (health.totalCount > 0) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.perawatan_health_metric_schedule,
+                                            health.scheduleScore
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = ToyaNumericFontFamily,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+
+                        IconButton(
+                            onClick = onOpenGuide,
+                            modifier = Modifier
+                                .sizeIn(minWidth = ToyaSize.touchTarget, minHeight = ToyaSize.touchTarget)
+                                .testTag("btn_panduan_perawatan")
+                        ) {
+                            ToyaIconBadge(
+                                containerColor = toyaColors.pastelBlueCard,
+                                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
+                                size = 36.dp,
+                                cornerRadius = 18.dp
+                            ) {
+                                Icon(
+                                    imageVector = IconixtoIcons.Linear.HelpOutline,
+                                    contentDescription = stringResource(R.string.perawatan_cd_quick_guide),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
 
@@ -232,27 +281,6 @@ fun PerawatanHealthOverviewCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                }
-
-                IconButton(
-                    onClick = onOpenGuide,
-                    modifier = Modifier
-                        .sizeIn(minWidth = ToyaSize.touchTarget, minHeight = ToyaSize.touchTarget)
-                        .testTag("btn_panduan_perawatan")
-                ) {
-                    ToyaIconBadge(
-                        containerColor = toyaColors.pastelBlueCard,
-                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                        size = 36.dp,
-                        cornerRadius = 18.dp
-                    ) {
-                        Icon(
-                            imageVector = IconixtoIcons.Linear.HelpOutline,
-                            contentDescription = stringResource(R.string.perawatan_cd_quick_guide),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
                 }
             }
 
@@ -287,55 +315,31 @@ fun PerawatanHealthOverviewCard(
                     )
                 }
 
-                if (health.supportsRo) {
-                    val tdsPoint = health.latestTdsPoint
-                    val (tdsAccent, tdsWell) = when (tdsPoint?.quality) {
-                        TdsWaterQuality.MURNI -> toyaColors.success to toyaColors.successContainer
-                        TdsWaterQuality.LAYAK -> toyaColors.info to toyaColors.infoContainer
-                        TdsWaterQuality.PERLU_CEK -> MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.errorContainer
-                        null -> MaterialTheme.colorScheme.onSurfaceVariant to toyaColors.surfaceContainerLow
-                    }
-                    add(
-                        PerawatanMiniTileSpec(
-                            title = stringResource(R.string.perawatan_tile_tds_title),
-                            value = if (tdsPoint != null) {
-                                stringResource(
-                                    R.string.perawatan_health_pill_tds,
-                                    RoMembraneCalculator.formatDecimalId(tdsPoint.tdsJadiPpm, 1)
-                                )
-                            } else {
-                                stringResource(R.string.perawatan_health_pill_tds_empty)
-                            },
-                            accentColor = tdsAccent,
-                            wellColor = tdsWell,
-                            icon = IconixtoIcons.Linear.Science,
-                            testTag = "pill_health_tds",
-                            onClick = onJumpCekMembran
-                        )
-                    )
+                val tdsPoint = health.latestTdsPoint
+                val (tdsAccent, tdsWell) = when (tdsPoint?.quality) {
+                    TdsWaterQuality.MURNI -> toyaColors.success to toyaColors.successContainer
+                    TdsWaterQuality.LAYAK -> toyaColors.info to toyaColors.infoContainer
+                    TdsWaterQuality.PERLU_CEK -> MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.errorContainer
+                    null -> MaterialTheme.colorScheme.onSurfaceVariant to toyaColors.surfaceContainerLow
                 }
-
-                if (health.supportsMineral) {
-                    val (torenAccent, torenWell) = if (health.isTorenLowStock) {
-                        toyaColors.warning to toyaColors.warningContainer
-                    } else {
-                        MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primaryContainer
-                    }
-                    add(
-                        PerawatanMiniTileSpec(
-                            title = stringResource(R.string.toren_stock_card_title),
-                            value = stringResource(
-                                R.string.perawatan_health_pill_toren,
-                                TorenWaterCalculator.formatLiters(health.currentTankStockLiters)
-                            ),
-                            accentColor = torenAccent,
-                            wellColor = torenWell,
-                            icon = IconixtoIcons.Linear.WaterDrop,
-                            testTag = "pill_health_toren",
-                            onClick = onJumpStokToren
-                        )
+                add(
+                    PerawatanMiniTileSpec(
+                        title = stringResource(R.string.perawatan_tile_tds_title),
+                        value = if (tdsPoint != null) {
+                            stringResource(
+                                R.string.perawatan_health_pill_tds,
+                                RoMembraneCalculator.formatDecimalId(tdsPoint.tdsJadiPpm, 1)
+                            )
+                        } else {
+                            stringResource(R.string.perawatan_health_pill_tds_empty)
+                        },
+                        accentColor = tdsAccent,
+                        wellColor = tdsWell,
+                        icon = IconixtoIcons.Linear.Science,
+                        testTag = "pill_health_tds",
+                        onClick = onJumpCekMembran
                     )
-                }
+                )
             }
 
             if (miniTiles.isNotEmpty()) {
@@ -451,51 +455,6 @@ fun PerawatanHealthOverviewCard(
     }
 }
 
-@Composable
-private fun HealthScoreArcGauge(
-    score: Int,
-    accentColor: Color,
-    trackColor: Color,
-    modifier: Modifier = Modifier
-) {
-    val animatedSweep by animateFloatAsState(
-        targetValue = (score.coerceIn(0, 100) / 100f),
-        animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
-        label = "perawatan_health_score_arc"
-    )
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier.size(58.dp)
-    ) {
-        Canvas(modifier = Modifier.size(58.dp)) {
-            val strokePx = 6.dp.toPx()
-            drawArc(
-                color = trackColor,
-                startAngle = 140f,
-                sweepAngle = 260f,
-                useCenter = false,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round)
-            )
-            drawArc(
-                color = accentColor,
-                startAngle = 140f,
-                sweepAngle = 260f * animatedSweep,
-                useCenter = false,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round)
-            )
-        }
-        Text(
-            text = score.toString(),
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = ToyaNumericFontFamily,
-                fontFeatureSettings = "tnum"
-            ),
-            fontWeight = FontWeight.ExtraBold,
-            color = accentColor
-        )
-    }
-}
-
 private data class PerawatanMiniTileSpec(
     val title: String,
     val value: String,
@@ -511,7 +470,7 @@ private fun PerawatanStatusBentoTile(
     spec: PerawatanMiniTileSpec,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(ToyaRadius.lg)
+    val shape = RoundedCornerShape(ToyaRadius.md)
     val toyaColors = MaterialTheme.toyaColors
     Surface(
         onClick = spec.onClick,
@@ -660,8 +619,23 @@ fun PerawatanQuickGuideDialog(
     val toyaColors = MaterialTheme.toyaColors
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(ToyaRadius.xxl),
         containerColor = toyaColors.sheetSurface,
+        icon = {
+            ToyaIconBadge(
+                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                size = 46.dp,
+                cornerRadius = ToyaRadius.md
+            ) {
+                Icon(
+                    imageVector = IconixtoIcons.Linear.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        },
         title = {
             Text(
                 text = stringResource(R.string.perawatan_guide_title),
@@ -671,7 +645,10 @@ fun PerawatanQuickGuideDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
                     text = stringResource(R.string.perawatan_guide_colors_title),
                     style = MaterialTheme.typography.labelLarge,
@@ -715,7 +692,7 @@ fun PerawatanQuickGuideDialog(
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(ToyaRadius.md),
                     color = toyaColors.surfaceContainerLow,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
@@ -732,12 +709,15 @@ fun PerawatanQuickGuideDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(ToyaRadius.pill),
                 modifier = Modifier
                     .heightIn(min = ToyaSize.touchTarget)
                     .testTag("btn_tutup_panduan_perawatan")
             ) {
-                Text(stringResource(R.string.perawatan_guide_btn_close))
+                Text(
+                    text = stringResource(R.string.perawatan_guide_btn_close),
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     )
@@ -818,8 +798,9 @@ fun BatchCompletePerawatanBottomSheet(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = ToyaSize.touchTarget)
                 .clip(RoundedCornerShape(ToyaRadius.md))
-                .clickable {
+                .clickable(role = Role.Checkbox) {
                     selectedSyncIds = if (allSelected) {
                         emptySet()
                     } else {

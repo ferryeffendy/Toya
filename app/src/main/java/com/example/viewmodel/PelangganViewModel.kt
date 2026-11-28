@@ -9,6 +9,7 @@ import com.example.data.entity.KasbonLog
 import com.example.data.entity.Kurir
 import com.example.data.entity.Pelanggan
 import com.example.data.entity.TransaksiDetail
+import com.example.util.AppLogger
 import com.example.util.CrmOrderPrediction
 import com.example.util.CrmOrderStatus
 import com.example.util.CustomerSpendStats
@@ -65,6 +66,15 @@ class PelangganViewModel(
 ) : AndroidViewModel(application) {
 
     private val repository get() = sharedDeps.repository
+
+    init {
+        sharedDeps.retain()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        sharedDeps.release()
+    }
 
     val allPelanggan: StateFlow<List<Pelanggan>> = sharedDeps.allPelanggan
     val pelangganKasbon: StateFlow<List<Pelanggan>> = sharedDeps.pelangganKasbon
@@ -176,13 +186,14 @@ class PelangganViewModel(
         val karyawanKurirId = if (karyawanMode) sharedDeps.resolveActiveKaryawanImmediate()?.id else null
         val effectiveKurirLangganan = karyawanKurirId ?: idKurirLangganan
         val effectiveHargaKhusus = if (karyawanMode) null else PelangganAuditHelper.normalizeSpecialPrice(hargaKhusus)
+        val effectiveInitialKasbon = if (karyawanMode) 0.0 else initialKasbon.coerceAtLeast(0.0)
         sharedDeps.launchGuardedAction(viewModelScope, "Menambahkan pelanggan...") {
             val id = repository.insertPelanggan(
                 Pelanggan(
                     nama = nama.trim(),
                     alamat = alamat.trim(),
                     no_hp = noHp.trim(),
-                    sisa_kasbon = initialKasbon.coerceAtLeast(0.0),
+                    sisa_kasbon = effectiveInitialKasbon,
                     harga_khusus = effectiveHargaKhusus,
                     id_kurir_langganan = effectiveKurirLangganan
                 )
@@ -286,26 +297,23 @@ class PelangganViewModel(
      */
     fun bayarKasbon(pelangganId: Int, nominalBayar: Double, metodeBayar: String = "Cash") {
         if (nominalBayar <= 0) return
-        val custDebt = sharedDeps.allPelanggan.value.find { it.id == pelangganId }?.sisa_kasbon ?: nominalBayar
-        val breakdown = PelangganAuditHelper.calculateKasbonPaymentBreakdown(
-            sisaKasbon = if (custDebt > 0.0) custDebt else nominalBayar,
-            inputNominal = nominalBayar
-        )
         sharedDeps.launchGuardedAction(viewModelScope, "Menyimpan pembayaran kasbon...") {
-            repository.bayarKasbonPelanggan(pelangganId, nominalBayar, metodeBayar)
-            val paidLabel = FormatUtils.formatRupiah(breakdown.effectivePaid)
-            val metodeLabel = FormatUtils.formatMetodeBayarLabel(metodeBayar)
-            val msg = if (breakdown.kembalian > 0.0) {
-                sharedDeps.appString(
-                    R.string.msg_kasbon_paid_with_change,
-                    paidLabel,
-                    metodeLabel,
-                    FormatUtils.formatRupiah(breakdown.kembalian)
-                )
-            } else {
-                sharedDeps.appString(R.string.msg_kasbon_paid, paidLabel, metodeLabel)
+            val actualBreakdown = repository.bayarKasbonPelanggan(pelangganId, nominalBayar, metodeBayar)
+            if (actualBreakdown != null && actualBreakdown.effectivePaid > 0.0) {
+                val paidLabel = FormatUtils.formatRupiah(actualBreakdown.effectivePaid)
+                val metodeLabel = FormatUtils.formatMetodeBayarLabel(metodeBayar)
+                val msg = if (actualBreakdown.kembalian > 0.0) {
+                    sharedDeps.appString(
+                        R.string.msg_kasbon_paid_with_change,
+                        paidLabel,
+                        metodeLabel,
+                        FormatUtils.formatRupiah(actualBreakdown.kembalian)
+                    )
+                } else {
+                    sharedDeps.appString(R.string.msg_kasbon_paid, paidLabel, metodeLabel)
+                }
+                sharedDeps.showSnackbar(msg)
             }
-            sharedDeps.showSnackbar(msg)
         }
     }
 
@@ -340,27 +348,7 @@ class PelangganViewModel(
 
         return pelangganList.map { p ->
             val customerTxs = txByCustomer[p.id] ?: emptyList()
-            var unpaidTotal = 0.0
-            var hasSettledKasbonNote = false
-            for (detail in customerTxs) {
-                val tx = detail.transaksi
-                if (tx.status.equals("Kasbon", ignoreCase = true)) {
-                    val remaining = tx.remainingKasbonAmount()
-                    if (remaining.isFinite() && remaining > 0.0) {
-                        unpaidTotal += remaining
-                    }
-                } else if (tx.status.equals("Lunas", ignoreCase = true) &&
-                    tx.tanggalBayar != null &&
-                    tx.tanggalBayar != tx.tanggal
-                ) {
-                    hasSettledKasbonNote = true
-                }
-            }
-            val effectiveKasbon = when {
-                unpaidTotal > KasbonReconcileHelper.KASBON_EPSILON -> unpaidTotal
-                hasSettledKasbonNote -> 0.0
-                else -> p.sisa_kasbon
-            }
+            val effectiveKasbon = KasbonReconcileHelper.resolveEffectiveCustomerKasbon(p, customerTxs)
             val syncedPelanggan = if (abs(effectiveKasbon - p.sisa_kasbon) > KasbonReconcileHelper.KASBON_EPSILON) {
                 p.copy(sisa_kasbon = effectiveKasbon)
             } else {
@@ -436,8 +424,26 @@ class PelangganViewModel(
         query: String,
         transaksiList: List<TransaksiDetail>
     ): List<Pelanggan> {
-        val activeKasbon = pelangganList
-            .filter { !KaryawanScopeHelper.isSoftDeletedPelanggan(it) && it.sisa_kasbon > 0 }
+        val txByCustomer = HashMap<Int, MutableList<TransaksiDetail>>(pelangganList.size.coerceAtLeast(16))
+        for (detail in transaksiList) {
+            if (!KaryawanScopeHelper.isDeletedTransaksi(detail.transaksi)) {
+                val cid = detail.transaksi.id_pelanggan ?: continue
+                txByCustomer.getOrPut(cid) { ArrayList() }.add(detail)
+            }
+        }
+        val activeKasbon = pelangganList.mapNotNull { p ->
+            if (KaryawanScopeHelper.isSoftDeletedPelanggan(p)) return@mapNotNull null
+            val effectiveKasbon = KasbonReconcileHelper.resolveEffectiveCustomerKasbon(
+                pelanggan = p,
+                customerTransactions = txByCustomer[p.id].orEmpty()
+            )
+            if (effectiveKasbon <= KasbonReconcileHelper.KASBON_EPSILON) return@mapNotNull null
+            if (abs(effectiveKasbon - p.sisa_kasbon) > KasbonReconcileHelper.KASBON_EPSILON) {
+                p.copy(sisa_kasbon = effectiveKasbon)
+            } else {
+                p
+            }
+        }
 
         val baseSorted = if (sortOption == KasbonSortOption.TERBANYAK) {
             activeKasbon.sortedByDescending { it.sisa_kasbon }
@@ -561,7 +567,8 @@ class PelangganViewModel(
                 if (ts > 0L) result[id] = ts
             }
             pruneOldCrmContactedEntries(result)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            AppLogger.w("PelangganViewModel", "Gagal memuat riwayat follow-up CRM lokal: ${e.message}")
             emptyMap()
         }
     }
@@ -573,8 +580,8 @@ class PelangganViewModel(
                 json.put(id.toString(), ts)
             }
             crmReminderPrefs.edit().putString("contacted_map_json", json.toString()).apply()
-        } catch (_: Exception) {
-            // Abaikan kegagalan I/O preferensi lokal non-kritis
+        } catch (e: Exception) {
+            AppLogger.w("PelangganViewModel", "Gagal menyimpan riwayat follow-up CRM lokal: ${e.message}")
         }
     }
 }

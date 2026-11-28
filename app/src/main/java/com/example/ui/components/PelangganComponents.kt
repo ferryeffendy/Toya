@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -218,7 +219,7 @@ fun PelangganFilterTriggerChip(
         modifier = modifier
             .heightIn(min = ToyaSize.touchTarget)
             .clip(shape)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .testTag(testTag),
         contentAlignment = Alignment.Center
     ) {
@@ -294,7 +295,7 @@ fun PelangganActiveFilterChipsRow(
                 modifier = Modifier
                     .heightIn(min = ToyaSize.touchTarget)
                     .clip(chipShape)
-                    .clickable(onClick = chip.onRemove)
+                    .clickable(role = Role.Button, onClick = chip.onRemove)
                     .testTag(chip.testTag),
                 contentAlignment = Alignment.Center
             ) {
@@ -451,7 +452,7 @@ fun CrmContactedBadge(
             color = toyaColors.successContainer,
             modifier = Modifier
                 .clip(badgeShape)
-                .clickable(onClick = onClearContacted)
+                .clickable(role = Role.Button, onClick = onClearContacted)
                 .then(tagModifier),
             content = content
         )
@@ -504,7 +505,7 @@ fun CrmCompactActionPill(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(ToyaRadius.pill))
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .testTag(testTag)
     ) {
         Surface(
@@ -596,7 +597,7 @@ fun PelangganItemCard(
             .fillMaxWidth()
             .wrapContentHeight()
             .clip(RoundedCornerShape(ToyaRadius.bentoCard))
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .testTag("pelanggan_card_${pelanggan.id}")
     ) {
         Column(
@@ -629,11 +630,11 @@ fun PelangganItemCard(
                         color = if (isSoftDeleted) {
                             MaterialTheme.colorScheme.errorContainer
                         } else {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+                            MaterialTheme.colorScheme.primaryContainer
                         },
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
-                            if (isSoftDeleted) borderColor else MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                            if (isSoftDeleted) borderColor else MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
                         ),
                         modifier = Modifier.size(42.dp)
                     ) {
@@ -645,7 +646,7 @@ fun PelangganItemCard(
                                 color = if (isSoftDeleted) {
                                     MaterialTheme.colorScheme.onErrorContainer
                                 } else {
-                                    MaterialTheme.colorScheme.primary
+                                    MaterialTheme.colorScheme.onPrimaryContainer
                                 }
                             )
                         }
@@ -808,7 +809,7 @@ fun PelangganItemCard(
                 } else {
                     if (pelanggan.harga_khusus != null && pelanggan.harga_khusus > 0) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(ToyaRadius.xs),
                             color = toyaColors.infoContainer,
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
@@ -825,7 +826,7 @@ fun PelangganItemCard(
                                     fontFeatureSettings = "tnum"
                                 ),
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = toyaColors.onInfoContainer,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -835,7 +836,7 @@ fun PelangganItemCard(
 
                     if (hasKasbon) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(ToyaRadius.xs),
                             color = MaterialTheme.colorScheme.errorContainer,
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
@@ -874,7 +875,7 @@ fun PelangganItemCard(
                     }
                     if (kurirName != null) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(ToyaRadius.xs),
                             color = toyaColors.surfaceContainerLow,
                             border = androidx.compose.foundation.BorderStroke(1.dp, borderColor)
                         ) {
@@ -920,7 +921,7 @@ fun PelangganItemCard(
                     if (onRestore != null) {
                         FilledTonalButton(
                             onClick = onRestore,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(ToyaRadius.sm),
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = toyaColors.pastelBlueCard,
                                 contentColor = toyaColors.onPastelCard
@@ -951,7 +952,7 @@ fun PelangganItemCard(
                             containerColor = MaterialTheme.colorScheme.errorContainer,
                             contentColor = MaterialTheme.colorScheme.onErrorContainer
                         ),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(ToyaRadius.sm),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         modifier = Modifier
                             .weight(1f)
@@ -981,7 +982,7 @@ fun PelangganItemCard(
                     if (onQuickOrder != null) {
                         FilledTonalButton(
                             onClick = onQuickOrder,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(ToyaRadius.sm),
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = if (hasKasbon) toyaColors.surfaceContainerLow else MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = if (hasKasbon) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer
@@ -1023,7 +1024,7 @@ fun PelangganItemCard(
                                 contentColor = MaterialTheme.colorScheme.onPrimary
                             ),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(ToyaRadius.sm),
                             modifier = Modifier
                                 .weight(1.1f)
                                 .heightIn(min = ToyaSize.touchTarget)
@@ -1043,7 +1044,7 @@ fun PelangganItemCard(
                     if (pelanggan.no_hp.isNotBlank()) {
                         if (onWhatsAppFollowUp != null) {
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(ToyaRadius.sm),
                                 color = toyaColors.successContainer,
                                 border = androidx.compose.foundation.BorderStroke(
                                     1.dp,
@@ -1051,15 +1052,15 @@ fun PelangganItemCard(
                                 ),
                                 modifier = Modifier
                                     .size(ToyaSize.touchTarget)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable(onClick = onWhatsAppFollowUp)
+                                    .clip(RoundedCornerShape(ToyaRadius.sm))
+                                    .clickable(role = Role.Button, onClick = onWhatsAppFollowUp)
                                     .testTag("btn_card_wa_${pelanggan.id}")
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = IconixtoIcons.Linear.Share,
                                         contentDescription = stringResource(R.string.pelanggan_card_wa_cd),
-                                        tint = toyaColors.success,
+                                        tint = toyaColors.onSuccessContainer,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -1067,13 +1068,13 @@ fun PelangganItemCard(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(ToyaRadius.sm),
                             color = toyaColors.surfaceContainerLow,
                             border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
                             modifier = Modifier
                                 .size(ToyaSize.touchTarget)
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable(onClick = onCall)
+                                .clip(RoundedCornerShape(ToyaRadius.sm))
+                                .clickable(role = Role.Button, onClick = onCall)
                                 .testTag("btn_call_card_${pelanggan.id}")
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -1088,7 +1089,7 @@ fun PelangganItemCard(
                     } else if (onAddContactPhone != null) {
                         FilledTonalButton(
                             onClick = onAddContactPhone,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(ToyaRadius.sm),
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = toyaColors.surfaceContainerLow,
                                 contentColor = MaterialTheme.colorScheme.primary
@@ -1130,8 +1131,7 @@ fun CrmOrderPredictionPill(
     isContacted: Boolean = false,
     interactive: Boolean = true,
     onFollowUpClick: (() -> Unit)? = null,
-    depotName: String? = null,
-    depotType: String = com.example.data.entity.DepotProfile.TYPE_RO
+    depotName: String? = null
 ) {
     val context = LocalContext.current
     val hasValidPhone = pelanggan.no_hp.isNotBlank()
@@ -1160,7 +1160,7 @@ fun CrmOrderPredictionPill(
 
     val badgeShape = RoundedCornerShape(ToyaRadius.pill)
     val clickModifier = if (isActionable) {
-        Modifier.clickable {
+        Modifier.clickable(role = Role.Button) {
             if (onFollowUpClick != null) {
                 onFollowUpClick()
             } else {
@@ -1170,7 +1170,6 @@ fun CrmOrderPredictionPill(
                     prediction = prediction,
                     followUpContext = followUpCtx,
                     depotName = depotName,
-                    depotType = depotType,
                     sisaKasbon = pelanggan.sisa_kasbon
                 )
                 CrmFollowUpHelper.launchWhatsAppFollowUp(

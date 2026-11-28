@@ -365,8 +365,11 @@ class DashboardKpiRoomSyncUnitTest {
         val expectedKaryawanMetrics = KaryawanScopeHelper.summarizeKaryawanDashboardMetrics(
             transaksiList = dbDetails,
             activeKurir = null,
-            nowMillis = now
+            nowMillis = now,
+            kasbonLogs = dbKasbonLogs
         )
+        // Setoran tunai = Cash 60.000 + DP tunai 10.000 = 70.000 (cicilan Transfer 15.000 tidak dihitung tunai)
+        assertEquals(70_000.0, summary.karyawanMetrics.setoranTunaiHariIni, 0.01)
         assertEquals(expectedKaryawanMetrics.setoranTunaiHariIni, summary.karyawanMetrics.setoranTunaiHariIni, 0.01)
         assertEquals(15, summary.karyawanMetrics.galonHariIni)
         assertEquals(2, summary.karyawanMetrics.pesananHariIni)
@@ -577,8 +580,9 @@ class DashboardKpiRoomSyncUnitTest {
 
         composeTestRule.onNodeWithTag("dashboard_wave_header").assertIsDisplayed()
         composeTestRule.onNodeWithTag("dashboard_summary_today_card").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("dashboard_piutang_card").assertIsDisplayed()
         composeTestRule.onNodeWithText("Rp 32.000", useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("dashboard_bento_kasir_card").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("dashboard_piutang_card").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("dashboard_ocean_hero_card").assertDoesNotExist()
         composeTestRule.onNodeWithTag("dashboard_water_quality_card").assertDoesNotExist()
         composeTestRule.onNodeWithTag("dashboard_est_month_gallon_cell").assertDoesNotExist()
@@ -687,17 +691,174 @@ class DashboardKpiRoomSyncUnitTest {
 
     @Test
     fun `computeTdsBarMarkerFraction maps pure acceptable and alert zones proportionally`() {
-        val pure5 = com.example.ui.components.computeTdsBarMarkerFraction(5.0)
-        val pure10 = com.example.ui.components.computeTdsBarMarkerFraction(10.0)
-        val acceptable30 = com.example.ui.components.computeTdsBarMarkerFraction(30.0)
-        val acceptable50 = com.example.ui.components.computeTdsBarMarkerFraction(50.0)
-        val alert80 = com.example.ui.components.computeTdsBarMarkerFraction(80.0)
+        val pure25 = com.example.ui.components.computeTdsBarMarkerFraction(25.0)
+        val pure50 = com.example.ui.components.computeTdsBarMarkerFraction(50.0)
+        val acceptable175 = com.example.ui.components.computeTdsBarMarkerFraction(175.0)
+        val acceptable300 = com.example.ui.components.computeTdsBarMarkerFraction(300.0)
+        val alert450 = com.example.ui.components.computeTdsBarMarkerFraction(450.0)
 
-        org.junit.Assert.assertTrue(pure5 in 0.18f..0.20f)
-        org.junit.Assert.assertEquals(0.38f, pure10, 0.005f)
-        org.junit.Assert.assertTrue(acceptable30 in 0.55f..0.58f)
-        org.junit.Assert.assertEquals(0.75f, acceptable50, 0.005f)
-        org.junit.Assert.assertTrue(alert80 > 0.85f)
+        org.junit.Assert.assertTrue(pure25 in 0.18f..0.20f)
+        org.junit.Assert.assertEquals(0.38f, pure50, 0.005f)
+        org.junit.Assert.assertTrue(acceptable175 in 0.55f..0.58f)
+        org.junit.Assert.assertEquals(0.75f, acceptable300, 0.005f)
+        org.junit.Assert.assertTrue(alert450 > 0.85f)
+    }
+
+    @Test
+    fun `multi-note FIFO settlement and deleting settled tx stay exact in Room dashboardSummaryUiState`() {
+        val now = System.currentTimeMillis()
+        val yesterday = now - 24 * 3_600_000L
+        lateinit var tx1IdBox: Array<Int>
+        var pelId = 0
+
+        runBlocking(Dispatchers.IO) {
+            val prodId = db.produkDao().insert(
+                Produk(nama_produk = "Galon RO", harga = 6_000.0, syncId = "prod_audit_1")
+            ).toInt()
+            pelId = db.pelangganDao().insert(
+                Pelanggan(nama = "Warung Audit", alamat = "Desa Tengah", no_hp = "08123", syncId = "pel_audit_1")
+            ).toInt()
+
+            // Nota #1 kemarin: Rp 30.000, DP 10.000 (sisa 20.000)
+            val tx1Id = repo.recordTransaksi(
+                tanggal = yesterday,
+                idPelanggan = pelId,
+                idKurir = null,
+                idProduk = prodId,
+                jumlah = 5,
+                hargaSatuan = 6_000.0,
+                metodeBayar = "Bayar Sebagian",
+                status = "Kasbon",
+                uangMuka = 10_000L,
+                sisaKasbon = 20_000L
+            ).toInt()
+            tx1IdBox = arrayOf(tx1Id)
+
+            // Nota #2 hari ini: Rp 30.000, DP 0 (sisa 30.000)
+            repo.recordTransaksi(
+                tanggal = now,
+                idPelanggan = pelId,
+                idKurir = null,
+                idProduk = prodId,
+                jumlah = 5,
+                hargaSatuan = 6_000.0,
+                metodeBayar = "-",
+                status = "Kasbon",
+                uangMuka = 0L,
+                sisaKasbon = 30_000L
+            )
+
+            // Pelanggan bayar Rp 25.000 hari ini (lunasi #1 sisa 20.000 + cicil #2 5.000)
+            repo.bayarKasbonPelanggan(pelangganId = pelId, nominalBayar = 25_000.0, metodeBayar = "Cash")
+        }
+
+        val viewModel = ToyaViewModel(app)
+        val afterPay = awaitSummaryState(viewModel) {
+            it.activeTransaksiCount == 2 && it.todayKasMasuk > 0.0
+        }
+        // Tidak boleh double-count jadi Rp 30.000; harus tepat Rp 25.000
+        assertEquals(25_000.0, afterPay.todayKasMasuk, 0.01)
+        assertEquals(25_000.0, afterPay.todayLabaBersih, 0.01)
+
+        // Pelanggan kedua: nota hari ini dilunasi lalu dihapus (soft-delete) -> tidak boleh meninggalkan ghost cash
+        runBlocking(Dispatchers.IO) {
+            val pel2Id = db.pelangganDao().insert(
+                Pelanggan(nama = "Pak Ghost", alamat = "Desa Utara", no_hp = "08199", syncId = "pel_ghost_1")
+            ).toInt()
+            val txGhostId = repo.recordTransaksi(
+                tanggal = now,
+                idPelanggan = pel2Id,
+                idKurir = null,
+                idProduk = null,
+                jumlah = 2,
+                hargaSatuan = 6_000.0,
+                metodeBayar = "-",
+                status = "Kasbon",
+                uangMuka = 0L,
+                sisaKasbon = 12_000L
+            ).toInt()
+            repo.bayarKasbonPelanggan(pelangganId = pel2Id, nominalBayar = 12_000.0, metodeBayar = "Cash")
+            val savedGhostTx = db.transaksiDao().getDetailById(txGhostId)!!.transaksi
+            repo.deleteTransaksi(savedGhostTx, deletedByName = "Pemilik")
+        }
+
+        val afterGhostDelete = awaitSummaryState(viewModel) {
+            it.activeTransaksiCount == 2 && it.todayKasMasuk == 25_000.0
+        }
+        assertEquals(25_000.0, afterGhostDelete.todayKasMasuk, 0.01)
+
+        // Permanent delete juga menghapus KasbonLog tunggal yang yatim
+        runBlocking(Dispatchers.IO) {
+            val allTxs = db.transaksiDao().getAllOnce()
+            val softDeletedGhost = allTxs.first { it.isDeleted }
+            repo.permanentDeleteTransaksi(softDeletedGhost)
+            val remainingGhostLogs = db.kasbonLogDao().getByPelangganIdOnce(softDeletedGhost.id_pelanggan)
+            assertEquals(0, remainingGhostLogs.size)
+        }
+    }
+
+    @Test
+    fun `dashboard keeps Kas Masuk column visible when laba equals kasMasuk and staff click requests HARI_INI filter`() {
+        val now = System.currentTimeMillis()
+        runBlocking(Dispatchers.IO) {
+            val produkId = db.produkDao().insert(
+                Produk(nama_produk = "Galon RO", harga = 6_000.0, syncId = "prod_col_1")
+            ).toInt()
+            val pelId = db.pelangganDao().insert(
+                Pelanggan(nama = "Ibu Sari", alamat = "Desa Selatan", no_hp = "081444", syncId = "pel_col_1")
+            ).toInt()
+            // Tanpa komisi & tanpa pengeluaran -> Laba Bersih == Kas Masuk == Rp 18.000
+            repo.recordTransaksi(
+                tanggal = now,
+                idPelanggan = pelId,
+                idKurir = null,
+                idProduk = produkId,
+                jumlah = 3,
+                hargaSatuan = 6_000.0,
+                metodeBayar = "Cash",
+                status = "Lunas",
+                uangMuka = 0L,
+                sisaKasbon = 0L
+            )
+        }
+
+        val viewModel = ToyaViewModel(app)
+        val transaksiViewModel = TransaksiViewModel(app, viewModel.sharedDeps)
+        val pelangganViewModel = PelangganViewModel(app, viewModel.sharedDeps)
+        val laporanViewModel = LaporanViewModel(app, viewModel.sharedDeps)
+        val perawatanViewModel = PerawatanViewModel(app, viewModel.sharedDeps)
+
+        composeTestRule.setContent {
+            ToyaTheme {
+                DashboardScreen(
+                    viewModel = viewModel,
+                    transaksiViewModel = transaksiViewModel,
+                    pelangganViewModel = pelangganViewModel,
+                    laporanViewModel = laporanViewModel,
+                    perawatanViewModel = perawatanViewModel
+                )
+            }
+        }
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            composeTestRule.onAllNodesWithText("Rp 18.000", useUnmergedTree = true)
+                .fetchSemanticsNodes().size >= 2
+        }
+        composeTestRule.waitForIdle()
+
+        // Label kolom kanan kini konsisten "Kas Masuk" dan tetap tampil meski laba == kasMasuk
+        composeTestRule.onNodeWithText("Laba Bersih", useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Kas Masuk", useUnmergedTree = true).assertIsDisplayed()
+        val rpNodes = composeTestRule.onAllNodesWithText("Rp 18.000", useUnmergedTree = true)
+        rpNodes[0].assertIsDisplayed()
+        rpNodes[1].assertIsDisplayed()
+
+        // Verifikasi helper navigasi staff membuka tab Riwayat dengan filter HARI_INI
+        transaksiViewModel.openRiwayatHariIni()
+        assertEquals(1, transaksiViewModel.transaksiTab.value)
+        assertTrue(transaksiViewModel.pendingRiwayatFilterToday.value)
+        transaksiViewModel.consumePendingRiwayatFilterToday()
+        org.junit.Assert.assertFalse(transaksiViewModel.pendingRiwayatFilterToday.value)
     }
 }
 

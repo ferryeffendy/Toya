@@ -14,10 +14,11 @@ import com.example.data.entity.Produk
 import com.example.data.entity.Transaksi
 import com.example.data.entity.TransaksiDetail
 import com.example.data.repository.AppPreferencesState
+import com.example.util.AppLogger
 import com.example.util.FormatUtils
 import com.example.util.KaryawanScopeHelper
 import com.example.util.SyncCollections
-import com.example.util.TorenWaterCalculator
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.floor
 import kotlin.math.roundToLong
 
 /**
@@ -69,6 +71,18 @@ class TransaksiViewModel(
     val transaksiTab: StateFlow<Int> = _transaksiTab.asStateFlow()
     fun setTransaksiTab(tab: Int) {
         _transaksiTab.value = tab
+    }
+
+    private val _pendingRiwayatFilterToday = MutableStateFlow(false)
+    val pendingRiwayatFilterToday: StateFlow<Boolean> = _pendingRiwayatFilterToday.asStateFlow()
+
+    fun openRiwayatHariIni() {
+        _pendingRiwayatFilterToday.value = true
+        _transaksiTab.value = 1
+    }
+
+    fun consumePendingRiwayatFilterToday() {
+        _pendingRiwayatFilterToday.value = false
     }
 
     // --- Stream Transaksi Terfilter Role & Paging3 ---
@@ -143,10 +157,8 @@ class TransaksiViewModel(
     private val _txUangMuka = MutableStateFlow(0L)
     val txUangMuka: StateFlow<Long> = _txUangMuka.asStateFlow()
 
-    private val _txWaterType = MutableStateFlow(Transaksi.WATER_TYPE_RO)
-    val txWaterType: StateFlow<String> = _txWaterType.asStateFlow()
-
     init {
+        sharedDeps.retain()
         viewModelScope.launch {
             sharedDeps.deletedProdukIds.collect { deletedId ->
                 if (_txProdukId.value == deletedId) {
@@ -156,12 +168,9 @@ class TransaksiViewModel(
         }
     }
 
-    fun setTxWaterType(type: String) {
-        _txWaterType.value = if (type == Transaksi.WATER_TYPE_MINERAL) {
-            Transaksi.WATER_TYPE_MINERAL
-        } else {
-            Transaksi.WATER_TYPE_RO
-        }
+    override fun onCleared() {
+        super.onCleared()
+        sharedDeps.release()
     }
 
     fun setTxTanggal(time: Long) {
@@ -219,13 +228,6 @@ class TransaksiViewModel(
     fun setTxProdukId(id: Int?, defaultPrice: Double? = null) {
         _txProdukId.value = id
         val prod = sharedDeps.allProduk.value.find { it.id == id }
-        if (prod != null) {
-            if (prod.nama_produk.contains("mineral", ignoreCase = true)) {
-                _txWaterType.value = Transaksi.WATER_TYPE_MINERAL
-            } else if (prod.nama_produk.contains("ro", ignoreCase = true)) {
-                _txWaterType.value = Transaksi.WATER_TYPE_RO
-            }
-        }
         val activeCust = _txPelangganId.value?.let { custId ->
             sharedDeps.allPelanggan.value.find { it.id == custId }
         }
@@ -337,28 +339,17 @@ class TransaksiViewModel(
     fun createFastCashTransaksi(idProduk: Int, jumlah: Int = 1) {
         sharedDeps.launchGuardedAction(viewModelScope, "Mencatat penjualan cepat...") {
             try {
-                val prod = sharedDeps.allProduk.value.find { it.id == idProduk }
-                val currentDepotType = depotProfile.value.depotType
-                val effectiveWaterType = when {
-                    currentDepotType == DepotProfile.TYPE_MINERAL -> Transaksi.WATER_TYPE_MINERAL
-                    prod?.nama_produk?.contains("mineral", ignoreCase = true) == true -> Transaksi.WATER_TYPE_MINERAL
-                    currentDepotType == DepotProfile.TYPE_BOTH -> _txWaterType.value
-                    else -> Transaksi.WATER_TYPE_RO
-                }
                 val karyawanKurirId = if (sharedDeps.isUserKaryawan()) {
                     sharedDeps.resolveActiveKaryawanImmediate()?.id
                 } else {
                     null
                 }
-                repository.createFastCashTransaksi(idProduk, jumlah, karyawanKurirId, effectiveWaterType)
-                if (effectiveWaterType == Transaksi.WATER_TYPE_MINERAL) {
-                    val delta = -(jumlah * TorenWaterCalculator.LITERS_PER_GALLON)
-                    val currentUid = depotProfile.value.uid
-                    syncEngine.profileStore.adjustTankStock(currentUid, delta)
-                    syncEngine.adjustTankStockCloud(delta)
-                }
+                repository.createFastCashTransaksi(idProduk, jumlah, karyawanKurirId)
                 sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_fast_cash_sold, jumlah))
-            } catch (_: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.w("TransaksiViewModel", "Gagal mencatat penjualan cepat", e)
                 sharedDeps.showSnackbar(sharedDeps.appString(R.string.error_save_local))
             }
         }
@@ -387,15 +378,7 @@ class TransaksiViewModel(
             _txHargaSatuan.value
         }
 
-        val currentDepotType = depotProfile.value.depotType
-        val effectiveWaterType = when {
-            currentDepotType == DepotProfile.TYPE_MINERAL -> Transaksi.WATER_TYPE_MINERAL
-            activeProd?.nama_produk?.contains("mineral", ignoreCase = true) == true -> Transaksi.WATER_TYPE_MINERAL
-            currentDepotType == DepotProfile.TYPE_BOTH -> _txWaterType.value
-            else -> Transaksi.WATER_TYPE_RO
-        }
-
-        val totalBelanjaLong = (_txJumlah.value * effectiveHargaSatuan).roundToLong().coerceAtLeast(0L)
+        val totalBelanjaLong = floor(_txJumlah.value * effectiveHargaSatuan).toLong().coerceAtLeast(0L)
         val isBayarSebagian = _txMetodeBayar.value.equals("Bayar Sebagian", ignoreCase = true)
         val dpInput = _txUangMuka.value
 
@@ -453,15 +436,8 @@ class TransaksiViewModel(
                 metodeBayar = metodeVal,
                 status = statusVal,
                 uangMuka = uangMukaVal,
-                sisaKasbon = sisaKasbonVal,
-                waterType = effectiveWaterType
+                sisaKasbon = sisaKasbonVal
             )
-            if (effectiveWaterType == Transaksi.WATER_TYPE_MINERAL) {
-                val delta = -(_txJumlah.value * TorenWaterCalculator.LITERS_PER_GALLON)
-                val currentUid = depotProfile.value.uid
-                syncEngine.profileStore.adjustTankStock(currentUid, delta)
-                syncEngine.adjustTankStockCloud(delta)
-            }
             val savedDetail = repository.getTransaksiDetailById(newId.toInt())
             sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_tx_saved))
             val defaultPrice = sharedDeps.allProduk.value.find { it.id == _txProdukId.value }?.harga
@@ -523,13 +499,6 @@ class TransaksiViewModel(
                 repository.deleteTransaksi(preDeleteTx)
                 sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_tx_deleted))
             }
-            val postDeleteTx = db.transaksiDao().getDetailById(preDeleteTx.id)?.transaksi
-            val delta = TorenWaterCalculator.calculateDeltaStockForTransaksi(preDeleteTx, postDeleteTx)
-            if (delta != 0.0) {
-                val currentUid = depotProfile.value.uid
-                syncEngine.profileStore.adjustTankStock(currentUid, delta)
-                syncEngine.adjustTankStockCloud(delta)
-            }
         }
     }
 
@@ -541,13 +510,6 @@ class TransaksiViewModel(
         sharedDeps.launchGuardedAction(viewModelScope, "Memulihkan nota...") {
             val preRestoreTx = db.transaksiDao().getDetailById(transaksi.id)?.transaksi ?: transaksi
             repository.restoreTransaksi(preRestoreTx)
-            val postRestoreTx = db.transaksiDao().getDetailById(preRestoreTx.id)?.transaksi
-            val delta = TorenWaterCalculator.calculateDeltaStockForTransaksi(preRestoreTx, postRestoreTx)
-            if (delta != 0.0) {
-                val currentUid = depotProfile.value.uid
-                syncEngine.profileStore.adjustTankStock(currentUid, delta)
-                syncEngine.adjustTankStockCloud(delta)
-            }
             sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_tx_restored))
         }
     }
@@ -560,12 +522,6 @@ class TransaksiViewModel(
         sharedDeps.launchGuardedAction(viewModelScope, "Menghapus permanen...") {
             val preDeleteTx = db.transaksiDao().getDetailById(transaksi.id)?.transaksi ?: transaksi
             repository.permanentDeleteTransaksi(preDeleteTx)
-            val delta = TorenWaterCalculator.calculateDeltaStockForTransaksi(preDeleteTx, null)
-            if (delta != 0.0) {
-                val currentUid = depotProfile.value.uid
-                syncEngine.profileStore.adjustTankStock(currentUid, delta)
-                syncEngine.adjustTankStockCloud(delta)
-            }
             sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_tx_deleted_perm))
         }
     }
@@ -581,46 +537,42 @@ class TransaksiViewModel(
         metodeBayar: String,
         status: String,
         uangMuka: Long = 0L,
-        waterType: String? = null,
         onSuccess: () -> Unit
     ) {
         val karyawanMode = sharedDeps.isUserKaryawan()
-        val karyawanKurirId = if (karyawanMode) sharedDeps.resolveActiveKaryawanImmediate()?.id else null
-        val effectiveKurirId = karyawanKurirId ?: idKurir
-        val effectiveHargaSatuan = if (karyawanMode) {
-            val cust = sharedDeps.allPelanggan.value.find { it.id == idPelanggan }
-            val prod = idProduk?.let { pid -> sharedDeps.allProduk.value.find { it.id == pid } }
-                ?: sharedDeps.allProduk.value.firstOrNull()
-            KaryawanScopeHelper.resolveAuthoritativeUnitPrice(
-                pelanggan = cust,
-                produk = prod,
-                fallbackPrice = hargaSatuan.takeIf { it > 0.0 } ?: 6000.0
-            )
-        } else {
-            hargaSatuan
-        }
         sharedDeps.launchGuardedAction(viewModelScope, "Memperbarui nota...") {
-            val oldTx = db.transaksiDao().getDetailById(id)?.transaksi
+            val existingTx = if (karyawanMode) db.transaksiDao().getDetailById(id)?.transaksi else null
+            val karyawanKurirId = if (karyawanMode) sharedDeps.resolveActiveKaryawanImmediate()?.id else null
+            val effectivePelangganId = existingTx?.id_pelanggan ?: idPelanggan
+            val effectiveKurirId = if (karyawanMode) (existingTx?.id_kurir ?: karyawanKurirId ?: idKurir) else idKurir
+            val effectiveProdukId = if (karyawanMode) (existingTx?.id_produk ?: idProduk) else idProduk
+            val effectiveJumlah = existingTx?.jumlah ?: jumlah
+            val effectiveHargaSatuan = if (karyawanMode) {
+                existingTx?.harga_satuan ?: run {
+                    val cust = sharedDeps.allPelanggan.value.find { it.id == effectivePelangganId }
+                    val prod = effectiveProdukId?.let { pid -> sharedDeps.allProduk.value.find { it.id == pid } }
+                        ?: sharedDeps.allProduk.value.firstOrNull()
+                    KaryawanScopeHelper.resolveAuthoritativeUnitPrice(
+                        pelanggan = cust,
+                        produk = prod,
+                        fallbackPrice = hargaSatuan.takeIf { it > 0.0 } ?: 6000.0
+                    )
+                }
+            } else {
+                hargaSatuan
+            }
             repository.updateTransaksi(
                 id = id,
                 tanggal = tanggal,
-                idPelanggan = idPelanggan,
+                idPelanggan = effectivePelangganId,
                 idKurir = effectiveKurirId,
-                idProduk = idProduk,
-                jumlah = jumlah,
+                idProduk = effectiveProdukId,
+                jumlah = effectiveJumlah,
                 hargaSatuan = effectiveHargaSatuan,
                 metodeBayar = metodeBayar,
                 status = status,
-                uangMuka = uangMuka,
-                waterType = waterType
+                uangMuka = uangMuka
             )
-            val newTx = db.transaksiDao().getDetailById(id)?.transaksi
-            val delta = TorenWaterCalculator.calculateDeltaStockForTransaksi(oldTx, newTx)
-            if (delta != 0.0) {
-                val currentUid = depotProfile.value.uid
-                syncEngine.profileStore.adjustTankStock(currentUid, delta)
-                syncEngine.adjustTankStockCloud(delta)
-            }
             sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_tx_updated))
             onSuccess()
         }

@@ -89,7 +89,7 @@ enum class ProfilePreviewFormat {
 
 /**
  * Kartu ringkas "Profil Pemilik & Depot" yang tampil di bagian paling atas layar Pengaturan.
- * Menampilkan avatar inisial, kelengkapan profil usaha, status sinkronisasi, lencana jenis usaha & kapasitas toren,
+ * Menampilkan avatar inisial, kelengkapan profil usaha, status sinkronisasi, lencana depot RO,
  * serta aksi cepat salin identitas depot.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -454,8 +454,8 @@ fun DepotProfileSummaryCard(
 
 /**
  * Modal lembar bawah (Bottom Sheet) untuk melihat dan mengedit Profil Pemilik & Depot
- * lengkap dengan indikator karakter, chip template catatan kaki struk, preset kapasitas toren,
- * pilihan jenis usaha (RO, Mineral, Keduanya), dan tab pratinjau multi-format (Struk Thermal, Nota WA, Kop PDF).
+ * lengkap dengan indikator karakter, chip template catatan kaki struk,
+ * dan tab pratinjau multi-format (Struk Thermal, Nota WA, Kop PDF).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -498,8 +498,7 @@ fun DepotProfileEditSheet(
                 depotName = depotName.trim(),
                 phoneNumber = DepotProfile.normalizePhoneInput(phoneNumber),
                 address = address.trim(),
-                receiptFooter = receiptFooter.trim(),
-                depotType = DepotProfile.TYPE_RO
+                receiptFooter = receiptFooter.trim()
             )
         }
     }
@@ -881,47 +880,19 @@ fun DepotProfileEditSheet(
     }
 
     if (showUnsavedConfirmDialog) {
-        AlertDialog(
-            onDismissRequest = { showUnsavedConfirmDialog = false },
-            shape = RoundedCornerShape(ToyaRadius.lg),
-            containerColor = toyaColors.sheetSurface,
-            title = {
-                Text(
-                    text = stringResource(R.string.depot_profile_unsaved_title),
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(text = stringResource(R.string.depot_profile_unsaved_msg))
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showUnsavedConfirmDialog = false
-                        onDismiss()
-                    },
-                    shape = RoundedCornerShape(ToyaRadius.pill),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
-                    modifier = Modifier
-                        .heightIn(min = ToyaSize.touchTarget)
-                        .testTag("btn_discard_profile_changes")
-                ) {
-                    Text(stringResource(R.string.depot_profile_unsaved_discard))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showUnsavedConfirmDialog = false },
-                    shape = RoundedCornerShape(ToyaRadius.pill),
-                    modifier = Modifier
-                        .heightIn(min = ToyaSize.touchTarget)
-                        .testTag("btn_keep_editing_profile")
-                ) {
-                    Text(stringResource(R.string.depot_profile_unsaved_keep))
-                }
+        ToyaConfirmDialog(
+            title = stringResource(R.string.depot_profile_unsaved_title),
+            message = stringResource(R.string.depot_profile_unsaved_msg),
+            confirmLabel = stringResource(R.string.depot_profile_unsaved_discard),
+            dismissLabel = stringResource(R.string.depot_profile_unsaved_keep),
+            isDestructive = true,
+            icon = IconixtoIcons.Linear.Warning,
+            confirmTestTag = "btn_discard_profile_changes",
+            dismissTestTag = "btn_keep_editing_profile",
+            onDismiss = { showUnsavedConfirmDialog = false },
+            onConfirm = {
+                showUnsavedConfirmDialog = false
+                onDismiss()
             }
         )
     }
@@ -1165,36 +1136,36 @@ fun DepotQuickFillDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(ToyaRadius.lg),
+        shape = RoundedCornerShape(ToyaRadius.xxl),
         containerColor = toyaColors.sheetSurface,
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+        icon = {
+            ToyaIconBadge(
+                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                size = 46.dp,
+                cornerRadius = ToyaRadius.sm
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = toyaColors.pastelBlueCard,
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = IconixtoIcons.Linear.Storefront,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                Text(
-                    text = stringResource(R.string.depot_quick_fill_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                Icon(
+                    imageVector = IconixtoIcons.Linear.Storefront,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
                 )
             }
         },
+        title = {
+            Text(
+                text = stringResource(R.string.depot_quick_fill_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
                     text = stringResource(R.string.depot_quick_fill_subtitle),
                     style = MaterialTheme.typography.bodySmall,
@@ -1304,7 +1275,7 @@ fun DashboardDepotReminderCard(
     modifier: Modifier = Modifier
 ) {
     val toyaColors = MaterialTheme.toyaColors
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(ToyaRadius.card)
     Surface(
         onClick = onSetupClick,
         shape = shape,

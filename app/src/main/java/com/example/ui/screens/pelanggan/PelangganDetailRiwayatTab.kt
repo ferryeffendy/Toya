@@ -28,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.entity.TransaksiDetail
 import com.example.ui.icons.IconixtoIcons
@@ -357,8 +356,7 @@ private fun DetailTransaksiItemCard(
                 ) {
                     Text(
                         text = FormatUtils.formatRupiah(tx.total_harga),
-                        style = ToyaNumericTypography.transactionAmount.copy(
-                            fontSize = 13.sp,
+                        style = ToyaNumericTypography.metricCompact.copy(
                             fontWeight = FontWeight.Bold
                         ),
                         color = if (isKasbon) {

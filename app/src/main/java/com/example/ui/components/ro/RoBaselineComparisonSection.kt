@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -337,7 +338,7 @@ fun RoBaselineComparisonSection(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = ToyaSize.touchTarget)
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         onSelectModelSpec(spec)
                                         isTypeFieldFocused = false
                                         isBrandFieldFocused = false

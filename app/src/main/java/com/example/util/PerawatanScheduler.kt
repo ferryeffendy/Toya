@@ -93,8 +93,7 @@ object PerawatanScheduler {
     data class DefaultTemplate(
         val syncId: String,
         val nama: String,
-        val intervalHari: Int,
-        val roOnly: Boolean = false
+        val intervalHari: Int
     )
 
     enum class LinkTarget {
@@ -104,26 +103,14 @@ object PerawatanScheduler {
     }
 
     val DEFAULT_TEMPLATES: List<DefaultTemplate> = listOf(
-        DefaultTemplate("default_perawatan_cek_tds", "Cek TDS", 7, roOnly = true),
+        DefaultTemplate("default_perawatan_cek_tds", "Cek TDS", 7),
         DefaultTemplate("default_perawatan_filter_sedimen", "Filter Sedimen", 30),
         DefaultTemplate("default_perawatan_cuci_tangki", "Cuci Tangki", 30),
         DefaultTemplate("default_perawatan_filter_karbon", "Filter Karbon", 60),
-        DefaultTemplate("default_perawatan_membran_ro", "Membran RO", 180, roOnly = true),
+        DefaultTemplate("default_perawatan_membran_ro", "Membran RO", 180),
         DefaultTemplate("default_perawatan_lampu_uv", "Lampu UV", 180),
         DefaultTemplate("default_perawatan_service_pompa", "Service Pompa", 180)
     )
-
-    /**
-     * Mengembalikan daftar templat standar yang sesuai dengan tipe depot (RO, MINERAL, atau BOTH).
-     */
-    fun templatesForDepotType(depotType: String): List<DefaultTemplate> {
-        val isMineralOnly = depotType.equals(com.example.data.entity.DepotProfile.TYPE_MINERAL, ignoreCase = true)
-        return if (isMineralOnly) {
-            DEFAULT_TEMPLATES.filter { !it.roOnly }
-        } else {
-            DEFAULT_TEMPLATES
-        }
-    }
 
     /**
      * Menghasilkan daftar awal perawatan mesin RO dengan syncId deterministik dan updatedAt = 1L
@@ -131,10 +118,9 @@ object PerawatanScheduler {
      */
     fun buildDefaultItems(
         baseTimeMillis: Long = System.currentTimeMillis(),
-        zone: ZoneId = ZoneId.systemDefault(),
-        depotType: String = com.example.data.entity.DepotProfile.TYPE_RO
+        zone: ZoneId = ZoneId.systemDefault()
     ): List<PerawatanItem> {
-        return templatesForDepotType(depotType).map { tpl ->
+        return DEFAULT_TEMPLATES.map { tpl ->
             PerawatanItem(
                 nama = tpl.nama,
                 intervalHari = tpl.intervalHari,
@@ -150,12 +136,11 @@ object PerawatanScheduler {
      * Mencari templat standar yang belum ada pada daftar jadwal aktif berdasarkan syncId maupun nama.
      */
     fun findMissingDefaultTemplates(
-        existingItems: List<PerawatanItem>,
-        depotType: String = com.example.data.entity.DepotProfile.TYPE_RO
+        existingItems: List<PerawatanItem>
     ): List<DefaultTemplate> {
         val existingSyncIds = existingItems.map { it.syncId.trim() }.toSet()
         val existingNames = existingItems.map { it.nama.trim().lowercase() }.toSet()
-        return templatesForDepotType(depotType).filter { tpl ->
+        return DEFAULT_TEMPLATES.filter { tpl ->
             tpl.syncId !in existingSyncIds && tpl.nama.trim().lowercase() !in existingNames
         }
     }
@@ -166,10 +151,9 @@ object PerawatanScheduler {
     fun buildMissingDefaultItems(
         existingItems: List<PerawatanItem>,
         baseTimeMillis: Long = System.currentTimeMillis(),
-        zone: ZoneId = ZoneId.systemDefault(),
-        depotType: String = com.example.data.entity.DepotProfile.TYPE_RO
+        zone: ZoneId = ZoneId.systemDefault()
     ): List<PerawatanItem> {
-        return findMissingDefaultTemplates(existingItems, depotType).map { tpl ->
+        return findMissingDefaultTemplates(existingItems).map { tpl ->
             PerawatanItem(
                 nama = tpl.nama,
                 intervalHari = tpl.intervalHari,

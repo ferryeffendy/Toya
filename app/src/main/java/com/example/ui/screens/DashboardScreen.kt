@@ -32,6 +32,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +50,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.entity.Kurir
@@ -71,7 +76,6 @@ import com.example.ui.components.resolveDashboardTdsSnapshot
 import com.example.ui.icons.Block
 import com.example.ui.icons.IconixtoIcons
 import com.example.ui.icons.Logout
-import com.example.ui.icons.WarningAmber
 import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaIconSize
@@ -84,10 +88,10 @@ import com.example.util.DepotRole
 import com.example.util.FormatUtils
 import com.example.util.GoogleSignInHelper
 import com.example.util.KaryawanScopeHelper
+import com.example.util.KasbonReconcileHelper
 import com.example.util.LaporanFinanceCalculator
 import com.example.util.RoMembraneCalculator
 import com.example.util.SyncConnectionStatus
-import com.example.util.TorenWaterCalculator
 import com.example.viewmodel.DashboardSummaryUiState
 import com.example.viewmodel.LaporanPeriode
 import com.example.viewmodel.LaporanViewModel
@@ -152,6 +156,23 @@ fun DashboardScreen(
     val syncState by viewModel.realtimeSyncState.collectAsStateWithLifecycle()
     val depotProfile by viewModel.depotProfile.collectAsStateWithLifecycle()
     val isBusyAction by viewModel.isBusyAction.collectAsStateWithLifecycle()
+    val currentDateTick by viewModel.currentDateTick.collectAsStateWithLifecycle()
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(Unit) {
+        viewModel.refreshDateIfNeeded()
+    }
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshDateIfNeeded()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     val hasOverrides = transaksiList != null ||
         pelangganList != null ||
@@ -170,31 +191,50 @@ fun DashboardScreen(
         val allKurirFromVm by viewModel.allKurir.collectAsStateWithLifecycle()
         val activeKaryawanFromVm by viewModel.activeKaryawan.collectAsStateWithLifecycle()
 
+        val effectiveActiveKaryawan = activeKaryawan ?: activeKaryawanFromVm
         val rawTransaksiList = transaksiList ?: scopedTransactionsFromVm
         val rawPelangganList = pelangganList ?: scopedPelangganFromVm
-        val effectiveTransaksiList = remember(rawTransaksiList) {
-            rawTransaksiList.filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
+        val roleScopedTransaksiList = remember(rawTransaksiList, isKaryawan, effectiveActiveKaryawan) {
+            KaryawanScopeHelper.filterTransaksiForRole(rawTransaksiList, isKaryawan, effectiveActiveKaryawan)
         }
-        val effectivePelangganList = remember(rawPelangganList) {
-            rawPelangganList.filter { !KaryawanScopeHelper.isSoftDeletedPelanggan(it) }
+        val roleScopedPelangganList = remember(rawPelangganList, isKaryawan, effectiveActiveKaryawan) {
+            KaryawanScopeHelper.filterPelangganForRole(rawPelangganList, isKaryawan, effectiveActiveKaryawan)
+        }
+        val effectiveTransaksiList = remember(roleScopedTransaksiList) {
+            roleScopedTransaksiList.filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
+        }
+        val effectivePelangganList = remember(roleScopedPelangganList) {
+            roleScopedPelangganList.filter { !KaryawanScopeHelper.isSoftDeletedPelanggan(it) }
         }
         val effectivePengeluaranList = if (isKaryawan) emptyList() else (pengeluaranList ?: scopedPengeluaranFromVm)
-        val effectiveActiveKaryawan = activeKaryawan ?: activeKaryawanFromVm
 
-        val todayStart = remember(effectiveTransaksiList.size) { FormatUtils.getStartOfDay() }
+        val todayStart = remember(currentDateTick) { FormatUtils.getStartOfDay() }
         val todayEnd = remember(todayStart) { FormatUtils.getEndOfDay(todayStart) }
 
         val todayTransactions = remember(effectiveTransaksiList, todayStart, todayEnd) {
             effectiveTransaksiList.filter { it.transaksi.tanggal in todayStart..todayEnd }
         }
-        val karyawanMetrics = remember(effectiveTransaksiList, effectiveActiveKaryawan) {
+        val ownedPelangganIds = remember(effectivePelangganList) {
+            effectivePelangganList.mapTo(hashSetOf()) { it.id }
+        }
+        val karyawanMetrics = remember(
+            rawTransaksiList,
+            effectiveActiveKaryawan,
+            currentDateTick,
+            allKasbonLogsFromVm,
+            ownedPelangganIds,
+            isKaryawan
+        ) {
             KaryawanScopeHelper.summarizeKaryawanDashboardMetrics(
-                transaksiList = effectiveTransaksiList,
-                activeKurir = effectiveActiveKaryawan
+                transaksiList = rawTransaksiList,
+                activeKurir = effectiveActiveKaryawan,
+                kasbonLogs = allKasbonLogsFromVm,
+                ownedPelangganIds = ownedPelangganIds,
+                isKaryawan = isKaryawan
             )
         }
         val todaySummary = remember(
-            effectiveTransaksiList,
+            roleScopedTransaksiList,
             effectivePengeluaranList,
             allKasbonLogsFromVm,
             effectivePelangganList,
@@ -202,7 +242,7 @@ fun DashboardScreen(
             todayEnd
         ) {
             LaporanFinanceCalculator.summarizePeriod(
-                allTransaksi = effectiveTransaksiList,
+                allTransaksi = roleScopedTransaksiList,
                 allPengeluaran = effectivePengeluaranList,
                 allKasbonLogs = allKasbonLogsFromVm,
                 allPelanggan = effectivePelangganList,
@@ -228,6 +268,7 @@ fun DashboardScreen(
             todayTransactions,
             effectiveUiModels,
             effectivePelangganList,
+            roleScopedTransaksiList,
             allKurirFromVm,
             allProdukFromVm,
             karyawanMetrics,
@@ -239,16 +280,15 @@ fun DashboardScreen(
             } else {
                 0
             }
-            val marginPercentText = if (todaySummary.totalKasMasuk > 0.0) {
-                FormatUtils.formatPercent(todaySummary.marginLabaPersen, decimals = 0)
-            } else {
-                ""
-            }
+            val marginPercentText = LaporanFinanceCalculator.formatDashboardMarginPercent(
+                totalKasMasuk = todaySummary.totalKasMasuk,
+                marginLabaPersen = todaySummary.marginLabaPersen
+            )
             val (overrideMonthGalon, overrideProjectedGalon) = LaporanFinanceCalculator.calculateMonthlyGallonProjection(
                 allTransaksi = effectiveTransaksiList
             )
             val overrideSevenDayTrend = LaporanFinanceCalculator.buildSevenDayDashboardTrend(
-                allTransaksi = effectiveTransaksiList,
+                allTransaksi = roleScopedTransaksiList,
                 allKasbonLogs = if (isKaryawan) emptyList() else allKasbonLogsFromVm
             )
             DashboardSummaryUiState(
@@ -308,14 +348,37 @@ fun DashboardScreen(
     val cardShape = RoundedCornerShape(ToyaCardDefaults.cornerRadius)
     val karyawanMetrics = summaryState.karyawanMetrics
 
-    val allPelangganFromVm by pelangganViewModel.allPelanggan.collectAsStateWithLifecycle()
-    val kasbonCustomerCount = remember(pelangganList, allPelangganFromVm) {
-        val list = pelangganList ?: allPelangganFromVm
-        list.count { !KaryawanScopeHelper.isSoftDeletedPelanggan(it) && it.sisa_kasbon > 0 }
-    }
-
-    // Ringkasan Jadwal Isi Ulang Hari Ini (Follow-Up CRM)
     val activeUiModelsForJadwal = pelangganUiModels ?: scopedPelangganUiModelsFromVm
+    val kasbonCustomerCount = remember(
+        pelangganUiModels,
+        pelangganList,
+        transaksiList,
+        scopedPelangganUiModelsFromVm,
+        isKaryawan,
+        activeKaryawan
+    ) {
+        when {
+            pelangganUiModels != null -> pelangganUiModels.count { model ->
+                !KaryawanScopeHelper.isSoftDeletedPelanggan(model.pelanggan) &&
+                    model.pelanggan.sisa_kasbon > KasbonReconcileHelper.KASBON_EPSILON
+            }
+            pelangganList != null -> {
+                val scopedList = KaryawanScopeHelper.filterPelangganForRole(pelangganList, isKaryawan, activeKaryawan)
+                val scopedTxs = KaryawanScopeHelper.filterTransaksiForRole(transaksiList.orEmpty(), isKaryawan, activeKaryawan)
+                    .filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
+                    .groupBy { it.transaksi.id_pelanggan }
+                scopedList.count { p ->
+                    !KaryawanScopeHelper.isSoftDeletedPelanggan(p) &&
+                        KasbonReconcileHelper.resolveEffectiveCustomerKasbon(p, scopedTxs[p.id].orEmpty()) >
+                        KasbonReconcileHelper.KASBON_EPSILON
+                }
+            }
+            else -> scopedPelangganUiModelsFromVm.count { model ->
+                !KaryawanScopeHelper.isSoftDeletedPelanggan(model.pelanggan) &&
+                    model.pelanggan.sisa_kasbon > KasbonReconcileHelper.KASBON_EPSILON
+            }
+        }
+    }
     val jadwalSummary = remember(activeUiModelsForJadwal, crmContactedTimestamps, isKaryawan, activeKaryawan) {
         val candidates = activeUiModelsForJadwal.filter { model ->
             !KaryawanScopeHelper.isSoftDeletedPelanggan(model.pelanggan) &&
@@ -347,7 +410,7 @@ fun DashboardScreen(
             else -> ToyaCardDefaults.sectionGap
         }
 
-        val todayDateText = remember { FormatUtils.formatHeaderDate() }
+        val todayDateText = remember(currentDateTick) { FormatUtils.formatHeaderDate() }
         val hasHeaderMaintenanceDot = !isKaryawan && perawatanRemindersFromVm.isNotEmpty()
 
         Column(
@@ -414,11 +477,10 @@ fun DashboardScreen(
                             ),
                         verticalArrangement = Arrangement.spacedBy(sectionGap)
                     ) {
-                        // Peringatan Kritis: Akses Dicabut, Profil Depot Belum Diisi, atau Stok Toren Rendah
+                        // Peringatan Kritis: Akses Dicabut atau Profil Depot Belum Diisi
                         val hasRevokedBanner = syncState.status == SyncConnectionStatus.REVOKED
                         val hasDepotReminder = !isKaryawan && depotProfile.isOwnerRole() && !depotProfile.hasConfiguredDepotName()
-                        val hasLowTorenBanner = !isKaryawan && depotProfile.isMineralSupported() && TorenWaterCalculator.isLowStock(depotProfile.currentTankStockLiters)
-                        val hasTopAlerts = hasRevokedBanner || hasDepotReminder || hasLowTorenBanner
+                        val hasTopAlerts = hasRevokedBanner || hasDepotReminder
 
                         AnimatedVisibility(
                             visible = hasTopAlerts,
@@ -463,36 +525,6 @@ fun DashboardScreen(
                                         onSetupClick = { showDepotProfileSheet = true }
                                     )
                                 }
-
-                                if (hasLowTorenBanner) {
-                                    val toyaColors = MaterialTheme.toyaColors
-                                    Surface(
-                                        shape = cardShape,
-                                        color = toyaColors.warningContainer,
-                                        border = BorderStroke(ToyaCardDefaults.borderWidth, toyaColors.warning.copy(alpha = 0.45f)),
-                                        shadowElevation = ToyaCardDefaults.elevation,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(
-                                                imageVector = IconixtoIcons.Linear.WarningAmber,
-                                                contentDescription = null,
-                                                tint = toyaColors.warning,
-                                                modifier = Modifier.size(ToyaIconSize.md)
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = stringResource(R.string.toren_stock_warning_low),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = toyaColors.onWarningContainer
-                                            )
-                                        }
-                                    }
-                                }
                             }
                         }
 
@@ -512,11 +544,13 @@ fun DashboardScreen(
                             marginPercentText = summaryState.marginPercentText,
                             isProfitNegative = isProfitNegative,
                             trendDeltaPercent = summaryState.sevenDayTrend.deltaPercent?.roundToInt(),
-                            hasTrendHistory = summaryState.sevenDayTrend.totalGalon7d > 0,
+                            hasTrendHistory = summaryState.sevenDayTrend.totalGalon7d > 0 ||
+                                summaryState.sevenDayTrend.totalKasMasuk7d > 0.0 ||
+                                summaryState.sevenDayTrend.previous7dKasMasuk >= 1.0,
                             isCompact = isCompactScreen,
                             onClick = {
                                 if (isKaryawan) {
-                                    transaksiViewModel.setTransaksiTab(1)
+                                    transaksiViewModel.openRiwayatHariIni()
                                     onNavigateToTransaksi()
                                 } else {
                                     laporanViewModel.setLaporanPeriode(LaporanPeriode.HARI_INI)
@@ -525,23 +559,7 @@ fun DashboardScreen(
                             }
                         )
 
-                        // 2. Pasangan Kartu Metrik Sekunder (Piutang Aktif & Jadwal Isi Ulang Follow-Up CRM)
-                        BentoPiutangAndJadwalRow(
-                            totalPiutangAktif = summaryState.totalPiutangAktif,
-                            kasbonCustomerCount = kasbonCustomerCount,
-                            jadwalSummary = jadwalSummary,
-                            isCompact = isCompactScreen,
-                            onPiutangCardClick = {
-                                pelangganViewModel.setPelangganTab(if (kasbonCustomerCount > 0) 1 else 0)
-                                onNavigateToPelanggan()
-                            },
-                            onJadwalCardClick = {
-                                pelangganViewModel.setPelangganTab(2)
-                                onNavigateToPelanggan()
-                            }
-                        )
-
-                        // 3. Kartu Aksi Utama Kasir Penjualan + Tombol Catat Nota Baru (Zona Jempol Tengah)
+                        // 2. Kartu Aksi Utama Kasir Penjualan + Tombol Catat Nota Baru (prioritas utama di viewport pertama)
                         val effectiveMonthlyGallonEstimate = if (summaryState.projectedMonthGallons > 0) {
                             summaryState.projectedMonthGallons
                         } else {
@@ -558,13 +576,26 @@ fun DashboardScreen(
                             }
                         )
 
+                        // 3. Pasangan Kartu Metrik Sekunder (Piutang Aktif & Jadwal Isi Ulang Follow-Up CRM)
+                        BentoPiutangAndJadwalRow(
+                            totalPiutangAktif = summaryState.totalPiutangAktif,
+                            kasbonCustomerCount = kasbonCustomerCount,
+                            jadwalSummary = jadwalSummary,
+                            isCompact = isCompactScreen,
+                            onPiutangCardClick = {
+                                pelangganViewModel.setPelangganTab(if (kasbonCustomerCount > 0) 1 else 0)
+                                onNavigateToPelanggan()
+                            },
+                            onJadwalCardClick = {
+                                pelangganViewModel.setPelangganTab(2)
+                                onNavigateToPelanggan()
+                            }
+                        )
+
                         // 4. Horizontal TDS Meter Bar 3-Zona + Tombol Update Cepat "Catat TDS"
                         BentoHorizontalTdsMeterCard(
                             snapshot = tdsSnapshot,
                             isKaryawan = isKaryawan,
-                            supportsMineral = depotProfile.isMineralSupported(),
-                            currentTankStockLiters = depotProfile.currentTankStockLiters,
-                            tankCapacityLiters = depotProfile.tankCapacityLiters,
                             isCompact = isCompactScreen,
                             onBarClick = {
                                 if (!isKaryawan) {

@@ -101,7 +101,6 @@ class SyncBatchAndConflictUnitTest {
     @Test
     fun sortByPriority_ordersMasterCollectionsBeforeTransactionalAndByTimestamp() {
         val queue = listOf(
-            PendingSyncEntity(SyncCollections.TANGKI_REFILL, "ref-1", "UPSERT", 100L),
             PendingSyncEntity(SyncCollections.TRANSAKSI, "tx-2", "UPSERT", 200L),
             PendingSyncEntity(SyncCollections.TRANSAKSI, "tx-1", "UPSERT", 150L),
             PendingSyncEntity(SyncCollections.PELANGGAN, "pel-1", "UPSERT", 300L),
@@ -112,7 +111,7 @@ class SyncBatchAndConflictUnitTest {
 
         val ordered = SyncBatchHelper.sortByPriority(queue)
         assertEquals(
-            listOf("prod-1", "kur-1", "pel-1", "tx-1", "tx-2", "kas-1", "ref-1"),
+            listOf("prod-1", "kur-1", "pel-1", "tx-1", "tx-2", "kas-1"),
             ordered.map { it.syncId }
         )
     }
@@ -124,7 +123,6 @@ class SyncBatchAndConflictUnitTest {
         assertTrue(SyncBatchHelper.isOwnerOnlyCollection(SyncCollections.PENGELUARAN))
         assertTrue(SyncBatchHelper.isOwnerOnlyCollection(SyncCollections.PERAWATAN_JADWAL))
         assertTrue(SyncBatchHelper.isOwnerOnlyCollection(SyncCollections.PERAWATAN_LOG))
-        assertTrue(SyncBatchHelper.isOwnerOnlyCollection(SyncCollections.TANGKI_REFILL))
 
         assertFalse(SyncBatchHelper.isOwnerOnlyCollection(SyncCollections.PELANGGAN))
         assertFalse(SyncBatchHelper.isOwnerOnlyCollection(SyncCollections.TRANSAKSI))

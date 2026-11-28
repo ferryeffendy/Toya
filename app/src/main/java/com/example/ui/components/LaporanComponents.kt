@@ -55,6 +55,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,6 +68,7 @@ import com.example.ui.theme.OnRankBronze
 import com.example.ui.theme.OnRankGold
 import com.example.ui.theme.OnRankSilver
 import com.example.ui.theme.ToyaMonoFontFamily
+import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.toyaColors
@@ -246,7 +250,7 @@ fun LaporanBentoFinancialCard(
             ToyaAdaptiveCurrencyText(
                 amount = 0.0,
                 customText = amount,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+                style = ToyaNumericTypography.kpiCard,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 minFontSize = 12.sp,
@@ -357,7 +361,7 @@ fun LaporanBreakdownBentoTile(
             ToyaAdaptiveCurrencyText(
                 amount = 0.0,
                 customText = nominalText,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+                style = ToyaNumericTypography.transactionAmount,
                 fontWeight = FontWeight.ExtraBold,
                 color = accentColor,
                 minFontSize = 12.sp,
@@ -651,7 +655,7 @@ fun LaporanPaymentReconciliationCard(
                         .fillMaxWidth()
                         .heightIn(min = ToyaSize.touchTarget)
                         .clip(toggleShape)
-                        .clickable { expandExpenseCategories = !expandExpenseCategories }
+                        .clickable(role = Role.Button) { expandExpenseCategories = !expandExpenseCategories }
                         .testTag("btn_toggle_expense_categories")
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
@@ -920,31 +924,19 @@ fun LaporanTrendChartCard(
                 ) {
                     Text(
                         text = yMaxLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = com.example.ui.theme.ToyaNumericFontFamily,
-                            fontSize = 12.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
+                        style = ToyaNumericTypography.chartAxis,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
                     Text(
                         text = yMidLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = com.example.ui.theme.ToyaNumericFontFamily,
-                            fontSize = 12.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
+                        style = ToyaNumericTypography.chartAxis,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                         maxLines = 1
                     )
                     Text(
                         text = yZeroLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = com.example.ui.theme.ToyaNumericFontFamily,
-                            fontSize = 12.sp,
-                            fontFeatureSettings = "tnum"
-                        ),
+                        style = ToyaNumericTypography.chartAxis,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                         maxLines = 1
                     )
@@ -974,7 +966,8 @@ fun LaporanTrendChartCard(
                                         Color.Transparent
                                     }
                                 )
-                                .clickable { selectedIdx = index }
+                                .semantics { selected = isSelected }
+                                .clickable(role = Role.RadioButton) { selectedIdx = index }
                                 .padding(vertical = 8.dp, horizontal = 6.dp)
                                 .testTag("trend_bar_$index")
                         ) {
@@ -1014,10 +1007,7 @@ fun LaporanTrendChartCard(
 
                             Text(
                                 text = point.label,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = com.example.ui.theme.ToyaNumericFontFamily,
-                                    fontSize = 12.sp
-                                ),
+                                style = ToyaNumericTypography.chartAxis,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -1113,21 +1103,24 @@ fun LaporanAgingCard(
                         title = stringResource(R.string.laporan_aging_bucket_0_7),
                         count = agingSummary.bucket0To7Count,
                         amount = agingSummary.bucket0To7Amount,
-                        accentColor = toyaColors.info,
+                        containerColor = toyaColors.infoContainer,
+                        contentColor = toyaColors.onInfoContainer,
                         modifier = Modifier.weight(1f)
                     )
                     AgingBucketChip(
                         title = stringResource(R.string.laporan_aging_bucket_8_30),
                         count = agingSummary.bucket8To30Count,
                         amount = agingSummary.bucket8To30Amount,
-                        accentColor = toyaColors.warning,
+                        containerColor = toyaColors.warningContainer,
+                        contentColor = toyaColors.onWarningContainer,
                         modifier = Modifier.weight(1f)
                     )
                     AgingBucketChip(
                         title = stringResource(R.string.laporan_aging_bucket_over_30),
                         count = agingSummary.bucketOver30Count,
                         amount = agingSummary.bucketOver30Amount,
-                        accentColor = toyaColors.danger,
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -1166,12 +1159,13 @@ private fun AgingBucketChip(
     title: String,
     count: Int,
     amount: Double,
-    accentColor: Color,
+    containerColor: Color,
+    contentColor: Color,
     modifier: Modifier = Modifier
 ) {
     Surface(
         shape = RoundedCornerShape(ToyaRadius.lg),
-        color = accentColor.copy(alpha = 0.12f),
+        color = containerColor,
         modifier = modifier
     ) {
         Column(
@@ -1181,7 +1175,7 @@ private fun AgingBucketChip(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = contentColor.copy(alpha = 0.85f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1189,17 +1183,14 @@ private fun AgingBucketChip(
                 amount = amount,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.ExtraBold,
-                color = accentColor,
+                color = contentColor,
                 minFontSize = 12.sp,
                 modifier = Modifier.fillMaxWidth()
             )
             Text(
                 text = stringResource(R.string.laporan_aging_nota_count, count),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 12.sp,
-                    fontFeatureSettings = "tnum"
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = ToyaNumericTypography.chartAxis,
+                color = contentColor.copy(alpha = 0.85f)
             )
         }
     }
@@ -1224,7 +1215,7 @@ fun LaporanSalesRankingItemCard(
         3 -> toyaColors.rankBronze
         else -> MaterialTheme.colorScheme.primary
     }
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(ToyaRadius.DEFAULT)
     val shareText = RankingMetricsHelper.formatOmzetSharePercent(entry.omzetSharePercent)
     val animatedProgress by animateFloatAsState(
         targetValue = entry.progressFraction.coerceIn(0f, 1f),
@@ -1242,7 +1233,7 @@ fun LaporanSalesRankingItemCard(
                 if (onClick != null) {
                     Modifier
                         .clip(shape)
-                        .clickable(onClick = onClick)
+                        .clickable(role = Role.Button, onClick = onClick)
                 } else {
                     Modifier
                 }

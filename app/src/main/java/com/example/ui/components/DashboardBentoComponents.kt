@@ -25,14 +25,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -69,6 +73,8 @@ import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaFieldDefaults
 import com.example.ui.theme.ToyaIconSize
 import com.example.ui.theme.ToyaNumericFontFamily
+import com.example.ui.theme.ToyaNumericTypography
+import com.example.ui.theme.ToyaOperationalTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.pressClickEffect
@@ -79,7 +85,6 @@ import com.example.util.PerawatanStatus
 import com.example.util.RoMembraneCalculator
 import com.example.util.TdsTrendPoint
 import com.example.util.TdsWaterQuality
-import com.example.util.TorenWaterCalculator
 import com.example.viewmodel.RoMembraneUiState
 import kotlin.math.roundToInt
 
@@ -98,17 +103,26 @@ data class DashboardTdsSnapshot(
 }
 
 /**
- * Menghitung posisi proporsional marker pada Horizontal TDS Meter Bar 3-Zona:
- * - Zona 1 (0..10 ppm, Murni): menempati 0% .. 38% lebar bar
- * - Zona 2 (10..50 ppm, Layak): menempati 38% .. 75% lebar bar
- * - Zona 3 (50..100+ ppm, Perlu Cek): menempati 75% .. 100% lebar bar
+ * Menghitung posisi proporsional marker pada Horizontal TDS Meter Bar 3-Zona Standar WHO:
+ * - Zona 1 (0..50 ppm, RO Murni): menempati 0% .. 38% lebar bar
+ * - Zona 2 (50..300 ppm, Layak WHO): menempati 38% .. 75% lebar bar
+ * - Zona 3 (300..600+ ppm, Perlu Cek): menempati 75% .. 100% lebar bar
  */
 fun computeTdsBarMarkerFraction(tdsJadiPpm: Double): Float {
     val safe = tdsJadiPpm.coerceAtLeast(0.0)
     return when {
-        safe <= 10.0 -> ((safe / 10.0) * 0.38).toFloat()
-        safe <= 50.0 -> (0.38 + ((safe - 10.0) / 40.0) * 0.37).toFloat()
-        else -> (0.75 + ((safe - 50.0).coerceAtMost(50.0) / 50.0) * 0.25).toFloat()
+        safe <= PerawatanAnalyticsEngine.TDS_PURE_MAX_PPM -> {
+            ((safe / PerawatanAnalyticsEngine.TDS_PURE_MAX_PPM) * 0.38).toFloat()
+        }
+        safe <= PerawatanAnalyticsEngine.TDS_ACCEPTABLE_MAX_PPM -> {
+            val span = PerawatanAnalyticsEngine.TDS_ACCEPTABLE_MAX_PPM - PerawatanAnalyticsEngine.TDS_PURE_MAX_PPM
+            (0.38 + ((safe - PerawatanAnalyticsEngine.TDS_PURE_MAX_PPM) / span) * 0.37).toFloat()
+        }
+        else -> {
+            val extra = (safe - PerawatanAnalyticsEngine.TDS_ACCEPTABLE_MAX_PPM)
+                .coerceAtMost(PerawatanAnalyticsEngine.TDS_ACCEPTABLE_MAX_PPM)
+            (0.75 + (extra / PerawatanAnalyticsEngine.TDS_ACCEPTABLE_MAX_PPM) * 0.25).toFloat()
+        }
     }.coerceIn(0.02f, 0.98f)
 }
 
@@ -148,18 +162,15 @@ fun resolveDashboardTdsSnapshot(
 }
 
 /**
- * Kartu Bento 4: Horizontal TDS Meter Bar dengan visualisasi skala 3 zona kemurnian air
- * (Murni 0–10 ppm, Layak 11–50 ppm, Perlu Cek >50 ppm), indikator posisi marker,
- * info Rejeksi %, indikator Toren opsional, dan tombol input cepat "Catat TDS".
+ * Kartu Bento 4: Horizontal TDS Meter Bar berstandar WHO dengan tata letak bertingkat 4-baris
+ * atas-bawah (Header + Tombol, Angka + Status WHO, Bar 3-Zona + Skala, Info Air Baku & Rejeksi)
+ * agar tidak ada teks atau badge status yang terpotong.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BentoHorizontalTdsMeterCard(
     snapshot: DashboardTdsSnapshot,
     isKaryawan: Boolean,
-    supportsMineral: Boolean,
-    currentTankStockLiters: Double,
-    tankCapacityLiters: Double,
     isCompact: Boolean,
     onBarClick: () -> Unit,
     onQuickInputClick: () -> Unit,
@@ -168,7 +179,7 @@ fun BentoHorizontalTdsMeterCard(
     val toyaColors = MaterialTheme.toyaColors
     val cardShape = RoundedCornerShape(ToyaCardDefaults.cornerRadius)
     val padH = if (isCompact) ToyaCardDefaults.compactPaddingHorizontal else ToyaCardDefaults.contentPaddingHorizontal
-    val padV = if (isCompact) ToyaCardDefaults.compactPaddingVertical else ToyaCardDefaults.contentPaddingVertical
+    val padV = if (isCompact) 7.dp else 9.dp
 
     val (statusLabel, statusBg, statusFg, accentColor) = when (snapshot.quality) {
         TdsWaterQuality.MURNI -> QuadTdsStyle(
@@ -207,7 +218,7 @@ fun BentoHorizontalTdsMeterCard(
 
     Surface(
         shape = cardShape,
-        color = toyaColors.surfaceContainerLowest,
+        color = toyaColors.surfaceContainerLow,
         border = BorderStroke(
             ToyaCardDefaults.borderWidth,
             if (snapshot.quality == TdsWaterQuality.PERLU_CEK) {
@@ -221,51 +232,64 @@ fun BentoHorizontalTdsMeterCard(
             .fillMaxWidth()
             .clip(cardShape)
             .pressClickEffect(onClick = onBarClick)
+            .semantics {
+                role = Role.Button
+                contentDescription = openCd
+            }
             .testTag("dashboard_bento_tds_meter_bar")
-            .semantics { contentDescription = openCd }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = padH, vertical = padV),
-            verticalArrangement = Arrangement.spacedBy(if (isCompact) ToyaCardDefaults.compactGap else ToyaCardDefaults.itemGap)
+                .padding(horizontal = padH, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            // Baris Header: 1 baris ringkas pada layar normal (!isCompact), dan FlowRow terpisah pada layar sempit/font besar
+            // Tingkat 1 & 2 (Atas-Bawah di Kiri): Judul di baris 1, Angka TDS + Badge Status WHO di baris 2, Tombol Catat TDS di kanan
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(statusBg)
+                    // Tingkat 1: Ikon + Judul TDS Meter Air RO
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Icon(
-                            imageVector = IconixtoIcons.Linear.SpeedGauge,
-                            contentDescription = null,
-                            tint = accentColor,
-                            modifier = Modifier.size(18.dp)
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clip(RoundedCornerShape(ToyaRadius.xs))
+                                .background(statusBg)
+                        ) {
+                            Icon(
+                                imageVector = IconixtoIcons.Linear.SpeedGauge,
+                                contentDescription = null,
+                                tint = accentColor,
+                                modifier = Modifier.size(12.dp)
+                            )
+                        }
+
+                        Text(
+                            text = stringResource(R.string.dashboard_tds_bar_title),
+                            style = ToyaOperationalTypography.metaLabel.copy(lineHeight = 13.sp),
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    Text(
-                        text = stringResource(R.string.dashboard_tds_bar_title),
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    if (!isCompact) {
+                    // Tingkat 2: Angka TDS Utama + Badge Status WHO (diletakkan di bawah judul agar tidak terpotong)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = if (snapshot.tdsJadiPpm != null) {
                                 stringResource(
@@ -275,275 +299,195 @@ fun BentoHorizontalTdsMeterCard(
                             } else {
                                 stringResource(R.string.dashboard_water_tds_empty)
                             },
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontSize = 12.5.sp,
-                                fontFamily = ToyaNumericFontFamily,
-                                fontFeatureSettings = "tnum"
-                            ),
+                            style = ToyaNumericTypography.metricCompact.copy(lineHeight = 16.sp),
                             fontWeight = FontWeight.Bold,
                             color = if (snapshot.isMeasured) accentColor else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = 1
                         )
 
                         Surface(
                             shape = RoundedCornerShape(ToyaRadius.pill),
-                            color = statusBg
+                            color = statusBg,
+                            modifier = Modifier.testTag("dashboard_tds_status_badge")
                         ) {
                             Text(
                                 text = statusLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                fontWeight = FontWeight.Bold,
+                                style = ToyaOperationalTypography.statusLabel.copy(lineHeight = 12.sp),
                                 color = statusFg,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
                             )
                         }
                     }
                 }
 
                 if (!isKaryawan) {
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     val quickCd = stringResource(R.string.dashboard_tds_bar_quick_btn_cd)
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                    FilledTonalButton(
+                        onClick = onQuickInputClick,
+                        shape = RoundedCornerShape(ToyaRadius.sm),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         modifier = Modifier
-                            .heightIn(min = 32.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(onClick = onQuickInputClick)
+                            .heightIn(min = ToyaSize.touchTarget)
                             .testTag("btn_dashboard_quick_tds")
-                            .semantics {
-                                role = Role.Button
-                                contentDescription = quickCd
-                            }
+                            .semantics { contentDescription = quickCd }
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                        ) {
-                            Icon(
-                                imageVector = IconixtoIcons.Linear.Edit,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(ToyaIconSize.md)
-                            )
-                            Text(
-                                text = stringResource(R.string.dashboard_tds_bar_quick_btn),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (isCompact || (supportsMineral && tankCapacityLiters > 0.0)) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (isCompact) {
+                        Icon(
+                            imageVector = IconixtoIcons.Linear.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(ToyaIconSize.md)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (snapshot.tdsJadiPpm != null) {
-                                stringResource(
-                                    R.string.dashboard_water_tds_value_fmt,
-                                    RoMembraneCalculator.formatDecimalId(snapshot.tdsJadiPpm, 1)
-                                )
-                            } else {
-                                stringResource(R.string.dashboard_water_tds_empty)
-                            },
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontSize = 13.sp,
-                                fontFamily = ToyaNumericFontFamily,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            color = if (snapshot.isMeasured) accentColor else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.align(Alignment.CenterVertically)
+                            text = stringResource(R.string.dashboard_tds_bar_quick_btn),
+                            style = ToyaOperationalTypography.statusLabel,
+                            maxLines = 1
                         )
-
-                        Surface(
-                            shape = RoundedCornerShape(ToyaRadius.pill),
-                            color = statusBg
-                        ) {
-                            Text(
-                                text = statusLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = statusFg,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-
-                    if (supportsMineral && tankCapacityLiters > 0.0) {
-                        val torenRatio = TorenWaterCalculator.calculateProgressRatio(
-                            currentTankStockLiters,
-                            tankCapacityLiters
-                        )
-                        val torenPercent = (torenRatio * 100f).roundToInt().coerceIn(0, 100)
-                        val isLow = TorenWaterCalculator.isLowStock(currentTankStockLiters)
-                        Surface(
-                            shape = RoundedCornerShape(ToyaRadius.pill),
-                            color = if (isLow) toyaColors.warningContainer else toyaColors.surfaceContainer
-                        ) {
-                            Text(
-                                text = stringResource(R.string.dashboard_tds_bar_toren_pill, torenPercent),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
-                                    fontFamily = ToyaNumericFontFamily,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isLow) toyaColors.onWarningContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
                     }
                 }
             }
 
-            // Horizontal Multi-Zone TDS Meter Bar (Zona Murni 0-10 | Zona Layak 10-50 | Zona Perlu Cek >50)
+            // Area Tingkat 3 & 4 (Atas-Bawah): Bar 3-Zona + Skala WHO di atas, Info Air Baku/Rejeksi di bawah
             val zonePureColor = toyaColors.success
             val zoneAcceptableColor = MaterialTheme.colorScheme.primary
             val zoneAlertColor = MaterialTheme.colorScheme.error
             val markerFillColor = if (snapshot.isMeasured) accentColor else MaterialTheme.colorScheme.outline
-            val markerRingColor = toyaColors.surfaceContainerLowest
+            val markerRingColor = toyaColors.surfaceContainerLow
+            val compactMetaStyle = ToyaOperationalTypography.metaLabel.copy(
+                fontSize = 11.sp,
+                lineHeight = 12.sp
+            )
 
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(if (isCompact) 14.dp else 16.dp)
-            ) {
-                val barHeight = 7.dp.toPx()
-                val barTop = (size.height - barHeight) / 2f
-                val cornerPx = barHeight / 2f
-                val gapPx = 2.dp.toPx()
-
-                val w1 = (size.width * 0.38f) - gapPx
-                val x2 = size.width * 0.38f + gapPx / 2f
-                val w2 = (size.width * 0.37f) - gapPx
-                val x3 = size.width * 0.75f + gapPx / 2f
-                val w3 = (size.width * 0.25f) - gapPx / 2f
-
-                val activeAlpha = if (snapshot.isMeasured) 0.85f else 0.35f
-
-                // Zona 1: 0–10 ppm (Murni)
-                drawRoundRect(
-                    color = zonePureColor.copy(alpha = activeAlpha),
-                    topLeft = Offset(0f, barTop),
-                    size = Size(w1.coerceAtLeast(0f), barHeight),
-                    cornerRadius = CornerRadius(cornerPx, cornerPx)
-                )
-                // Zona 2: 10–50 ppm (Layak)
-                drawRoundRect(
-                    color = zoneAcceptableColor.copy(alpha = activeAlpha),
-                    topLeft = Offset(x2, barTop),
-                    size = Size(w2.coerceAtLeast(0f), barHeight),
-                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
-                )
-                // Zona 3: >50 ppm (Perlu Cek)
-                drawRoundRect(
-                    color = zoneAlertColor.copy(alpha = activeAlpha),
-                    topLeft = Offset(x3, barTop),
-                    size = Size(w3.coerceAtLeast(0f), barHeight),
-                    cornerRadius = CornerRadius(cornerPx, cornerPx)
-                )
-
-                // Penanda Posisi (Marker Pin)
-                if (snapshot.isMeasured) {
-                    val markerX = (size.width * animatedMarker).coerceIn(7.dp.toPx(), size.width - 7.dp.toPx())
-                    val centerY = size.height / 2f
-                    drawCircle(
-                        color = markerRingColor,
-                        radius = 7.dp.toPx(),
-                        center = Offset(markerX, centerY)
-                    )
-                    drawCircle(
-                        color = markerFillColor,
-                        radius = 5.dp.toPx(),
-                        center = Offset(markerX, centerY)
-                    )
-                }
-            }
-
-            // Baris Footer: Skala Angka & Info Rejeksi / Air Baku
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
+                // Tingkat 3a: Horizontal Multi-Zone TDS Meter Bar (0–50 RO Murni | 50–300 Layak WHO | >300 Perlu Cek)
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                ) {
+                    val barHeight = 5.dp.toPx()
+                    val barTop = (size.height - barHeight) / 2f
+                    val cornerPx = barHeight / 2f
+                    val gapPx = 2.dp.toPx()
+
+                    val w1 = (size.width * 0.38f) - gapPx
+                    val x2 = size.width * 0.38f + gapPx / 2f
+                    val w2 = (size.width * 0.37f) - gapPx
+                    val x3 = size.width * 0.75f + gapPx / 2f
+                    val w3 = (size.width * 0.25f) - gapPx
+
+                    val activeAlpha = if (snapshot.isMeasured) 0.85f else 0.35f
+
+                    // Zona 1: 0–50 ppm (RO Murni)
+                    drawRoundRect(
+                        color = zonePureColor.copy(alpha = activeAlpha),
+                        topLeft = Offset(0f, barTop),
+                        size = Size(w1.coerceAtLeast(0f), barHeight),
+                        cornerRadius = CornerRadius(cornerPx, cornerPx)
+                    )
+                    // Zona 2: 50–300 ppm (Layak WHO)
+                    drawRoundRect(
+                        color = zoneAcceptableColor.copy(alpha = activeAlpha),
+                        topLeft = Offset(x2, barTop),
+                        size = Size(w2.coerceAtLeast(0f), barHeight),
+                        cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+                    )
+                    // Zona 3: >300 ppm (Perlu Cek)
+                    drawRoundRect(
+                        color = zoneAlertColor.copy(alpha = activeAlpha),
+                        topLeft = Offset(x3, barTop),
+                        size = Size(w3.coerceAtLeast(0f), barHeight),
+                        cornerRadius = CornerRadius(cornerPx, cornerPx)
+                    )
+
+                    // Penanda Posisi (Marker Pin)
+                    if (snapshot.isMeasured) {
+                        val markerX = (size.width * animatedMarker).coerceIn(4.dp.toPx(), size.width - 4.dp.toPx())
+                        val centerY = size.height / 2f
+                        drawCircle(
+                            color = markerRingColor,
+                            radius = 4.5.dp.toPx(),
+                            center = Offset(markerX, centerY)
+                        )
+                        drawCircle(
+                            color = markerFillColor,
+                            radius = 3.2.dp.toPx(),
+                            center = Offset(markerX, centerY)
+                        )
+                    }
+                }
+
+                // Tingkat 3b: Baris Skala Batas Zona WHO (lebar penuh agar tidak bertabrakan dengan info Air Baku)
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = stringResource(R.string.dashboard_tds_bar_scale_0),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontFamily = ToyaNumericFontFamily,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = compactMetaStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
                     )
                     Text(
                         text = stringResource(R.string.dashboard_tds_bar_scale_10),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontFamily = ToyaNumericFontFamily,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        fontWeight = FontWeight.Medium,
-                        color = toyaColors.success
+                        style = compactMetaStyle,
+                        color = toyaColors.success,
+                        maxLines = 1
                     )
                     Text(
                         text = stringResource(R.string.dashboard_tds_bar_scale_50),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontFamily = ToyaNumericFontFamily,
-                            fontFeatureSettings = "tnum"
-                        ),
+                        style = compactMetaStyle,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = stringResource(R.string.dashboard_tds_bar_scale_100),
+                        style = compactMetaStyle,
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 1
+                    )
+                }
+
+                // Tingkat 4: Baris Khusus Informasi Air Baku & Rejeksi % (diletakkan di bawah skala agar tidak terpotong)
+                val metaText = when {
+                    snapshot.tdsBakuPpm != null && snapshot.rejectionPercent != null -> {
+                        stringResource(
+                            R.string.dashboard_tds_bar_meta_baku_rej,
+                            RoMembraneCalculator.formatDecimalId(snapshot.tdsBakuPpm, 0),
+                            RoMembraneCalculator.formatDecimalId(snapshot.rejectionPercent, 1)
+                        )
+                    }
+                    snapshot.tdsBakuPpm != null -> {
+                        stringResource(
+                            R.string.dashboard_tds_bar_meta_baku_only,
+                            RoMembraneCalculator.formatDecimalId(snapshot.tdsBakuPpm, 0)
+                        )
+                    }
+                    else -> null
+                }
+
+                if (metaText != null) {
+                    Text(
+                        text = metaText,
+                        style = compactMetaStyle,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("dashboard_tds_meta_row")
                     )
                 }
-
-                val metaText = if (snapshot.tdsBakuPpm != null && snapshot.rejectionPercent != null) {
-                    stringResource(
-                        R.string.dashboard_tds_bar_meta_baku_rej,
-                        RoMembraneCalculator.formatDecimalId(snapshot.tdsBakuPpm, 0),
-                        RoMembraneCalculator.formatDecimalId(snapshot.rejectionPercent, 1)
-                    )
-                } else if (!snapshot.isMeasured) {
-                    stringResource(R.string.dashboard_tds_bar_meta_unmeasured)
-                } else {
-                    stringResource(R.string.dashboard_tds_bar_scale_100)
-                }
-
-                Text(
-                    text = metaText,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 11.sp,
-                        fontFamily = ToyaNumericFontFamily,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
         }
     }
@@ -613,8 +557,7 @@ fun BentoOperationalSection(
         ) {
             Text(
                 text = stringResource(R.string.dashboard_ops_section_title),
-                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                fontWeight = FontWeight.SemiBold,
+                style = ToyaOperationalTypography.sectionHeading,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -721,10 +664,8 @@ private fun BentoOperationalHorizontalCard(
     val iconBoxSize = if (isCompact) 30.dp else 32.dp
     val iconGlyphSize = ToyaIconSize.md
     val itemGap = if (isCompact) 6.dp else 8.dp
-    val titleFontSize = if (isCompact) 11.sp else 11.5.sp
-    val subtitleFontSize = if (isCompact) 10.sp else 10.5.sp
 
-    val useVerticalStack = isCompact || LocalDensity.current.fontScale >= 1.2f
+    val useVerticalStack = isCompact || LocalDensity.current.fontScale >= 1.15f
 
     Surface(
         shape = cardShape,
@@ -736,7 +677,10 @@ private fun BentoOperationalHorizontalCard(
             .clip(cardShape)
             .pressClickEffect(onClick = onClick)
             .testTag(testTagName)
-            .semantics { contentDescription = contentDescriptionText }
+            .semantics {
+                role = Role.Button
+                contentDescription = contentDescriptionText
+            }
     ) {
         if (useVerticalStack) {
             Column(
@@ -754,7 +698,7 @@ private fun BentoOperationalHorizontalCard(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .fillMaxSize()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(ToyaRadius.xs))
                             .background(iconContainerColor)
                     ) {
                         Icon(
@@ -782,20 +726,14 @@ private fun BentoOperationalHorizontalCard(
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontSize = titleFontSize
-                        ),
-                        fontWeight = FontWeight.Bold,
+                        style = ToyaOperationalTypography.statusLabel,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = subtitleFontSize,
-                            fontFeatureSettings = "tnum"
-                        ),
+                        style = ToyaOperationalTypography.metaLabel,
                         fontWeight = if (subtitleBold) FontWeight.SemiBold else FontWeight.Normal,
                         color = subtitleColor,
                         maxLines = 1,
@@ -819,7 +757,7 @@ private fun BentoOperationalHorizontalCard(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .fillMaxSize()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(ToyaRadius.xs))
                             .background(iconContainerColor)
                     ) {
                         Icon(
@@ -847,20 +785,14 @@ private fun BentoOperationalHorizontalCard(
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontSize = titleFontSize
-                        ),
-                        fontWeight = FontWeight.Bold,
+                        style = ToyaOperationalTypography.statusLabel,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = subtitleFontSize,
-                            fontFeatureSettings = "tnum"
-                        ),
+                        style = ToyaOperationalTypography.metaLabel,
                         fontWeight = if (subtitleBold) FontWeight.SemiBold else FontWeight.Normal,
                         color = subtitleColor,
                         maxLines = 1,
@@ -896,10 +828,39 @@ fun QuickTdsInputDialog(
     val isBakuConflict = parsedBaku != null && parsedJadi != null && parsedJadi > parsedBaku
     val canSave = isJadiValid && !isBakuConflict && (tdsBaku.isBlank() || (parsedBaku != null && parsedBaku > 0.0))
 
+    val previewQuality = if (parsedJadi != null && parsedJadi >= 0.0) {
+        PerawatanAnalyticsEngine.classifyTdsQuality(parsedJadi)
+    } else null
+    val previewRejection = if (
+        parsedJadi != null &&
+        parsedBaku != null &&
+        parsedBaku > 0.0 &&
+        parsedJadi <= parsedBaku
+    ) {
+        (((parsedBaku - parsedJadi) / parsedBaku) * 100.0).coerceIn(0.0, 100.0)
+    } else null
+
+    val fontScale = LocalDensity.current.fontScale
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(ToyaRadius.xxl),
         containerColor = toyaColors.sheetSurface,
+        icon = {
+            ToyaIconBadge(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                size = 46.dp,
+                cornerRadius = ToyaRadius.sm
+            ) {
+                Icon(
+                    imageVector = IconixtoIcons.Linear.WaterDrop,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        },
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -916,73 +877,188 @@ fun QuickTdsInputDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val stackFieldsVertically = maxWidth < 300.dp || fontScale >= 1.15f
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedTextField(
-                        value = tdsJadi,
-                        onValueChange = { tdsJadi = it },
-                        label = { Text(stringResource(R.string.ro_calc_tds_jadi_label)) },
-                        placeholder = { Text(stringResource(R.string.ro_calc_tds_jadi_hint)) },
-                        isError = isBakuConflict,
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        shape = RoundedCornerShape(ToyaRadius.lg),
-                        colors = softFieldColors,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("input_quick_tds_jadi")
-                    )
+                    if (stackFieldsVertically) {
+                        OutlinedTextField(
+                            value = tdsJadi,
+                            onValueChange = { tdsJadi = it },
+                            label = { Text(stringResource(R.string.ro_calc_tds_jadi_label)) },
+                            placeholder = { Text(stringResource(R.string.ro_calc_tds_jadi_hint)) },
+                            isError = isBakuConflict,
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            shape = RoundedCornerShape(ToyaRadius.lg),
+                            colors = softFieldColors,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("input_quick_tds_jadi")
+                        )
 
-                    OutlinedTextField(
-                        value = tdsBaku,
-                        onValueChange = { tdsBaku = it },
-                        label = { Text(stringResource(R.string.ro_calc_tds_baku_label)) },
-                        placeholder = { Text(stringResource(R.string.ro_calc_tds_baku_hint)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        shape = RoundedCornerShape(ToyaRadius.lg),
-                        colors = softFieldColors,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("input_quick_tds_baku")
-                    )
-                }
+                        OutlinedTextField(
+                            value = tdsBaku,
+                            onValueChange = { tdsBaku = it },
+                            label = { Text(stringResource(R.string.ro_calc_tds_baku_label)) },
+                            placeholder = { Text(stringResource(R.string.ro_calc_tds_baku_hint)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            shape = RoundedCornerShape(ToyaRadius.lg),
+                            colors = softFieldColors,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("input_quick_tds_baku")
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = tdsJadi,
+                                onValueChange = { tdsJadi = it },
+                                label = { Text(stringResource(R.string.ro_calc_tds_jadi_label)) },
+                                placeholder = { Text(stringResource(R.string.ro_calc_tds_jadi_hint)) },
+                                isError = isBakuConflict,
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                shape = RoundedCornerShape(ToyaRadius.lg),
+                                colors = softFieldColors,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("input_quick_tds_jadi")
+                            )
 
-                TextButton(
-                    onClick = onOpenFullCalculator,
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                    modifier = Modifier.testTag("btn_quick_tds_open_full")
-                ) {
-                    Text(
-                        text = stringResource(R.string.dashboard_quick_tds_open_full_calc),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                            OutlinedTextField(
+                                value = tdsBaku,
+                                onValueChange = { tdsBaku = it },
+                                label = { Text(stringResource(R.string.ro_calc_tds_baku_label)) },
+                                placeholder = { Text(stringResource(R.string.ro_calc_tds_baku_hint)) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                shape = RoundedCornerShape(ToyaRadius.lg),
+                                colors = softFieldColors,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("input_quick_tds_baku")
+                            )
+                        }
+                    }
+
+                    if (previewQuality != null && !isBakuConflict) {
+                        val (previewLabel, previewBg, previewFg) = when (previewQuality) {
+                            TdsWaterQuality.MURNI -> Triple(
+                                stringResource(R.string.dashboard_water_status_pure),
+                                toyaColors.successContainer,
+                                toyaColors.onSuccessContainer
+                            )
+                            TdsWaterQuality.LAYAK -> Triple(
+                                stringResource(R.string.dashboard_water_status_normal),
+                                MaterialTheme.colorScheme.primaryContainer,
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            TdsWaterQuality.PERLU_CEK -> Triple(
+                                stringResource(R.string.dashboard_water_status_check),
+                                MaterialTheme.colorScheme.errorContainer,
+                                MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(ToyaRadius.md),
+                            color = toyaColors.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("quick_tds_who_preview")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(ToyaRadius.pill),
+                                    color = previewBg
+                                ) {
+                                    Text(
+                                        text = previewLabel,
+                                        style = ToyaOperationalTypography.statusLabel,
+                                        color = previewFg,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+
+                                Text(
+                                    text = if (previewRejection != null) {
+                                        stringResource(
+                                            R.string.dashboard_quick_tds_preview_rejection_fmt,
+                                            RoMembraneCalculator.formatDecimalId(previewRejection, 1)
+                                        )
+                                    } else {
+                                        stringResource(R.string.dashboard_tds_bar_who_standard_tag)
+                                    },
+                                    style = ToyaOperationalTypography.metaLabel,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    TextButton(
+                        onClick = onOpenFullCalculator,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                        modifier = Modifier
+                            .heightIn(min = ToyaSize.touchTarget)
+                            .testTag("btn_quick_tds_open_full")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.dashboard_quick_tds_open_full_calc),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
         },
         dismissButton = {
-            TextButton(
+            OutlinedButton(
                 onClick = onDismiss,
+                shape = RoundedCornerShape(ToyaRadius.pill),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
                 modifier = Modifier.heightIn(min = ToyaSize.touchTarget)
             ) {
-                Text(stringResource(R.string.action_cancel))
+                Text(
+                    text = stringResource(R.string.action_cancel),
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         },
         confirmButton = {
             Button(
                 onClick = { onSaveQuickTds(tdsBaku, tdsJadi) },
                 enabled = canSave,
-                shape = RoundedCornerShape(ToyaRadius.md),
+                shape = RoundedCornerShape(ToyaRadius.pill),
                 modifier = Modifier
                     .heightIn(min = ToyaSize.touchTarget)
                     .testTag("btn_save_quick_tds")
             ) {
-                Text(stringResource(R.string.action_save))
+                Text(
+                    text = stringResource(R.string.action_save),
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     )
@@ -1070,7 +1146,7 @@ fun DashboardPerawatanReminderStrip(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(34.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(ToyaRadius.xs))
                     .background(toyaColors.surfaceContainerLowest)
             ) {
                 Icon(
@@ -1108,7 +1184,7 @@ fun DashboardPerawatanReminderStrip(
             Spacer(modifier = Modifier.width(8.dp))
 
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(ToyaRadius.xs),
                 color = accentColor
             ) {
                 Row(

@@ -1,8 +1,6 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
-
-import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,7 +76,6 @@ private val ROUTINE_EXPENSE_TEMPLATES = listOf(
     RoutineExpenseTemplate("tisu_galon", R.string.pengeluaran_template_tisu_galon, "Tisu & Segel Galon", 35_000.0),
     RoutineExpenseTemplate("token_listrik", R.string.pengeluaran_template_token_listrik, "Listrik & Air", 100_000.0),
     RoutineExpenseTemplate("bensin_antar", R.string.pengeluaran_template_bensin_antar, "Bensin & Transport", 25_000.0),
-    RoutineExpenseTemplate("air_tangki", R.string.pengeluaran_template_air_tangki, "Listrik & Air", 250_000.0),
     RoutineExpenseTemplate("ganti_sedimen", R.string.pengeluaran_template_ganti_sedimen, "Filter & Membran", 45_000.0),
     RoutineExpenseTemplate("konsumsi_staff", R.string.pengeluaran_template_konsumsi_staff, "Operasional", 30_000.0)
 )
@@ -174,28 +171,14 @@ fun PengeluaranFormBottomSheet(
         onConfirm = { submitExpense() }
     ) {
         // 1. Date Row: DatePicker Button + "Hari Ini" Button
+        var showDatePicker by remember { mutableStateOf(false) }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
             FilledTonalButton(
-                onClick = {
-                    val cal = Calendar.getInstance().apply { timeInMillis = tanggalMillis }
-                    DatePickerDialog(
-                        context,
-                        { _, y, m, d ->
-                            val newCal = Calendar.getInstance().apply {
-                                timeInMillis = tanggalMillis
-                                set(y, m, d)
-                            }
-                            tanggalMillis = newCal.timeInMillis
-                        },
-                        cal.get(Calendar.YEAR),
-                        cal.get(Calendar.MONTH),
-                        cal.get(Calendar.DAY_OF_MONTH)
-                    ).show()
-                },
+                onClick = { showDatePicker = true },
                 shape = RoundedCornerShape(ToyaRadius.pill),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = MaterialTheme.toyaColors.surfaceContainerLow,
@@ -261,12 +244,14 @@ fun PengeluaranFormBottomSheet(
                     val templateName = stringResource(template.nameRes)
                     val isSelectedTemplate = namaItem.equals(templateName, ignoreCase = true)
                     val catColor = resolvePengeluaranCategoryColor(template.category)
+                    val catContainer = resolvePengeluaranCategoryContainerColor(template.category)
+                    val catOnContainer = resolvePengeluaranCategoryOnContainerColor(template.category)
                     Surface(
                         shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = if (isSelectedTemplate) catColor.copy(alpha = 0.14f) else MaterialTheme.toyaColors.surfaceContainerLow,
+                        color = if (isSelectedTemplate) catContainer else MaterialTheme.toyaColors.surfaceContainerLow,
                         border = BorderStroke(
                             1.dp,
-                            if (isSelectedTemplate) catColor.copy(alpha = 0.42f) else MaterialTheme.colorScheme.outlineVariant
+                            if (isSelectedTemplate) catColor.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
                         ),
                         modifier = Modifier
                             .heightIn(min = ToyaSize.touchTarget)
@@ -288,7 +273,7 @@ fun PengeluaranFormBottomSheet(
                             PengeluaranCategoryIcon(
                                 kategori = template.category,
                                 namaItem = templateName,
-                                tint = if (isSelectedTemplate) catColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (isSelectedTemplate) catOnContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -296,7 +281,7 @@ fun PengeluaranFormBottomSheet(
                                 text = templateName,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isSelectedTemplate) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelectedTemplate) catColor else MaterialTheme.colorScheme.onSurface
+                                color = if (isSelectedTemplate) catOnContainer else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -521,6 +506,21 @@ fun PengeluaranFormBottomSheet(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = ToyaSpacing.xs)
+            )
+        }
+
+        if (showDatePicker) {
+            ToyaDatePickerDialog(
+                initialDateMillis = tanggalMillis,
+                onDateSelected = { y, m, d ->
+                    val newCal = Calendar.getInstance().apply {
+                        timeInMillis = tanggalMillis
+                        set(y, m, d)
+                    }
+                    tanggalMillis = newCal.timeInMillis
+                    showDatePicker = false
+                },
+                onDismiss = { showDatePicker = false }
             )
         }
     }

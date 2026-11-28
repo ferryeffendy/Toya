@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.entity.PerawatanLog
+import com.example.ui.components.PerawatanVisualArcGauge
 import com.example.ui.components.ToyaIconBadge
 import com.example.ui.components.pureAzureHeroWaves
 import com.example.ui.icons.*
@@ -43,7 +44,7 @@ import com.example.util.RoMembraneStatus
 
 /**
  * Kartu banner ringkasan kesehatan membran RO (Stateless):
- * Menampilkan judul & gauge RO, ringkasan persentase rejeksi garam, normalisasi debit,
+ * Menampilkan judul & gauge busur rejeksi garam visual, normalisasi debit,
  * serta status peringatan ambang batas CIP dari hasil diagnosis aktif, diikuti log cek terakhir.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -59,7 +60,7 @@ fun RoHealthStatusBanner(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Header Utama Pure Azure + Gelombang Lembut + Ringkasan Status Rejeksi / Normalisasi / Peringatan CIP
+        // Header Utama Pure Azure + Gelombang Lembut + Gauge Rejeksi Visual
         Surface(
             shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
             color = toyaColors.surfaceContainerLowest,
@@ -81,25 +82,49 @@ fun RoHealthStatusBanner(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    ToyaIconBadge(
-                        containerColor = toyaColors.pastelBlueCard,
-                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                        size = 44.dp,
-                        cornerRadius = ToyaRadius.sm
-                    ) {
-                        Icon(
-                            imageVector = IconixtoIcons.Linear.SpeedGauge,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
+                    if (result != null) {
+                        val gaugeAccent = when (result.status) {
+                            RoMembraneStatus.SEHAT -> toyaColors.success
+                            RoMembraneStatus.WASPADA -> toyaColors.warning
+                            RoMembraneStatus.KRITIS -> MaterialTheme.colorScheme.error
+                        }
+                        PerawatanVisualArcGauge(
+                            progress = (result.rejectionPercent / 100.0).toFloat().coerceIn(0f, 1f),
+                            centerValueText = FormatUtils.formatPercent(result.rejectionPercent, 0),
+                            captionText = stringResource(R.string.ro_wizard_gauge_rejection_caption),
+                            accentColor = gaugeAccent,
+                            trackColor = toyaColors.surfaceContainerHigh,
+                            size = 66.dp,
+                            strokeWidth = 6.dp,
+                            modifier = Modifier.testTag("gauge_ro_membrane_rejection")
                         )
+                    } else {
+                        ToyaIconBadge(
+                            containerColor = toyaColors.pastelBlueCard,
+                            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
+                            size = 44.dp,
+                            cornerRadius = ToyaRadius.sm
+                        ) {
+                            Icon(
+                                imageVector = IconixtoIcons.Linear.SpeedGauge,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
-                    Column(modifier = Modifier.weight(1f)) {
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Text(
                             text = stringResource(R.string.ro_calc_banner_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = stringResource(R.string.ro_calc_brand_type_section_hint),
@@ -216,7 +241,7 @@ fun RoHealthStatusBanner(
             }
         }
 
-        // Ringkasan Riwayat Cek Membran Terakhir
+        // Ringkasan Riwayat Cek Membran Terakhir (ringkas Bento)
         RoLastCheckSummaryCard(latestLog = latestMembraneCheckLog)
     }
 }
@@ -234,7 +259,7 @@ private fun RoLastCheckSummaryCard(latestLog: PerawatanLog?) {
             .testTag("card_ro_last_check")
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(
@@ -245,7 +270,7 @@ private fun RoLastCheckSummaryCard(latestLog: PerawatanLog?) {
                     imageVector = IconixtoIcons.Linear.History,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(15.dp)
                 )
                 Text(
                     text = stringResource(R.string.ro_calc_last_check_title),
@@ -270,8 +295,8 @@ private fun RoLastCheckSummaryCard(latestLog: PerawatanLog?) {
                 text = latestLog?.catatan?.ifBlank { "-" }
                     ?: stringResource(R.string.ro_calc_last_check_empty),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 3,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

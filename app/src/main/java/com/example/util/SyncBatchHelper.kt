@@ -20,15 +20,13 @@ object SyncBatchHelper {
         SyncCollections.KASBON_LOGS to 4,
         SyncCollections.PENGELUARAN to 5,
         SyncCollections.PERAWATAN_JADWAL to 6,
-        SyncCollections.PERAWATAN_LOG to 7,
-        SyncCollections.TANGKI_REFILL to 8
+        SyncCollections.PERAWATAN_LOG to 7
     )
 
     private val OWNER_ONLY_COLLECTIONS: Set<String> = setOf(
         SyncCollections.PENGELUARAN,
         SyncCollections.PERAWATAN_JADWAL,
         SyncCollections.PERAWATAN_LOG,
-        SyncCollections.TANGKI_REFILL,
         SyncCollections.PRODUK,
         SyncCollections.KURIR
     )

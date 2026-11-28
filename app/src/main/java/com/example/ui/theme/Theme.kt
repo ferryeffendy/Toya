@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,6 +30,7 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -179,6 +181,77 @@ private val LightExtendedColors = ToyaExtendedColors(
     isDark = false
 )
 
+private val DarkExtendedColors = ToyaExtendedColors(
+    success = SuccessDark,
+    onSuccess = OnSuccessDark,
+    successContainer = SuccessContainerDark,
+    onSuccessContainer = OnSuccessContainerDark,
+    successFill = AquaSuccessFillDark,
+    warning = WarningDark,
+    onWarning = OnWarningDark,
+    warningContainer = WarningContainerDark,
+    onWarningContainer = OnWarningContainerDark,
+    danger = ErrorDark,
+    onDanger = OnErrorDark,
+    dangerContainer = ErrorContainerDark,
+    onDangerContainer = OnErrorContainerDark,
+    info = InfoDark,
+    onInfo = OnInfoDark,
+    infoContainer = InfoContainerDark,
+    onInfoContainer = OnInfoContainerDark,
+    waterCyan = SecondaryDark,
+    waterTrack = AquaProgressTrackDark,
+    oceanHeroStart = AquaOceanHeroStartDark,
+    oceanHeroEnd = AquaOceanHeroEndDark,
+    oceanWaveBack = AquaOceanWaveBack,
+    oceanWaveFront = AquaOceanWaveFront,
+    rankGold = RankGoldDark,
+    rankSilver = RankSilverDark,
+    rankBronze = RankBronzeDark,
+    onHero = HeroOnSurface,
+    onHeader = StitchOnHeaderDark,
+    onHeaderSubtitle = StitchOnHeaderSubtitleDark,
+    onHeaderMuted = StitchOnHeaderSubtitleDark,
+    heroLeafTint = AquaSuccessFillDark,
+    heroEmeraldAccent = SuccessDark,
+    heroAmberAccent = WarningDark,
+    heroRoseAccent = ErrorDark,
+    heroCyanAccent = PrimaryDark,
+    heroTrackText = OnSurfaceDark,
+    headerStart = StitchHeaderStartDark,
+    headerEnd = StitchHeaderEndDark,
+    headerContainer = FinWiseHeaderDark,
+    headerPanel = FinWiseHeaderPanelDark,
+    onHeaderPanel = StitchOnHeaderPanelDark,
+    onHeaderPanelMuted = StitchOnHeaderPanelMutedDark,
+    iconSurface = StitchIconSurfaceDark,
+    surfaceContainerLowest = StitchSurfaceContainerLowestDark,
+    surfaceContainerLow = StitchSurfaceContainerLowDark,
+    surfaceContainer = StitchSurfaceContainerDark,
+    surfaceContainerHigh = StitchSurfaceContainerHighDark,
+    sheetSurface = FinWiseSheetDark,
+    softInputSurface = FinWiseSoftInputDark,
+    dockSurface = FinWiseDockDark,
+    dockBorder = DockConsoleBorderDark,
+    dockActiveKey = DockConsoleActiveKeyDark,
+    dockActiveContent = DockConsoleActiveContentDark,
+    dockMutedContent = DockConsoleMutedContentDark,
+    keycapPrimaryBevel = KeycapPrimaryBevelDark,
+    squircleBlue = FinWiseSquircleBlueDark,
+    squircleGreen = FinWiseSquircleGreenDark,
+    squircleRoIdle = FinWiseSquircleRoIdleDark,
+    receiptSurface = ReceiptPaperDark,
+    receiptOnSurface = ReceiptInkDark,
+    receiptMuted = ReceiptMutedDark,
+    receiptDivider = ReceiptDividerDark,
+    pastelBlueCard = ToyaPastelBlueDark,
+    pastelGreenCard = ToyaPastelGreenDark,
+    pastelNeutralCard = StitchSurfaceContainerLowDark,
+    onPastelCard = OnSurfaceDark,
+    onPastelCardMuted = OnSurfaceVariantDark,
+    isDark = true
+)
+
 val LocalToyaColors = staticCompositionLocalOf { LightExtendedColors }
 
 val MaterialTheme.toyaColors: ToyaExtendedColors
@@ -246,6 +319,38 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainerHighest = StitchSurfaceContainerHighestLight
 )
 
+private val DarkColorScheme = darkColorScheme(
+    primary = PrimaryDark,
+    onPrimary = OnPrimaryDark,
+    primaryContainer = PrimaryContainerDark,
+    onPrimaryContainer = OnPrimaryContainerDark,
+    secondary = SecondaryDark,
+    onSecondary = OnSecondaryDark,
+    secondaryContainer = SecondaryContainerDark,
+    onSecondaryContainer = OnSecondaryContainerDark,
+    tertiary = TertiaryDark,
+    onTertiary = OnTertiaryDark,
+    tertiaryContainer = TertiaryContainerDark,
+    onTertiaryContainer = OnTertiaryContainerDark,
+    error = ErrorDark,
+    onError = OnErrorDark,
+    errorContainer = ErrorContainerDark,
+    onErrorContainer = OnErrorContainerDark,
+    background = BackgroundDark,
+    onBackground = OnBackgroundDark,
+    surface = SurfaceDark,
+    onSurface = OnSurfaceDark,
+    surfaceVariant = SurfaceVariantDark,
+    onSurfaceVariant = OnSurfaceVariantDark,
+    outline = OutlineDark,
+    outlineVariant = OutlineVariantDark,
+    surfaceContainerLowest = StitchSurfaceContainerLowestDark,
+    surfaceContainerLow = StitchSurfaceContainerLowDark,
+    surfaceContainer = StitchSurfaceContainerDark,
+    surfaceContainerHigh = StitchSurfaceContainerHighDark,
+    surfaceContainerHighest = StitchSurfaceContainerHighestDark
+)
+
 /**
  * Modifier kompatibilitas (permukaan bersih tanpa bevel keras).
  */
@@ -261,10 +366,17 @@ fun Modifier.hydroKeycapBevel(
 fun Modifier.pressClickEffect(
     pressedScale: Float = 0.965f,
     enabled: Boolean = true,
+    role: Role? = Role.Button,
+    onClickLabel: String? = null,
     onClick: () -> Unit
 ): Modifier = this
     .then(PressScaleElement(pressedScale = pressedScale, enabled = enabled))
-    .clickable(enabled = enabled, onClick = onClick)
+    .clickable(
+        enabled = enabled,
+        onClickLabel = onClickLabel,
+        role = role,
+        onClick = onClick
+    )
 
 private data class PressScaleElement(
     val pressedScale: Float,
@@ -365,7 +477,7 @@ private class PressScaleNode(
 }
 
 /**
- * Tema utama Santoya RO — Tema Pure Azure & Leaf (terkunci di Mode Terang).
+ * Tema utama Santoya RO — Tema Pure Azure & Leaf (mendukung Mode Terang & Gelap).
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -374,8 +486,8 @@ fun ToyaTheme(
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = LightColorScheme
-    val extendedColors = LightExtendedColors
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -384,8 +496,8 @@ fun ToyaTheme(
             if (window != null) {
                 window.decorView.setBackgroundColor(colorScheme.background.toArgb())
                 val insetsController = WindowCompat.getInsetsController(window, view)
-                insetsController.isAppearanceLightStatusBars = true
-                insetsController.isAppearanceLightNavigationBars = true
+                insetsController.isAppearanceLightStatusBars = !darkTheme
+                insetsController.isAppearanceLightNavigationBars = !darkTheme
             }
         }
     }

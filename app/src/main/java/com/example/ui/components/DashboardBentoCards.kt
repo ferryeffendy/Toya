@@ -32,7 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,8 +45,8 @@ import com.example.ui.icons.*
 import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaElevation
 import com.example.ui.theme.ToyaIconSize
-import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaNumericTypography
+import com.example.ui.theme.ToyaOperationalTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.pressClickEffect
@@ -89,25 +91,66 @@ fun BentoTodayFinancialHeroCard(
         )
     }
 
-    val showSecondaryRevenue = kotlin.math.abs(revenueAmount - netProfitAmount) >= 0.5 || revenueAmount == 0.0
+    val cardCd = stringResource(
+        if (isKaryawan) R.string.dashboard_summary_staff_cd else R.string.dashboard_summary_owner_cd
+    )
+
+    val errorColor = MaterialTheme.colorScheme.error
+    val heroAccentBrush = androidx.compose.runtime.remember(
+        toyaColors.oceanHeroStart,
+        toyaColors.oceanHeroEnd,
+        isProfitNegative,
+        errorColor
+    ) {
+        if (isProfitNegative) {
+            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                colors = listOf(
+                    errorColor,
+                    errorColor.copy(alpha = 0.72f)
+                )
+            )
+        } else {
+            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                colors = listOf(toyaColors.oceanHeroStart, toyaColors.oceanHeroEnd)
+            )
+        }
+    }
 
     Surface(
         shape = cardShape,
         color = toyaColors.surfaceContainerLowest,
-        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(
+            ToyaCardDefaults.borderWidth,
+            if (isProfitNegative) {
+                MaterialTheme.colorScheme.error.copy(alpha = 0.42f)
+            } else {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+            }
+        ),
         shadowElevation = ToyaCardDefaults.elevation,
         modifier = modifier
             .fillMaxWidth()
             .clip(cardShape)
             .pressClickEffect(onClick = onClick)
+            .semantics {
+                role = Role.Button
+                contentDescription = cardCd
+            }
             .testTag("dashboard_summary_today_card")
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = cardPadH, vertical = cardPadV),
-            verticalArrangement = Arrangement.spacedBy(if (isCompact) ToyaCardDefaults.compactGap else ToyaCardDefaults.itemGap)
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(heroAccentBrush)
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = cardPadH, vertical = cardPadV),
+                verticalArrangement = Arrangement.spacedBy(if (isCompact) ToyaCardDefaults.compactGap else ToyaCardDefaults.itemGap)
+            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -122,14 +165,18 @@ fun BentoTodayFinancialHeroCard(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(28.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(ToyaRadius.xs))
                             .background(
                                 if (isProfitNegative) MaterialTheme.colorScheme.errorContainer
                                 else toyaColors.successContainer
                             )
                     ) {
                         Icon(
-                            imageVector = IconixtoIcons.Linear.TrendingUp,
+                            imageVector = if (isProfitNegative) {
+                                IconixtoIcons.Linear.TrendingDown
+                            } else {
+                                IconixtoIcons.Linear.TrendingUp
+                            },
                             contentDescription = null,
                             tint = if (isProfitNegative) MaterialTheme.colorScheme.error else toyaColors.success,
                             modifier = Modifier.size(18.dp)
@@ -141,8 +188,7 @@ fun BentoTodayFinancialHeroCard(
                         } else {
                             stringResource(R.string.dashboard_bento_summary_title)
                         },
-                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),
-                        fontWeight = FontWeight.SemiBold,
+                        style = ToyaOperationalTypography.sectionHeading,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -160,7 +206,7 @@ fun BentoTodayFinancialHeroCard(
                         val isTrendDown = trendDeltaPercent < 0
                         val trendText = when {
                             isTrendUp -> stringResource(R.string.dashboard_bento_trend_up_pill, trendDeltaPercent)
-                            isTrendDown -> stringResource(R.string.dashboard_bento_trend_down_pill, trendDeltaPercent)
+                            isTrendDown -> stringResource(R.string.dashboard_bento_trend_down_pill, kotlin.math.abs(trendDeltaPercent))
                             else -> stringResource(R.string.dashboard_bento_trend_flat_pill)
                         }
                         val trendBg = when {
@@ -179,16 +225,11 @@ fun BentoTodayFinancialHeroCard(
                         ) {
                             Text(
                                 text = trendText,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
-                                    fontFamily = ToyaNumericFontFamily,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                fontWeight = FontWeight.Bold,
+                                style = ToyaOperationalTypography.statusLabel,
                                 color = trendFg,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                             )
                         }
                     }
@@ -203,12 +244,7 @@ fun BentoTodayFinancialHeroCard(
                     ) {
                         Text(
                             text = summaryPillText,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                fontFamily = ToyaNumericFontFamily,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            fontWeight = FontWeight.Bold,
+                            style = ToyaOperationalTypography.statusLabel,
                             color = if (isProfitNegative) {
                                 MaterialTheme.colorScheme.onErrorContainer
                             } else {
@@ -244,7 +280,7 @@ fun BentoTodayFinancialHeroCard(
                         } else {
                             stringResource(R.string.dashboard_net_profit_label)
                         },
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -264,43 +300,42 @@ fun BentoTodayFinancialHeroCard(
                     )
                 }
 
-                if (showSecondaryRevenue) {
-                    VerticalDivider(
-                        thickness = ToyaCardDefaults.borderWidth,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(horizontal = 10.dp)
-                    )
+                VerticalDivider(
+                    thickness = ToyaCardDefaults.borderWidth,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(horizontal = 10.dp)
+                )
 
-                    // Kolom Pendamping: Omzet Masuk / Setoran Tunai
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = if (isKaryawan) {
-                                stringResource(R.string.dashboard_hero_staff_deposit)
-                            } else {
-                                stringResource(R.string.dashboard_hero_owner_revenue)
-                            },
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        ToyaAdaptiveCurrencyText(
-                            amount = revenueAmount,
-                            style = ToyaNumericTypography.kpiCard.copy(
-                                fontSize = if (isCompact) 18.sp else 20.sp
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            minFontSize = 14.sp
-                        )
-                    }
+                // Kolom Pendamping: Kas Masuk / Setoran Tunai
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = if (isKaryawan) {
+                            stringResource(R.string.dashboard_hero_staff_deposit)
+                        } else {
+                            stringResource(R.string.dashboard_hero_owner_revenue)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    ToyaAdaptiveCurrencyText(
+                        amount = revenueAmount,
+                        style = ToyaNumericTypography.kpiCard.copy(
+                            fontSize = if (isCompact) 18.sp else 20.sp
+                        ),
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        minFontSize = 14.sp
+                    )
                 }
             }
+        }
         }
     }
 }
@@ -325,7 +360,10 @@ fun BentoKasirActionCard(
     Surface(
         shape = cardShape,
         color = toyaColors.surfaceContainerLowest,
-        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(
+            ToyaCardDefaults.borderWidth,
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
+        ),
         shadowElevation = ToyaCardDefaults.elevation,
         modifier = modifier
             .fillMaxWidth()
@@ -351,7 +389,7 @@ fun BentoKasirActionCard(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(if (isCompact) 36.dp else 40.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(ToyaRadius.sm))
                             .background(MaterialTheme.colorScheme.primaryContainer)
                     ) {
                         Icon(
@@ -364,7 +402,7 @@ fun BentoKasirActionCard(
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
                             text = stringResource(R.string.dashboard_bento_kasir_title),
-                            style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -375,7 +413,7 @@ fun BentoKasirActionCard(
                                 R.string.dashboard_bento_kasir_subtitle_today,
                                 todayOrderCount
                             ),
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -384,7 +422,7 @@ fun BentoKasirActionCard(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(ToyaRadius.xs),
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Text(
@@ -392,7 +430,7 @@ fun BentoKasirActionCard(
                             R.string.dashboard_bento_kasir_month_proj_badge,
                             FormatUtils.formatNumber(monthlyGallonEstimate)
                         ),
-                        style = ToyaNumericTypography.badgeCounter.copy(fontSize = 11.sp),
+                        style = ToyaNumericTypography.badgeCounter,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         maxLines = 1,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -519,6 +557,7 @@ fun BentoPiutangAndJadwalRow(
                 .fillMaxHeight()
                 .clip(cardShape)
                 .pressClickEffect(onClick = onPiutangCardClick)
+                .semantics { role = Role.Button }
                 .testTag("dashboard_piutang_card")
         ) {
             Column(
@@ -534,7 +573,7 @@ fun BentoPiutangAndJadwalRow(
                 ) {
                     Text(
                         text = stringResource(R.string.dashboard_bento_piutang_title),
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+                        style = ToyaOperationalTypography.metaLabel,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -545,7 +584,7 @@ fun BentoPiutangAndJadwalRow(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(26.dp)
-                            .clip(RoundedCornerShape(7.dp))
+                            .clip(RoundedCornerShape(ToyaRadius.xs))
                             .background(
                                 if (hasReceivables) toyaColors.warningContainer
                                 else toyaColors.successContainer
@@ -576,10 +615,8 @@ fun BentoPiutangAndJadwalRow(
                     } else {
                         stringResource(R.string.dashboard_bento_piutang_clear_sub)
                     },
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 11.sp,
-                        fontFeatureSettings = "tnum"
-                    ),
+                    style = ToyaOperationalTypography.metaLabel,
+                    fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -606,7 +643,10 @@ fun BentoPiutangAndJadwalRow(
                 .clip(cardShape)
                 .pressClickEffect(onClick = onJadwalCardClick)
                 .testTag("dashboard_bento_crm_jadwal_card")
-                .semantics { contentDescription = jadwalCd }
+                .semantics {
+                    role = Role.Button
+                    contentDescription = jadwalCd
+                }
         ) {
             Column(
                 modifier = Modifier
@@ -621,7 +661,7 @@ fun BentoPiutangAndJadwalRow(
                 ) {
                     Text(
                         text = stringResource(R.string.dashboard_bento_jadwal_title),
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+                        style = ToyaOperationalTypography.metaLabel,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -632,7 +672,7 @@ fun BentoPiutangAndJadwalRow(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(26.dp)
-                            .clip(RoundedCornerShape(7.dp))
+                            .clip(RoundedCornerShape(ToyaRadius.xs))
                             .background(
                                 when {
                                     hasUncontactedJadwal -> toyaColors.warningContainer
@@ -694,10 +734,8 @@ fun BentoPiutangAndJadwalRow(
                         hasAnyJadwal -> stringResource(R.string.dashboard_bento_jadwal_all_contacted_sub)
                         else -> stringResource(R.string.dashboard_bento_jadwal_empty_sub)
                     },
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 11.sp,
-                        fontFeatureSettings = "tnum"
-                    ),
+                    style = ToyaOperationalTypography.metaLabel,
+                    fontWeight = FontWeight.Normal,
                     color = if (hasUncontactedJadwal) {
                         toyaColors.onWarningContainer
                     } else {

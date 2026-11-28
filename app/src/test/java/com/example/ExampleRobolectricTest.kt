@@ -43,7 +43,7 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `security hardening validates syncId courier email csv injection and appcheck token`() {
+  fun `security hardening validates syncId courier email and csv injection`() {
     // 1. Validasi sanitasi syncId sesuai firestore.rules
     assertEquals("pelanggan_01-abc", com.example.util.ExportHelper.sanitizeSyncId("  pelanggan_01-abc  "))
     assertEquals(null, com.example.util.ExportHelper.sanitizeSyncId("../etc/passwd"))
@@ -62,11 +62,6 @@ class ExampleRobolectricTest {
     assertEquals("'@import", com.example.util.LaporanFinanceCalculator.escapeCsvField("@import"))
     assertEquals("-", com.example.util.LaporanFinanceCalculator.escapeCsvField("-"))
     assertEquals("-15000", com.example.util.LaporanFinanceCalculator.escapeCsvField("-15000"))
-
-    // 4. Validasi format UUID ketat pada token debug App Check
-    assertEquals(true, com.example.util.isValidAppCheckDebugToken("550e8400-e29b-41d4-a716-446655440000"))
-    assertEquals(false, com.example.util.isValidAppCheckDebugToken("token-palsu-bukan-uuid"))
-    assertEquals(false, com.example.util.isValidAppCheckDebugToken(""))
   }
 
   @Test

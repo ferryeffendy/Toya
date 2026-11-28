@@ -32,13 +32,29 @@ enum class ReceiptPaperWidth(val columns: Int) {
 }
 
 /**
- * Ringkasan preferensi perangkat lokal untuk printer thermal Bluetooth.
+ * Pilihan mode tema tampilan aplikasi (Ikuti Sistem, Terang, atau Gelap).
+ */
+enum class ToyaThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK;
+
+    companion object {
+        fun fromStorage(raw: String?): ToyaThemeMode {
+            return entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: LIGHT
+        }
+    }
+}
+
+/**
+ * Ringkasan preferensi perangkat lokal untuk printer thermal Bluetooth dan tampilan tema.
  */
 @Immutable
 data class AppPreferencesState(
     val printerAddress: String? = null,
     val printerName: String? = null,
-    val paperWidth: ReceiptPaperWidth = ReceiptPaperWidth.PAPER_58MM
+    val paperWidth: ReceiptPaperWidth = ReceiptPaperWidth.PAPER_58MM,
+    val themeMode: ToyaThemeMode = ToyaThemeMode.LIGHT
 ) {
     fun hasCustomPrinter(): Boolean = !printerAddress.isNullOrBlank()
 
@@ -49,7 +65,7 @@ data class AppPreferencesState(
 
 /**
  * Repository penyimpanan preferensi perangkat lokal berbasis Jetpack Preferences DataStore
- * untuk konfigurasi printer thermal Bluetooth.
+ * untuk konfigurasi printer thermal Bluetooth dan mode tema aplikasi.
  */
 class AppPreferencesRepository(
     private val dataStore: DataStore<Preferences>
@@ -68,7 +84,8 @@ class AppPreferencesRepository(
             AppPreferencesState(
                 printerAddress = prefs[KEY_PRINTER_ADDRESS]?.takeIf { it.isNotBlank() },
                 printerName = prefs[KEY_PRINTER_NAME]?.takeIf { it.isNotBlank() },
-                paperWidth = ReceiptPaperWidth.fromStorage(prefs[KEY_PAPER_WIDTH])
+                paperWidth = ReceiptPaperWidth.fromStorage(prefs[KEY_PAPER_WIDTH]),
+                themeMode = ToyaThemeMode.fromStorage(prefs[KEY_THEME_MODE])
             )
         }
 
@@ -92,9 +109,16 @@ class AppPreferencesRepository(
         }
     }
 
+    suspend fun setThemeMode(mode: ToyaThemeMode) {
+        dataStore.edit { prefs ->
+            prefs[KEY_THEME_MODE] = mode.name
+        }
+    }
+
     companion object {
         private val KEY_PRINTER_ADDRESS = stringPreferencesKey("printer_address")
         private val KEY_PRINTER_NAME = stringPreferencesKey("printer_name")
         private val KEY_PAPER_WIDTH = stringPreferencesKey("paper_width")
+        private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
     }
 }

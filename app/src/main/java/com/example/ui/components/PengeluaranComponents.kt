@@ -59,6 +59,7 @@ import com.example.R
 import com.example.data.entity.Pengeluaran
 import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaNumericFontFamily
+import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
@@ -208,11 +209,7 @@ fun PengeluaranSummaryHeroCard(
 
             ToyaAdaptiveCurrencyText(
                 amount = totalPengeluaran,
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontSize = 26.sp,
-                    fontFamily = ToyaNumericFontFamily,
-                    fontFeatureSettings = "tnum"
-                ),
+                style = ToyaNumericTypography.kpiLarge,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 minFontSize = 16.sp,
@@ -249,14 +246,10 @@ fun PengeluaranSummaryHeroCard(
                             )
                             ToyaAdaptiveCurrencyText(
                                 amount = avgAmount,
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontSize = 13.sp,
-                                    fontFamily = ToyaNumericFontFamily,
-                                    fontFeatureSettings = "tnum"
-                                ),
+                                style = ToyaNumericTypography.metricCompact,
                                 fontWeight = FontWeight.Bold,
                                 color = toyaColors.danger,
-                                minFontSize = 11.sp,
+                                minFontSize = 12.sp,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -294,11 +287,7 @@ fun PengeluaranSummaryHeroCard(
                                         localizedExpenseCategoryLabel(topCategoryShare.category),
                                         pctText
                                     ),
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontSize = 13.sp,
-                                        fontFamily = ToyaNumericFontFamily,
-                                        fontFeatureSettings = "tnum"
-                                    ),
+                                    style = ToyaNumericTypography.metricCompact,
                                     fontWeight = FontWeight.Bold,
                                     color = catColor,
                                     maxLines = 1,
@@ -347,7 +336,7 @@ fun PengeluaranProportionCard(
                     .fillMaxWidth()
                     .heightIn(min = ToyaSize.touchTarget)
                     .clip(RoundedCornerShape(ToyaRadius.md))
-                    .clickable(onClick = onToggleExpanded)
+                    .clickable(role = Role.Button, onClick = onToggleExpanded)
                     .testTag("btn_toggle_pengeluaran_proportion")
                     .padding(horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -469,13 +458,15 @@ fun PengeluaranProportionCard(
                 ) {
                     shares.forEach { share ->
                         val catColor = resolvePengeluaranCategoryColor(share.category)
+                        val catContainer = resolvePengeluaranCategoryContainerColor(share.category)
+                        val catOnContainer = resolvePengeluaranCategoryOnContainerColor(share.category)
                         val isSelected = isCategoryFiltered &&
                             PengeluaranHelper.matchesCategoryFilter(share.category, selectedCategory)
                         val rowBg by animateColorAsState(
                             targetValue = if (isSelected) {
-                                catColor.copy(alpha = 0.12f)
+                                catContainer
                             } else {
-                                Color.Transparent
+                                toyaColors.surfaceContainerLow
                             },
                             animationSpec = tween(160),
                             label = "proportion_row_bg"
@@ -493,10 +484,10 @@ fun PengeluaranProportionCard(
 
                         Surface(
                             shape = RoundedCornerShape(ToyaRadius.md),
-                            color = if (isSelected) rowBg else toyaColors.surfaceContainerLow,
+                            color = rowBg,
                             border = BorderStroke(
                                 1.dp,
-                                if (isSelected) catColor.copy(alpha = 0.36f) else MaterialTheme.colorScheme.outlineVariant
+                                if (isSelected) catColor.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -504,9 +495,8 @@ fun PengeluaranProportionCard(
                                 .clip(RoundedCornerShape(ToyaRadius.md))
                                 .semantics {
                                     this.selected = isSelected
-                                    this.role = Role.RadioButton
                                 }
-                                .clickable { onSelectCategory(share.category) }
+                                .clickable(role = Role.RadioButton) { onSelectCategory(share.category) }
                                 .testTag(rowTag)
                         ) {
                             Column(
@@ -526,13 +516,13 @@ fun PengeluaranProportionCard(
                                     ) {
                                         Surface(
                                             shape = CircleShape,
-                                            color = catColor.copy(alpha = 0.14f),
+                                            color = if (isSelected) toyaColors.surfaceContainerLowest else catContainer,
                                             modifier = Modifier.size(28.dp)
                                         ) {
                                             Box(contentAlignment = Alignment.Center) {
                                                 PengeluaranCategoryIcon(
                                                     kategori = share.category,
-                                                    tint = catColor,
+                                                    tint = if (isSelected) catColor else catOnContainer,
                                                     modifier = Modifier.size(14.dp)
                                                 )
                                             }
@@ -542,7 +532,7 @@ fun PengeluaranProportionCard(
                                             text = localizedExpenseCategoryLabel(share.category),
                                             style = MaterialTheme.typography.bodySmall,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface,
+                                            color = if (isSelected) catOnContainer else MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f, fill = false)
@@ -550,19 +540,16 @@ fun PengeluaranProportionCard(
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Surface(
                                             shape = RoundedCornerShape(ToyaRadius.pill),
-                                            color = catColor.copy(alpha = 0.12f)
+                                            color = if (isSelected) toyaColors.surfaceContainerLowest else catContainer
                                         ) {
                                             Text(
                                                 text = FormatUtils.formatPercent(
                                                     share.percentage.toDouble(),
                                                     decimals = if (share.percentage < 10f && share.percentage > 0f) 1 else 0
                                                 ),
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontFamily = ToyaNumericFontFamily,
-                                                    fontFeatureSettings = "tnum"
-                                                ),
+                                                style = ToyaNumericTypography.badgeCounter,
                                                 fontWeight = FontWeight.Bold,
-                                                color = catColor,
+                                                color = if (isSelected) catColor else catOnContainer,
                                                 maxLines = 1,
                                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                             )
@@ -692,6 +679,14 @@ fun PengeluaranItemCard(
         kategori = item.kategori,
         namaItem = item.nama_item
     )
+    val kategoriContainer = resolvePengeluaranCategoryContainerColor(
+        kategori = item.kategori,
+        namaItem = item.nama_item
+    )
+    val kategoriOnContainer = resolvePengeluaranCategoryOnContainerColor(
+        kategori = item.kategori,
+        namaItem = item.nama_item
+    )
 
     Surface(
         shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
@@ -703,7 +698,6 @@ fun PengeluaranItemCard(
             .wrapContentHeight()
             .clip(RoundedCornerShape(ToyaCardDefaults.cornerRadius))
             .pressClickEffect(pressedScale = 0.98f, onClick = onEdit)
-            .semantics { role = Role.Button }
             .testTag("pengeluaran_item_${item.id}")
     ) {
         Column(
@@ -724,15 +718,15 @@ fun PengeluaranItemCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     ToyaIconBadge(
-                        containerColor = kategoriColor.copy(alpha = 0.14f),
-                        borderColor = kategoriColor.copy(alpha = 0.24f),
+                        containerColor = kategoriContainer,
+                        borderColor = kategoriColor.copy(alpha = 0.28f),
                         size = 40.dp,
                         cornerRadius = ToyaRadius.sm
                     ) {
                         PengeluaranCategoryIcon(
                             kategori = item.kategori,
                             namaItem = item.nama_item,
-                            tint = kategoriColor,
+                            tint = kategoriOnContainer,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -775,8 +769,8 @@ fun PengeluaranItemCard(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = kategoriColor.copy(alpha = 0.12f),
-                        border = BorderStroke(1.dp, kategoriColor.copy(alpha = 0.24f)),
+                        color = kategoriContainer,
+                        border = BorderStroke(1.dp, kategoriColor.copy(alpha = 0.28f)),
                         modifier = Modifier.align(Alignment.CenterVertically)
                     ) {
                         HighlightedSearchText(
@@ -784,7 +778,7 @@ fun PengeluaranItemCard(
                             query = searchQuery,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = kategoriColor,
+                            color = kategoriOnContainer,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)

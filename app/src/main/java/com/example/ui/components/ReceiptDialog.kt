@@ -7,8 +7,10 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -45,9 +47,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -430,6 +435,7 @@ fun ReceiptDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -453,7 +459,19 @@ fun ReceiptDialog(
                             )
                         }
                     }
+                }
 
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     val printShape = RoundedCornerShape(ToyaRadius.pill)
                     val toyaColors = MaterialTheme.toyaColors
                     val printBrush = remember(toyaColors.oceanHeroStart, toyaColors.oceanHeroEnd) {
@@ -476,7 +494,7 @@ fun ReceiptDialog(
                             defaultElevation = ToyaElevation.none,
                             pressedElevation = ToyaElevation.none
                         ),
-                        contentPadding = PaddingValues(vertical = 12.dp, horizontal = 18.dp),
+                        contentPadding = PaddingValues(vertical = 10.dp, horizontal = 16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = ToyaSize.touchTarget)
@@ -505,82 +523,112 @@ fun ReceiptDialog(
                         )
                     }
 
-                    FilledTonalButton(
-                        onClick = {
-                            executeOrPromptQuickFill { textToShare, activeProfile ->
-                                ToyaReceiptHelper.shareReceiptImage(
-                                    context = context,
-                                    receiptText = textToShare,
-                                    phoneNumber = dialogData.customerPhone,
-                                    depotName = activeProfile.effectiveDepotName()
-                                )
-                            }
-                        },
-                        shape = RoundedCornerShape(ToyaRadius.pill),
-                        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
-                        contentPadding = PaddingValues(vertical = 12.dp, horizontal = 18.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.toyaColors.surfaceContainerLow,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = ToyaSize.touchTarget)
-                            .testTag("btn_share_wa_image")
-                    ) {
-                        Icon(
-                            imageVector = IconixtoIcons.Linear.Image,
-                            contentDescription = null,
-                            tint = MaterialTheme.toyaColors.success,
-                            modifier = Modifier.size(ToyaIconSize.md)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.receipt_btn_share_image),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 18.sp
-                        )
-                    }
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val useTwoColumnShare = maxWidth >= 290.dp && LocalDensity.current.fontScale < 1.25f
+                        val shareHorizontalPad = if (useTwoColumnShare) 10.dp else 16.dp
 
-                    FilledTonalButton(
-                        onClick = {
-                            executeOrPromptQuickFill { textToShare, activeProfile ->
-                                ToyaReceiptHelper.shareReceiptText(
-                                    context = context,
-                                    text = textToShare,
-                                    phoneNumber = dialogData.customerPhone,
-                                    depotName = activeProfile.effectiveDepotName()
+                        val shareImageButton: @Composable (Modifier) -> Unit = { btnMod ->
+                            FilledTonalButton(
+                                onClick = {
+                                    executeOrPromptQuickFill { textToShare, activeProfile ->
+                                        ToyaReceiptHelper.shareReceiptImage(
+                                            context = context,
+                                            receiptText = textToShare,
+                                            phoneNumber = dialogData.customerPhone,
+                                            depotName = activeProfile.effectiveDepotName()
+                                        )
+                                    }
+                                },
+                                shape = RoundedCornerShape(ToyaRadius.pill),
+                                border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+                                contentPadding = PaddingValues(vertical = 10.dp, horizontal = shareHorizontalPad),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.toyaColors.surfaceContainerLow,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                modifier = btnMod
+                                    .heightIn(min = ToyaSize.touchTarget)
+                                    .testTag("btn_share_wa_image")
+                            ) {
+                                Icon(
+                                    imageVector = IconixtoIcons.Linear.Image,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.toyaColors.success,
+                                    modifier = Modifier.size(ToyaIconSize.md)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.receipt_btn_share_image),
+                                    style = if (useTwoColumnShare) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center,
+                                    lineHeight = 17.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                        },
-                        shape = RoundedCornerShape(ToyaRadius.pill),
-                        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
-                        contentPadding = PaddingValues(vertical = 12.dp, horizontal = 18.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.toyaColors.surfaceContainerLow,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = ToyaSize.touchTarget)
-                            .testTag("btn_share_wa_text")
-                    ) {
-                        Icon(
-                            imageVector = IconixtoIcons.Linear.Share,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(ToyaIconSize.md)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.receipt_btn_share_text),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 18.sp
-                        )
+                        }
+
+                        val shareTextButton: @Composable (Modifier) -> Unit = { btnMod ->
+                            FilledTonalButton(
+                                onClick = {
+                                    executeOrPromptQuickFill { textToShare, activeProfile ->
+                                        ToyaReceiptHelper.shareReceiptText(
+                                            context = context,
+                                            text = textToShare,
+                                            phoneNumber = dialogData.customerPhone,
+                                            depotName = activeProfile.effectiveDepotName()
+                                        )
+                                    }
+                                },
+                                shape = RoundedCornerShape(ToyaRadius.pill),
+                                border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+                                contentPadding = PaddingValues(vertical = 10.dp, horizontal = shareHorizontalPad),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.toyaColors.surfaceContainerLow,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                modifier = btnMod
+                                    .heightIn(min = ToyaSize.touchTarget)
+                                    .testTag("btn_share_wa_text")
+                            ) {
+                                Icon(
+                                    imageVector = IconixtoIcons.Linear.Share,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(ToyaIconSize.md)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.receipt_btn_share_text),
+                                    style = if (useTwoColumnShare) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center,
+                                    lineHeight = 17.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        if (useTwoColumnShare) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                shareImageButton(Modifier.weight(1f))
+                                shareTextButton(Modifier.weight(1f))
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                shareImageButton(Modifier.fillMaxWidth())
+                                shareTextButton(Modifier.fillMaxWidth())
+                            }
+                        }
                     }
                 }
             }
@@ -886,11 +934,21 @@ private fun ReceiptPreviewCard(
 
 @Composable
 private fun ReceiptDashedDivider(modifier: Modifier = Modifier) {
-    HorizontalDivider(
-        thickness = ToyaBorder.thin,
-        color = MaterialTheme.toyaColors.receiptDivider,
-        modifier = modifier.fillMaxWidth()
-    )
+    val dividerColor = MaterialTheme.toyaColors.receiptDivider
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(1.dp)
+    ) {
+        val y = size.height / 2f
+        drawLine(
+            color = dividerColor,
+            start = Offset(0f, y),
+            end = Offset(size.width, y),
+            strokeWidth = 1.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 7f), 0f)
+        )
+    }
 }
 
 @Composable

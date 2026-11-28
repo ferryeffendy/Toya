@@ -120,14 +120,7 @@ class OfflineSessionAndMergeUnitTest {
             depotName = "Tirta Jaya RO",
             phoneNumber = "081234567890",
             address = "Jl. Melati No. 10",
-            receiptFooter = "Terima kasih langganan kami",
-            depotType = DepotProfile.TYPE_BOTH,
-            tankCapacityLiters = 7500.0
-        )
-        profileStore.setTankStock(
-            uid = OfflineSessionManager.OFFLINE_LOCAL_UID,
-            newStockLiters = 3200.0,
-            newCapacityLiters = 7500.0
+            receiptFooter = "Terima kasih langganan kami"
         )
 
         val mergedIntoBlank = profileStore.mergeFromOfflineProfile(
@@ -144,9 +137,6 @@ class OfflineSessionAndMergeUnitTest {
         assertEquals("081234567890", mergedIntoBlank.phoneNumber)
         assertEquals("Jl. Melati No. 10", mergedIntoBlank.address)
         assertEquals("Terima kasih langganan kami", mergedIntoBlank.receiptFooter)
-        assertEquals(DepotProfile.TYPE_BOTH, mergedIntoBlank.depotType)
-        assertEquals(7500.0, mergedIntoBlank.tankCapacityLiters, 0.01)
-        assertEquals(3200.0, mergedIntoBlank.currentTankStockLiters, 0.01)
         assertTrue(profileStore.hasPendingSync("google_uid_1"))
 
         profileStore.loadForUser(
@@ -198,11 +188,10 @@ class OfflineSessionAndMergeUnitTest {
             pengeluaranCount = 8,
             kasbonLogCount = 10,
             perawatanCount = 11,
-            tangkiRefillCount = 2,
-            pushedCount = 95
+            pushedCount = 93
         )
-        assertEquals(95, summary.totalRecordsCount())
-        assertEquals(95, summary.pushedCount)
+        assertEquals(93, summary.totalRecordsCount())
+        assertEquals(93, summary.pushedCount)
 
         val keys = com.example.util.SyncCollections.ORDERED_DISPLAY_KEYS
         assertTrue(keys.contains(com.example.util.SyncCollections.TRANSAKSI))
@@ -213,7 +202,6 @@ class OfflineSessionAndMergeUnitTest {
         assertTrue(keys.contains(com.example.util.SyncCollections.PENGELUARAN))
         assertTrue(keys.contains(com.example.util.SyncCollections.PERAWATAN_JADWAL))
         assertTrue(keys.contains(com.example.util.SyncCollections.PERAWATAN_LOG))
-        assertTrue(keys.contains(com.example.util.SyncCollections.TANGKI_REFILL))
         assertTrue(keys.contains(com.example.util.SyncCollections.PROFIL))
     }
 }

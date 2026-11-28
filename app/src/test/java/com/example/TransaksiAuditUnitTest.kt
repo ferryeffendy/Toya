@@ -23,7 +23,6 @@ import com.example.data.repository.ToyaRepository
 import com.example.ui.screens.TransaksiScreen
 import com.example.ui.theme.ToyaTheme
 import com.example.util.KaryawanScopeHelper
-import com.example.util.TorenWaterCalculator
 import com.example.util.ToyaReceiptHelper
 import com.example.viewmodel.PelangganViewModel
 import com.example.viewmodel.ToyaViewModel
@@ -214,49 +213,47 @@ class TransaksiAuditUnitTest {
     }
 
     @Test
-    fun `soft delete and restore mineral transaction preserves QRIS metadata and computes exact toren stock deltas`() {
+    fun `soft delete and restore RO transaction preserves QRIS metadata idempotently`() {
         runBlocking(Dispatchers.IO) {
-        val custId = db.pelangganDao().insert(
-            Pelanggan(nama = "Pak Hendra", alamat = "Jl. Anggrek", no_hp = "081999888")
-        ).toInt()
-        val prodId = db.produkDao().insert(
-            Produk(nama_produk = "Galon Mineral 19L", harga = 5000.0)
-        ).toInt()
-        val kurirId = db.kurirDao().insert(
-            Kurir(nama = "Deni", komisi_per_galon = 1000.0, email = "deni@depot.id")
-        ).toInt()
+            val custId = db.pelangganDao().insert(
+                Pelanggan(nama = "Pak Hendra", alamat = "Jl. Anggrek", no_hp = "081999888")
+            ).toInt()
+            val prodId = db.produkDao().insert(
+                Produk(nama_produk = "Galon Air RO 19L", harga = 6000.0)
+            ).toInt()
+            val kurirId = db.kurirDao().insert(
+                Kurir(nama = "Deni", komisi_per_galon = 1000.0, email = "deni@depot.id")
+            ).toInt()
 
-        val txId = repo.recordTransaksi(
-            tanggal = 20_000L,
-            idPelanggan = custId,
-            idKurir = kurirId,
-            idProduk = prodId,
-            jumlah = 4,
-            hargaSatuan = 5000.0,
-            metodeBayar = "QRIS",
-            status = "Lunas",
-            uangMuka = 0L,
-            sisaKasbon = 0L,
-            waterType = Transaksi.WATER_TYPE_MINERAL
-        ).toInt()
+            val txId = repo.recordTransaksi(
+                tanggal = 20_000L,
+                idPelanggan = custId,
+                idKurir = kurirId,
+                idProduk = prodId,
+                jumlah = 4,
+                hargaSatuan = 6000.0,
+                metodeBayar = "QRIS",
+                status = "Lunas",
+                uangMuka = 0L,
+                sisaKasbon = 0L
+            ).toInt()
 
-        val preDeleteTx = db.transaksiDao().getDetailById(txId)!!.transaksi
-        repo.softDeleteTransaksiByKaryawan(preDeleteTx, "Deni")
-        val postDeleteTx = db.transaksiDao().getDetailById(txId)!!.transaksi
-        assertTrue(postDeleteTx.isDeleted)
-        assertEquals(76.0, TorenWaterCalculator.calculateDeltaStockForTransaksi(preDeleteTx, postDeleteTx), 0.001)
+            val preDeleteTx = db.transaksiDao().getDetailById(txId)!!.transaksi
+            repo.softDeleteTransaksiByKaryawan(preDeleteTx, "Deni")
+            val postDeleteTx = db.transaksiDao().getDetailById(txId)!!.transaksi
+            assertTrue(postDeleteTx.isDeleted)
+            assertEquals("Dihapus", postDeleteTx.status)
 
-        // Repeated soft delete must yield 0.0 stock delta
-        repo.softDeleteTransaksiByKaryawan(postDeleteTx, "Deni")
-        val postSecondDeleteTx = db.transaksiDao().getDetailById(txId)!!.transaksi
-        assertEquals(0.0, TorenWaterCalculator.calculateDeltaStockForTransaksi(postDeleteTx, postSecondDeleteTx), 0.001)
+            // Repeated soft delete must remain idempotent
+            repo.softDeleteTransaksiByKaryawan(postDeleteTx, "Deni")
+            val postSecondDeleteTx = db.transaksiDao().getDetailById(txId)!!.transaksi
+            assertTrue(postSecondDeleteTx.isDeleted)
 
-        // Restore must re-deduct -76.0 L and restore QRIS payment method
-        repo.restoreTransaksi(postDeleteTx)
-        val postRestoreTx = db.transaksiDao().getDetailById(txId)!!.transaksi
-        assertEquals("Lunas", postRestoreTx.status)
-        assertEquals("QRIS", postRestoreTx.metode_bayar)
-            assertEquals(-76.0, TorenWaterCalculator.calculateDeltaStockForTransaksi(postDeleteTx, postRestoreTx), 0.001)
+            // Restore must recover Lunas status and original QRIS payment method
+            repo.restoreTransaksi(postDeleteTx)
+            val postRestoreTx = db.transaksiDao().getDetailById(txId)!!.transaksi
+            assertEquals("Lunas", postRestoreTx.status)
+            assertEquals("QRIS", postRestoreTx.metode_bayar)
         }
     }
 
@@ -421,24 +418,6 @@ class TransaksiAuditUnitTest {
             assertEquals(1, summary.totalOrders)
             assertEquals(3, summary.totalGallons)
             assertEquals(3_000.0, summary.totalKomisi, 0.01)
-
-            // 6. recordTangkiRefillWithExpense & deleteTangkiRefillWithExpense are atomic
-            val refillId = repo.recordTangkiRefillWithExpense(
-                volumeLiter = 5_000.0,
-                totalHarga = 250_000.0,
-                namaPemasok = "Sumber Gunung",
-                catatan = "Pengiriman pagi",
-                tanggal = 1_700_000_000_000L,
-                catatKePengeluaran = true,
-                expenseItemName = "Beli Air Tangki 5.000 L - Sumber Gunung"
-            ).toInt()
-            val savedRefill = db.tangkiRefillDao().getAllOnce().first { it.id == refillId }
-            assertNotNull(savedRefill.pengeluaranSyncId)
-            assertNotNull(db.pengeluaranDao().getBySyncId(savedRefill.pengeluaranSyncId!!))
-
-            repo.deleteTangkiRefillWithExpense(savedRefill)
-            assertTrue(db.tangkiRefillDao().getAllOnce().none { it.id == refillId })
-            assertEquals(null, db.pengeluaranDao().getBySyncId(savedRefill.pengeluaranSyncId!!))
         }
     }
 }

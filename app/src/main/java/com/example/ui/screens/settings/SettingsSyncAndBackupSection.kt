@@ -820,6 +820,9 @@ fun SettingsBackupCard(
 @Composable
 fun SettingsAboutCard(
     isOfflineMode: Boolean,
+    hasActiveUser: Boolean = false,
+    onOpenPrivacyPolicy: () -> Unit = {},
+    onDeleteAccountClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val toyaColors = MaterialTheme.toyaColors
@@ -902,6 +905,68 @@ fun SettingsAboutCard(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            FilledTonalButton(
+                onClick = onOpenPrivacyPolicy,
+                shape = RoundedCornerShape(ToyaRadius.pill),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = toyaColors.surfaceContainerLow,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = ToyaSize.touchTarget)
+                    .testTag("btn_open_privacy_policy")
+            ) {
+                Icon(
+                    imageVector = IconixtoIcons.Linear.Shield,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(ToyaIconSize.md)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.settings_about_btn_privacy_policy),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (!isOfflineMode && hasActiveUser) {
+                Spacer(modifier = Modifier.height(10.dp))
+                FilledTonalButton(
+                    onClick = onDeleteAccountClick,
+                    shape = RoundedCornerShape(ToyaRadius.pill),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = ToyaSize.touchTarget)
+                        .testTag("btn_delete_account_cloud")
+                ) {
+                    Icon(
+                        imageVector = IconixtoIcons.Linear.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(ToyaIconSize.md)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.settings_about_btn_delete_account),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }
+

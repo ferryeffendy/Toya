@@ -44,6 +44,9 @@ interface ProdukDao {
     @Query("SELECT COUNT(*) FROM produk")
     suspend fun count(): Int
 
+    @Query("SELECT COUNT(*) FROM produk")
+    fun observeCount(): Flow<Int>
+
     @Query("DELETE FROM produk")
     suspend fun deleteAll()
 }

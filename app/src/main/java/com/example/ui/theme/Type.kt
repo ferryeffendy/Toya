@@ -169,12 +169,57 @@ object ToyaNumericTypography {
         fontFeatureSettings = "tnum"
     )
 
+    val kpiHeroCompact = TextStyle(
+        fontFamily = ToyaNumericFontFamily,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.5).sp,
+        fontFeatureSettings = "tnum"
+    )
+
+    val kpiLarge = TextStyle(
+        fontFamily = ToyaNumericFontFamily,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 26.sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.4).sp,
+        fontFeatureSettings = "tnum"
+    )
+
+    val kpiMedium = TextStyle(
+        fontFamily = ToyaNumericFontFamily,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 24.sp,
+        lineHeight = 30.sp,
+        letterSpacing = (-0.4).sp,
+        fontFeatureSettings = "tnum"
+    )
+
     val kpiCard = TextStyle(
         fontFamily = ToyaNumericFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
         lineHeight = 25.sp,
         letterSpacing = (-0.3).sp,
+        fontFeatureSettings = "tnum"
+    )
+
+    val kpiSubCompact = TextStyle(
+        fontFamily = ToyaNumericFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
+        letterSpacing = (-0.2).sp,
+        fontFeatureSettings = "tnum"
+    )
+
+    val transactionCardTotal = TextStyle(
+        fontFamily = ToyaNumericFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 17.sp,
+        lineHeight = 22.sp,
+        letterSpacing = (-0.2).sp,
         fontFeatureSettings = "tnum"
     )
 
@@ -214,6 +259,24 @@ object ToyaNumericTypography {
         fontFeatureSettings = "tnum"
     )
 
+    val metricCompact = TextStyle(
+        fontFamily = ToyaNumericFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.sp,
+        fontFeatureSettings = "tnum"
+    )
+
+    val chartAxis = TextStyle(
+        fontFamily = ToyaNumericFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.sp,
+        fontFeatureSettings = "tnum"
+    )
+
     val receiptTotal = TextStyle(
         fontFamily = ToyaMonoFontFamily,
         fontWeight = FontWeight.Bold,
@@ -238,3 +301,73 @@ object ToyaNumericTypography {
         fontFeatureSettings = "tnum"
     )
 }
+
+/**
+ * Token tipografi operasional untuk lencana status, subjudul ringkas, dan judul bagian.
+ * Memastikan seluruh elemen teks tetap memenuhi batas keterbacaan minimum 12sp di kondisi luar ruangan.
+ */
+object ToyaOperationalTypography {
+    val statusLabel = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.sp,
+        fontFeatureSettings = "tnum"
+    )
+
+    val metaLabel = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.sp,
+        fontFeatureSettings = "tnum"
+    )
+
+    val chipLabel = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.sp,
+        fontFeatureSettings = "tnum"
+    )
+
+    val sectionHeading = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.sp,
+        fontFeatureSettings = "tnum"
+    )
+
+    val compactValue = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.sp,
+        fontFeatureSettings = "tnum"
+    )
+
+    val compactAction = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.sp,
+        fontFeatureSettings = "tnum"
+    )
+
+    val compactTitle = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+        letterSpacing = (-0.1).sp,
+        fontFeatureSettings = "tnum"
+    )
+}
+

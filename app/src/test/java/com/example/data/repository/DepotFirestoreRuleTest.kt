@@ -551,6 +551,135 @@ class DepotFirestoreRuleTest : FirestoreEmulatorTestBase() {
             val ffe = e.unwrapFirestoreException() ?: throw e
             assertEquals(FirebaseFirestoreException.Code.PERMISSION_DENIED, ffe.code)
         }
+
+        // Inflated commission exceeding total_harga should be denied
+        try {
+            val badKomisiId = "tx_bad_komisi_${UUID.randomUUID()}"
+            withTimeout(DEFAULT_TIMEOUT_MS) {
+                firestore.collection("depots").document(depotId)
+                    .collection("transaksi").document(badKomisiId)
+                    .set(
+                        mapOf(
+                            "syncId" to badKomisiId,
+                            "tanggal" to 2000L,
+                            "pelangganSyncId" to "pel_1",
+                            "kurirSyncId" to null,
+                            "produkSyncId" to null,
+                            "jumlah" to 2,
+                            "harga_satuan" to 6000.0,
+                            "total_harga" to 12000.0,
+                            "total_komisi" to 50000.0,
+                            "metode_bayar" to "Cash",
+                            "status" to "Lunas",
+                            "uangMuka" to 0L,
+                            "sisaKasbon" to 0L,
+                            "updatedAt" to 200L,
+                            "isDeleted" to false,
+                            "serverUpdatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+            }
+            fail("Expected PERMISSION_DENIED for total_komisi exceeding total_harga")
+        } catch (e: Exception) {
+            val ffe = e.unwrapFirestoreException() ?: throw e
+            assertEquals(FirebaseFirestoreException.Code.PERMISSION_DENIED, ffe.code)
+        }
+    }
+
+    @Test
+    fun subscriptionTierEscalationAndStaffPelangganPricingTamperingAreDenied() = runBlocking {
+        val ownerUid = signInTestUser(OWNER_EMAIL, verifyEmail = true)
+        val depotId = setupOwnerDepot(ownerUid, OWNER_EMAIL, listOf(STAFF_EMAIL))
+
+        // Owner cannot escalate depot subscriptionTier to PRO from client
+        try {
+            withTimeout(DEFAULT_TIMEOUT_MS) {
+                firestore.collection("depots").document(depotId).set(
+                    mapOf(
+                        "subscriptionTier" to "PRO",
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ),
+                    com.google.firebase.firestore.SetOptions.merge()
+                ).await()
+            }
+            fail("Expected PERMISSION_DENIED when client escalates depot subscriptionTier to PRO")
+        } catch (e: Exception) {
+            val ffe = e.unwrapFirestoreException() ?: throw e
+            assertEquals(FirebaseFirestoreException.Code.PERMISSION_DENIED, ffe.code)
+        }
+
+        val pelId = "pel_prot_${UUID.randomUUID()}"
+        withTimeout(DEFAULT_TIMEOUT_MS) {
+            firestore.collection("depots").document(depotId)
+                .collection("pelanggan").document(pelId)
+                .set(
+                    mapOf(
+                        "syncId" to pelId,
+                        "nama" to "Pak Hendra",
+                        "alamat" to "Jl. Melati",
+                        "no_hp" to "08111",
+                        "sisa_kasbon" to 10000.0,
+                        "harga_khusus" to 5500.0,
+                        "kurirSyncId" to "kurir_1",
+                        "updatedAt" to 100L,
+                        "isDeleted" to false,
+                        "serverUpdatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+        }
+
+        // Staff cannot tamper with harga_khusus on existing customer
+        signInTestUser(STAFF_EMAIL, verifyEmail = true)
+        try {
+            withTimeout(DEFAULT_TIMEOUT_MS) {
+                firestore.collection("depots").document(depotId)
+                    .collection("pelanggan").document(pelId)
+                    .set(
+                        mapOf(
+                            "syncId" to pelId,
+                            "nama" to "Pak Hendra",
+                            "alamat" to "Jl. Melati",
+                            "no_hp" to "08111",
+                            "sisa_kasbon" to 10000.0,
+                            "harga_khusus" to 1000.0,
+                            "kurirSyncId" to "kurir_1",
+                            "updatedAt" to 200L,
+                            "isDeleted" to false,
+                            "serverUpdatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+            }
+            fail("Expected PERMISSION_DENIED when staff modifies harga_khusus on existing pelanggan")
+        } catch (e: Exception) {
+            val ffe = e.unwrapFirestoreException() ?: throw e
+            assertEquals(FirebaseFirestoreException.Code.PERMISSION_DENIED, ffe.code)
+        }
+
+        // T-1: Staff cannot create a new customer with custom harga_khusus
+        try {
+            withTimeout(DEFAULT_TIMEOUT_MS) {
+                firestore.collection("depots").document(depotId)
+                    .collection("pelanggan").document("pel_staff_illegal_${UUID.randomUUID()}")
+                    .set(
+                        mapOf(
+                            "syncId" to "pel_staff_illegal",
+                            "nama" to "Pelanggan Diskon Ilegal",
+                            "alamat" to "Jl. Test",
+                            "no_hp" to "08222",
+                            "sisa_kasbon" to 0.0,
+                            "harga_khusus" to 2000.0,
+                            "kurirSyncId" to "kurir_1",
+                            "updatedAt" to 210L,
+                            "isDeleted" to false,
+                            "serverUpdatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+            }
+            fail("Expected PERMISSION_DENIED when staff creates pelanggan with non-null harga_khusus")
+        } catch (e: Exception) {
+            val ffe = e.unwrapFirestoreException() ?: throw e
+            assertEquals(FirebaseFirestoreException.Code.PERMISSION_DENIED, ffe.code)
+        }
     }
 
     private companion object {
@@ -561,3 +690,4 @@ class DepotFirestoreRuleTest : FirestoreEmulatorTestBase() {
         const val FLOW_TIMEOUT_MS = 3000L
     }
 }
+

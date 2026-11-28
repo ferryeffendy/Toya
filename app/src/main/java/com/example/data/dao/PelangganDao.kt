@@ -65,6 +65,41 @@ interface PelangganDao {
     @Query("SELECT COUNT(*) FROM pelanggan")
     suspend fun count(): Int
 
+    @Query("SELECT COUNT(*) FROM pelanggan WHERE isDeleted = 0 AND SUBSTR(LTRIM(COALESCE(alamat, ''), ' ' || CHAR(9) || CHAR(10) || CHAR(13)), 1, 9) != '[DIHAPUS:'")
+    fun observeActiveCount(): Flow<Int>
+
+    @Query("""
+        SELECT COUNT(*) AS activeCount,
+               COALESCE(SUM(CASE WHEN sisa_kasbon > 0 THEN sisa_kasbon ELSE 0.0 END), 0.0) AS totalPiutang
+        FROM pelanggan
+        WHERE isDeleted = 0
+          AND SUBSTR(LTRIM(COALESCE(alamat, ''), ' ' || CHAR(9) || CHAR(10) || CHAR(13)), 1, 9) != '[DIHAPUS:'
+    """)
+    fun observeDashboardStats(): Flow<PelangganDashboardStats>
+
+    @Query("""
+        SELECT COUNT(*) AS activeCount,
+               COALESCE(SUM(CASE WHEN sisa_kasbon > 0 THEN sisa_kasbon ELSE 0.0 END), 0.0) AS totalPiutang
+        FROM pelanggan
+        WHERE isDeleted = 0
+          AND SUBSTR(LTRIM(COALESCE(alamat, ''), ' ' || CHAR(9) || CHAR(10) || CHAR(13)), 1, 9) != '[DIHAPUS:'
+          AND id_kurir_langganan = :kurirId
+    """)
+    fun observeDashboardStatsByKurir(kurirId: Int): Flow<PelangganDashboardStats>
+
+    @Query("""
+        SELECT id FROM pelanggan
+        WHERE isDeleted = 0
+          AND SUBSTR(LTRIM(COALESCE(alamat, ''), ' ' || CHAR(9) || CHAR(10) || CHAR(13)), 1, 9) != '[DIHAPUS:'
+          AND id_kurir_langganan = :kurirId
+    """)
+    fun observeActiveIdsByKurir(kurirId: Int): Flow<List<Int>>
+
     @Query("DELETE FROM pelanggan")
     suspend fun deleteAll()
 }
+
+data class PelangganDashboardStats(
+    val activeCount: Int = 0,
+    val totalPiutang: Double = 0.0
+)

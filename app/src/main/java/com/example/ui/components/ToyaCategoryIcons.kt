@@ -32,6 +32,46 @@ fun resolvePengeluaranCategoryColor(
     }
 }
 
+/**
+ * Mengembalikan warna latar kontainer solid berdaya kontras tinggi untuk badge/chip kategori pengeluaran.
+ */
+@Composable
+fun resolvePengeluaranCategoryContainerColor(
+    kategori: String,
+    namaItem: String = ""
+): Color {
+    val toyaColors = MaterialTheme.toyaColors
+    return when (CategoryIconResolver.resolvePengeluaranIconType(kategori, namaItem)) {
+        PengeluaranIconType.LISTRIK_AIR -> toyaColors.infoContainer
+        PengeluaranIconType.FILTER_MEMBRAN -> MaterialTheme.colorScheme.primaryContainer
+        PengeluaranIconType.TUTUP_TISU_GALON -> toyaColors.successContainer
+        PengeluaranIconType.BENSIN_TRANSPORT -> toyaColors.warningContainer
+        PengeluaranIconType.PERAWATAN -> MaterialTheme.colorScheme.tertiaryContainer
+        PengeluaranIconType.OPERASIONAL -> MaterialTheme.colorScheme.secondaryContainer
+        PengeluaranIconType.LAINNYA -> toyaColors.surfaceContainerHigh
+    }
+}
+
+/**
+ * Mengembalikan warna teks/ikon berdaya kontras tinggi di atas kontainer solid kategori pengeluaran.
+ */
+@Composable
+fun resolvePengeluaranCategoryOnContainerColor(
+    kategori: String,
+    namaItem: String = ""
+): Color {
+    val toyaColors = MaterialTheme.toyaColors
+    return when (CategoryIconResolver.resolvePengeluaranIconType(kategori, namaItem)) {
+        PengeluaranIconType.LISTRIK_AIR -> toyaColors.onInfoContainer
+        PengeluaranIconType.FILTER_MEMBRAN -> MaterialTheme.colorScheme.onPrimaryContainer
+        PengeluaranIconType.TUTUP_TISU_GALON -> toyaColors.onSuccessContainer
+        PengeluaranIconType.BENSIN_TRANSPORT -> toyaColors.onWarningContainer
+        PengeluaranIconType.PERAWATAN -> MaterialTheme.colorScheme.onTertiaryContainer
+        PengeluaranIconType.OPERASIONAL -> MaterialTheme.colorScheme.onSecondaryContainer
+        PengeluaranIconType.LAINNYA -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+}
+
 @Composable
 fun PengeluaranCategoryIcon(
     kategori: String,

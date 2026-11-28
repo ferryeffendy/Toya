@@ -53,18 +53,6 @@ class DepotProfileStore(context: Context) {
             .let { if (it == DepotProfile.ROLE_STAFF) DepotProfile.ROLE_STAFF else DepotProfile.ROLE_OWNER }
         val storedTier = prefs.getString(keyTier(uid), DepotProfile.TIER_FREE).orEmpty()
             .let { if (it.equals(DepotProfile.TIER_PRO, ignoreCase = true)) DepotProfile.TIER_PRO else DepotProfile.TIER_FREE }
-        val storedType = prefs.getString(keyDepotType(uid), DepotProfile.TYPE_RO).orEmpty()
-            .let {
-                when (it.uppercase()) {
-                    DepotProfile.TYPE_MINERAL -> DepotProfile.TYPE_MINERAL
-                    DepotProfile.TYPE_BOTH -> DepotProfile.TYPE_BOTH
-                    else -> DepotProfile.TYPE_RO
-                }
-            }
-        val storedCapacity = prefs.getFloat(keyTankCapacity(uid), DepotProfile.DEFAULT_TANK_CAPACITY_LITERS.toFloat()).toDouble()
-            .let { if (it.isFinite()) it.coerceAtLeast(100.0) else DepotProfile.DEFAULT_TANK_CAPACITY_LITERS }
-        val storedStock = prefs.getFloat(keyTankStock(uid), 0f).toDouble()
-            .let { if (it.isFinite()) it.coerceAtLeast(0.0) else 0.0 }
 
         val profile = DepotProfile(
             uid = uid,
@@ -77,10 +65,7 @@ class DepotProfileStore(context: Context) {
             receiptFooter = storedFooter,
             role = storedRole,
             subscriptionTier = storedTier,
-            appVersion = appVersion.take(40),
-            depotType = storedType,
-            tankCapacityLiters = storedCapacity,
-            currentTankStockLiters = storedStock
+            appVersion = appVersion.take(40)
         )
 
         persistProfileFields(uid, profile)
@@ -96,19 +81,11 @@ class DepotProfileStore(context: Context) {
         depotName: String,
         phoneNumber: String,
         address: String,
-        receiptFooter: String,
-        depotType: String = _profileFlow.value.depotType,
-        tankCapacityLiters: Double = _profileFlow.value.tankCapacityLiters
+        receiptFooter: String
     ): DepotProfile {
         val current = _profileFlow.value
         val targetUid = uid.ifBlank { current.uid }
         val cleanOwner = ownerName.trim().ifBlank { current.googleDisplayName.trim() }.take(120)
-        val normalizedType = when (depotType.trim().uppercase()) {
-            DepotProfile.TYPE_MINERAL -> DepotProfile.TYPE_MINERAL
-            DepotProfile.TYPE_BOTH -> DepotProfile.TYPE_BOTH
-            else -> DepotProfile.TYPE_RO
-        }
-        val safeCapacity = if (tankCapacityLiters.isFinite()) tankCapacityLiters.coerceAtLeast(100.0) else current.tankCapacityLiters.coerceAtLeast(100.0)
         val updated = current.copy(
             uid = targetUid,
             ownerName = cleanOwner,
@@ -116,9 +93,7 @@ class DepotProfileStore(context: Context) {
             phoneNumber = DepotProfile.normalizePhoneInput(phoneNumber),
             address = address.trim().take(300),
             receiptFooter = receiptFooter.trim().take(200),
-            role = DepotProfile.ROLE_OWNER,
-            depotType = normalizedType,
-            tankCapacityLiters = safeCapacity
+            role = DepotProfile.ROLE_OWNER
         )
         if (targetUid.isNotBlank()) {
             persistProfileFields(targetUid, updated)
@@ -127,52 +102,6 @@ class DepotProfileStore(context: Context) {
         }
         _profileFlow.value = updated
         return updated
-    }
-
-    @Synchronized
-    fun adjustTankStock(uid: String, deltaLiters: Double): DepotProfile {
-        val current = _profileFlow.value
-        if (!deltaLiters.isFinite()) return current
-        val targetUid = uid.ifBlank { current.uid }
-        val baseStock = if (current.currentTankStockLiters.isFinite()) {
-            current.currentTankStockLiters.coerceAtLeast(0.0)
-        } else {
-            0.0
-        }
-        val newStock = (baseStock + deltaLiters).let { if (it.isFinite()) it.coerceAtLeast(0.0) else 0.0 }
-        val updated = current.copy(currentTankStockLiters = newStock)
-        if (targetUid.isNotBlank()) {
-            prefs.edit().putFloat(keyTankStock(targetUid), newStock.toFloat()).apply()
-        }
-        _profileFlow.value = updated
-        return updated
-    }
-
-    @Synchronized
-    fun setTankStock(uid: String, newStockLiters: Double, newCapacityLiters: Double? = null): DepotProfile {
-        val current = _profileFlow.value
-        val targetUid = uid.ifBlank { current.uid }
-        val safeStock = if (newStockLiters.isFinite()) newStockLiters.coerceAtLeast(0.0) else current.currentTankStockLiters.coerceAtLeast(0.0)
-        val safeCapacity = newCapacityLiters?.takeIf { it.isFinite() }?.coerceAtLeast(100.0)
-            ?: current.tankCapacityLiters.takeIf { it.isFinite() }?.coerceAtLeast(100.0)
-            ?: DepotProfile.DEFAULT_TANK_CAPACITY_LITERS
-        val updated = current.copy(
-            currentTankStockLiters = safeStock,
-            tankCapacityLiters = safeCapacity
-        )
-        if (targetUid.isNotBlank()) {
-            prefs.edit()
-                .putFloat(keyTankStock(targetUid), safeStock.toFloat())
-                .putFloat(keyTankCapacity(targetUid), safeCapacity.toFloat())
-                .apply()
-        }
-        _profileFlow.value = updated
-        return updated
-    }
-
-    @Synchronized
-    fun kurasToren(uid: String): DepotProfile {
-        return setTankStock(uid = uid, newStockLiters = 0.0)
     }
 
     @Synchronized
@@ -215,24 +144,9 @@ class DepotProfileStore(context: Context) {
         val remoteAddress = (data["address"] as? String)?.trim().orEmpty().take(300)
         val remoteFooter = (data["receiptFooter"] as? String)?.trim().orEmpty().take(200)
 
-        val remoteType = (data["depotType"] as? String)?.trim()?.uppercase()
-            ?.let {
-                when (it) {
-                    DepotProfile.TYPE_MINERAL -> DepotProfile.TYPE_MINERAL
-                    DepotProfile.TYPE_BOTH -> DepotProfile.TYPE_BOTH
-                    else -> DepotProfile.TYPE_RO
-                }
-            } ?: current.depotType
-        val remoteCapacity = (data["tankCapacityLiters"] as? Number)?.toDouble()
-            ?.takeIf { it.isFinite() }?.coerceAtLeast(100.0) ?: current.tankCapacityLiters
-        val remoteStock = (data["currentTankStockLiters"] as? Number)?.toDouble()
-            ?.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: current.currentTankStockLiters
-        val effectiveStock = if (hasPendingTankStockSync(uid)) current.currentTankStockLiters.coerceAtLeast(0.0) else remoteStock
-
         val updated = if (hasPending) {
             current.copy(
-                subscriptionTier = remoteTier,
-                currentTankStockLiters = effectiveStock
+                subscriptionTier = remoteTier
             )
         } else {
             current.copy(
@@ -241,10 +155,7 @@ class DepotProfileStore(context: Context) {
                 phoneNumber = remotePhone.ifBlank { current.phoneNumber },
                 address = remoteAddress.ifBlank { current.address },
                 receiptFooter = remoteFooter.ifBlank { current.receiptFooter },
-                subscriptionTier = remoteTier,
-                depotType = remoteType,
-                tankCapacityLiters = remoteCapacity,
-                currentTankStockLiters = effectiveStock
+                subscriptionTier = remoteTier
             )
         }
 
@@ -286,23 +197,6 @@ class DepotProfileStore(context: Context) {
         val remoteFooter = (data["receiptFooter"] as? String)?.trim().orEmpty().take(200)
         val remoteTier = (data["subscriptionTier"] as? String)?.trim()?.uppercase()
             ?.let { if (it == DepotProfile.TIER_PRO) DepotProfile.TIER_PRO else DepotProfile.TIER_FREE }
-        val remoteType = (data["depotType"] as? String)?.trim()?.uppercase()
-            ?.let {
-                when (it) {
-                    DepotProfile.TYPE_MINERAL -> DepotProfile.TYPE_MINERAL
-                    DepotProfile.TYPE_BOTH -> DepotProfile.TYPE_BOTH
-                    else -> DepotProfile.TYPE_RO
-                }
-            }
-        val remoteCapacity = (data["tankCapacityLiters"] as? Number)?.toDouble()
-            ?.takeIf { it.isFinite() }?.coerceAtLeast(100.0)
-        val remoteStock = (data["currentTankStockLiters"] as? Number)?.toDouble()
-            ?.takeIf { it.isFinite() }?.coerceAtLeast(0.0)
-        val effectiveStock = if (hasPendingTankStockSync(uid)) {
-            current.currentTankStockLiters.coerceAtLeast(0.0)
-        } else {
-            remoteStock ?: current.currentTankStockLiters.coerceAtLeast(0.0)
-        }
 
         val updated = if (isStaff) {
             current.copy(
@@ -312,10 +206,7 @@ class DepotProfileStore(context: Context) {
                 phoneNumber = if (data.containsKey("phoneNumber")) remotePhone else current.phoneNumber,
                 address = if (data.containsKey("address")) remoteAddress else current.address,
                 receiptFooter = if (data.containsKey("receiptFooter")) remoteFooter else current.receiptFooter,
-                subscriptionTier = remoteTier ?: current.subscriptionTier,
-                depotType = remoteType ?: current.depotType,
-                tankCapacityLiters = remoteCapacity ?: current.tankCapacityLiters,
-                currentTankStockLiters = effectiveStock
+                subscriptionTier = remoteTier ?: current.subscriptionTier
             )
         } else {
             current.copy(
@@ -324,10 +215,7 @@ class DepotProfileStore(context: Context) {
                 phoneNumber = current.phoneNumber.ifBlank { remotePhone },
                 address = current.address.ifBlank { remoteAddress },
                 receiptFooter = current.receiptFooter.ifBlank { remoteFooter },
-                subscriptionTier = remoteTier ?: current.subscriptionTier,
-                depotType = remoteType ?: current.depotType,
-                tankCapacityLiters = remoteCapacity ?: current.tankCapacityLiters,
-                currentTankStockLiters = effectiveStock
+                subscriptionTier = remoteTier ?: current.subscriptionTier
             )
         }
 
@@ -352,18 +240,6 @@ class DepotProfileStore(context: Context) {
     }
 
     @Synchronized
-    fun hasPendingTankStockSync(uid: String): Boolean {
-        if (uid.isBlank()) return false
-        return prefs.getBoolean(keyPendingTankSync(uid), false)
-    }
-
-    @Synchronized
-    fun markPendingTankStockSync(uid: String, pending: Boolean) {
-        if (uid.isBlank()) return
-        prefs.edit().putBoolean(keyPendingTankSync(uid), pending).apply()
-    }
-
-    @Synchronized
     fun clearActiveSession() {
         _profileFlow.value = DepotProfile()
         _pendingSyncFlow.value = false
@@ -380,10 +256,7 @@ class DepotProfileStore(context: Context) {
         depotName: String?,
         phoneNumber: String?,
         address: String?,
-        receiptFooter: String?,
-        depotType: String?,
-        tankCapacityLiters: Double?,
-        currentTankStockLiters: Double? = null
+        receiptFooter: String?
     ): DepotProfile {
         val current = _profileFlow.value
         val targetUid = uid.ifBlank { current.uid }
@@ -394,16 +267,6 @@ class DepotProfileStore(context: Context) {
         val incomingPhone = DepotProfile.normalizePhoneInput(phoneNumber.orEmpty())
         val incomingAddress = address?.trim().orEmpty().take(300)
         val incomingFooter = receiptFooter?.trim().orEmpty().take(200)
-        val incomingType = depotType?.trim()?.uppercase()?.let {
-            when (it) {
-                DepotProfile.TYPE_MINERAL -> DepotProfile.TYPE_MINERAL
-                DepotProfile.TYPE_BOTH -> DepotProfile.TYPE_BOTH
-                DepotProfile.TYPE_RO -> DepotProfile.TYPE_RO
-                else -> null
-            }
-        }
-        val incomingCap = tankCapacityLiters?.takeIf { it.isFinite() && it >= 100.0 }
-        val incomingStock = currentTankStockLiters?.takeIf { it.isFinite() && it >= 0.0 }
 
         val updated = current.copy(
             uid = targetUid,
@@ -411,10 +274,7 @@ class DepotProfileStore(context: Context) {
             depotName = current.depotName.ifBlank { incomingDepot },
             phoneNumber = current.phoneNumber.ifBlank { incomingPhone },
             address = current.address.ifBlank { incomingAddress },
-            receiptFooter = current.receiptFooter.ifBlank { incomingFooter },
-            depotType = if (!current.hasConfiguredDepotName() && incomingType != null) incomingType else current.depotType,
-            tankCapacityLiters = if (!current.hasConfiguredDepotName() && incomingCap != null) incomingCap else current.tankCapacityLiters,
-            currentTankStockLiters = if (current.currentTankStockLiters <= 0.0 && incomingStock != null) incomingStock else current.currentTankStockLiters.coerceAtLeast(0.0)
+            receiptFooter = current.receiptFooter.ifBlank { incomingFooter }
         )
 
         if (updated != current && targetUid.isNotBlank()) {
@@ -454,17 +314,13 @@ class DepotProfileStore(context: Context) {
         val offPhone = DepotProfile.normalizePhoneInput(prefs.getString(keyPhone(offlineUid), "").orEmpty())
         val offAddress = prefs.getString(keyAddress(offlineUid), "").orEmpty().trim()
         val offFooter = prefs.getString(keyFooter(offlineUid), "").orEmpty().trim()
-        val offType = prefs.getString(keyDepotType(offlineUid), "").orEmpty().trim()
-        val offCapacity = prefs.getFloat(keyTankCapacity(offlineUid), 0f).toDouble()
-        val offStock = prefs.getFloat(keyTankStock(offlineUid), 0f).toDouble()
         val offPending = prefs.getBoolean(keyPendingSync(offlineUid), false)
 
         val hasOfflineEdits = offPending ||
             offDepot.isNotBlank() ||
             offPhone.isNotBlank() ||
             offAddress.isNotBlank() ||
-            offFooter.isNotBlank() ||
-            offStock > 0.0
+            offFooter.isNotBlank()
 
         val mergedOwner = storedTargetOwnerBeforeLoad
             .ifBlank { offOwner }
@@ -474,23 +330,13 @@ class DepotProfileStore(context: Context) {
         val mergedPhone = currentTarget.phoneNumber.ifBlank { offPhone }
         val mergedAddress = currentTarget.address.ifBlank { offAddress }
         val mergedFooter = currentTarget.receiptFooter.ifBlank { offFooter }
-        val mergedType = if (offType.isNotBlank() && offPending) offType else currentTarget.depotType
-        val mergedCapacity = if (offCapacity >= 100.0 && offPending) offCapacity else currentTarget.tankCapacityLiters
-        val mergedStock = if (offStock > 0.0) {
-            if (currentTarget.currentTankStockLiters > 0.0) currentTarget.currentTankStockLiters else offStock
-        } else {
-            currentTarget.currentTankStockLiters
-        }
 
         val merged = currentTarget.copy(
             ownerName = mergedOwner.take(120),
             depotName = mergedDepot.take(100),
             phoneNumber = mergedPhone.take(40),
             address = mergedAddress.take(300),
-            receiptFooter = mergedFooter.take(200),
-            depotType = mergedType,
-            tankCapacityLiters = mergedCapacity,
-            currentTankStockLiters = mergedStock
+            receiptFooter = mergedFooter.take(200)
         )
 
         persistProfileFields(targetUid, merged)
@@ -516,11 +362,11 @@ class DepotProfileStore(context: Context) {
             .remove(keyFooter(uid))
             .remove(keyRole(uid))
             .remove(keyTier(uid))
-            .remove(keyDepotType(uid))
-            .remove(keyTankCapacity(uid))
-            .remove(keyTankStock(uid))
+            .remove(keyLegacyDepotType(uid))
+            .remove(keyLegacyTankCapacity(uid))
+            .remove(keyLegacyTankStock(uid))
             .remove(keyPendingSync(uid))
-            .remove(keyPendingTankSync(uid))
+            .remove(keyLegacyPendingTankSync(uid))
             .apply()
         if (_profileFlow.value.uid == uid) {
             _pendingSyncFlow.value = false
@@ -528,16 +374,6 @@ class DepotProfileStore(context: Context) {
     }
 
     private fun persistProfileFields(uid: String, profile: DepotProfile) {
-        val safeCapacity = if (profile.tankCapacityLiters.isFinite()) {
-            profile.tankCapacityLiters.coerceAtLeast(100.0)
-        } else {
-            DepotProfile.DEFAULT_TANK_CAPACITY_LITERS
-        }
-        val safeStock = if (profile.currentTankStockLiters.isFinite()) {
-            profile.currentTankStockLiters.coerceAtLeast(0.0)
-        } else {
-            0.0
-        }
         prefs.edit()
             .putString(keyOwnerName(uid), profile.ownerName)
             .putString(keyDepotName(uid), profile.depotName)
@@ -546,9 +382,10 @@ class DepotProfileStore(context: Context) {
             .putString(keyFooter(uid), profile.receiptFooter)
             .putString(keyRole(uid), profile.role)
             .putString(keyTier(uid), profile.subscriptionTier)
-            .putString(keyDepotType(uid), profile.depotType)
-            .putFloat(keyTankCapacity(uid), safeCapacity.toFloat())
-            .putFloat(keyTankStock(uid), safeStock.toFloat())
+            .remove(keyLegacyDepotType(uid))
+            .remove(keyLegacyTankCapacity(uid))
+            .remove(keyLegacyTankStock(uid))
+            .remove(keyLegacyPendingTankSync(uid))
             .apply()
     }
 
@@ -559,11 +396,11 @@ class DepotProfileStore(context: Context) {
     private fun keyFooter(uid: String) = "footer_$uid"
     private fun keyRole(uid: String) = "role_$uid"
     private fun keyTier(uid: String) = "tier_$uid"
-    private fun keyDepotType(uid: String) = "depot_type_$uid"
-    private fun keyTankCapacity(uid: String) = "tank_cap_$uid"
-    private fun keyTankStock(uid: String) = "tank_stock_$uid"
+    private fun keyLegacyDepotType(uid: String) = "depot_type_$uid"
+    private fun keyLegacyTankCapacity(uid: String) = "tank_cap_$uid"
+    private fun keyLegacyTankStock(uid: String) = "tank_stock_$uid"
     private fun keyPendingSync(uid: String) = "pending_sync_$uid"
-    private fun keyPendingTankSync(uid: String) = "pending_tank_sync_$uid"
+    private fun keyLegacyPendingTankSync(uid: String) = "pending_tank_sync_$uid"
 
     companion object {
         private const val PREFS_NAME = "toya_depot_profile_prefs"

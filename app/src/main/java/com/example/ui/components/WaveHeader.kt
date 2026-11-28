@@ -193,7 +193,7 @@ fun WaveHeader(
     val toyaColors = MaterialTheme.toyaColors
     val heroTextColor = toyaColors.onHero
     val heroSubtitleColor = com.example.ui.theme.HeroOnSurfaceMuted
-    val cardBorderColor = Color.White.copy(alpha = 0.22f)
+    val cardBorderColor = heroTextColor.copy(alpha = 0.22f)
     val capsuleShape = RoundedCornerShape(com.example.ui.theme.ToyaCardDefaults.cornerRadius)
     val headerBrush = remember(toyaColors.oceanHeroStart, toyaColors.oceanHeroEnd) {
         Brush.linearGradient(
@@ -251,8 +251,8 @@ fun WaveHeader(
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    Color.White.copy(alpha = 0.14f + 0.07f * glow),
-                                    Color.White.copy(alpha = 0f)
+                                    heroTextColor.copy(alpha = 0.14f + 0.07f * glow),
+                                    heroTextColor.copy(alpha = 0f)
                                 ),
                                 center = primaryGlowCenter,
                                 radius = h * 1.45f
@@ -268,8 +268,8 @@ fun WaveHeader(
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    Color.White.copy(alpha = 0.06f + 0.04f * glow),
-                                    Color.White.copy(alpha = 0f)
+                                    heroTextColor.copy(alpha = 0.06f + 0.04f * glow),
+                                    heroTextColor.copy(alpha = 0f)
                                 ),
                                 center = secondaryGlowCenter,
                                 radius = h * 1.15f
@@ -324,7 +324,7 @@ fun WaveHeader(
                     val identityModifier = Modifier
                         .weight(1f)
                         .heightIn(min = ToyaSize.touchTarget)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(com.example.ui.theme.ToyaRadius.md))
                         .then(
                             if (onIdentityClick != null) {
                                 Modifier
@@ -345,7 +345,7 @@ fun WaveHeader(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val badgeSize = if (isCompact) 36.dp else 40.dp
-                        val badgeShape = RoundedCornerShape(if (isCompact) 11.dp else 13.dp)
+                        val badgeShape = RoundedCornerShape(if (isCompact) ToyaRadius.sm else ToyaRadius.DEFAULT)
 
                         Box(
                             contentAlignment = Alignment.Center,
@@ -355,10 +355,10 @@ fun WaveHeader(
                         ) {
                             Surface(
                                 shape = badgeShape,
-                                color = Color.White,
+                                color = toyaColors.surfaceContainerLowest,
                                 border = BorderStroke(
                                     width = com.example.ui.theme.ToyaCardDefaults.borderWidth,
-                                    color = Color.White.copy(alpha = 0.65f)
+                                    color = heroTextColor.copy(alpha = 0.65f)
                                 ),
                                 shadowElevation = 0.dp,
                                 modifier = Modifier.size(badgeSize)
@@ -382,7 +382,7 @@ fun WaveHeader(
                                 Surface(
                                     shape = CircleShape,
                                     color = MaterialTheme.colorScheme.error,
-                                    border = BorderStroke(1.5.dp, Color.White),
+                                    border = BorderStroke(1.5.dp, heroTextColor),
                                     shadowElevation = 0.dp,
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
@@ -401,10 +401,7 @@ fun WaveHeader(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = effectiveSubtitle,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontSize = 12.sp,
-                                    lineHeight = 16.sp
-                                ),
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Medium,
                                 color = heroSubtitleColor,
                                 maxLines = 1,

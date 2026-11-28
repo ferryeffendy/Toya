@@ -27,6 +27,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,7 +40,11 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
+import java.util.Calendar
+import java.util.TimeZone
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -414,5 +422,216 @@ fun FinWiseSheetSurface(
         ) {
             content()
         }
+    }
+}
+
+private fun localMillisToUtcMidnight(localMillis: Long): Long {
+    val localCal = Calendar.getInstance().apply { timeInMillis = localMillis }
+    return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        clear()
+        set(
+            localCal.get(Calendar.YEAR),
+            localCal.get(Calendar.MONTH),
+            localCal.get(Calendar.DAY_OF_MONTH)
+        )
+    }.timeInMillis
+}
+
+private fun utcMidnightToLocalYmd(utcMillis: Long): Triple<Int, Int, Int> {
+    val utcCal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcMillis }
+    return Triple(
+        utcCal.get(Calendar.YEAR),
+        utcCal.get(Calendar.MONTH),
+        utcCal.get(Calendar.DAY_OF_MONTH)
+    )
+}
+
+/**
+ * Dialog pemilih tanggal tunggal Material 3 Compose bergaya Pure Azure & Leaf TOYA.
+ * Mengonversi tanggal secara aman antara zona waktu lokal dan UTC midnight milik Material 3 DatePicker.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ToyaDatePickerDialog(
+    initialDateMillis: Long,
+    onDateSelected: (year: Int, month: Int, dayOfMonth: Int) -> Unit,
+    onDismiss: () -> Unit,
+    title: String = stringResource(R.string.date_picker_single_title)
+) {
+    val toyaColors = MaterialTheme.toyaColors
+    val initialUtc = remember(initialDateMillis) { localMillisToUtcMidnight(initialDateMillis) }
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialUtc)
+    val pickerColors = DatePickerDefaults.colors(
+        containerColor = toyaColors.sheetSurface,
+        titleContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        headlineContentColor = MaterialTheme.colorScheme.onSurface,
+        weekdayContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        subheadContentColor = MaterialTheme.colorScheme.onSurface,
+        selectedDayContainerColor = MaterialTheme.colorScheme.primary,
+        selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
+        todayDateBorderColor = MaterialTheme.colorScheme.primary,
+        todayContentColor = MaterialTheme.colorScheme.primary,
+        dayInSelectionRangeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        dayInSelectionRangeContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    )
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(ToyaRadius.xxl),
+        colors = pickerColors,
+        confirmButton = {
+            Button(
+                onClick = {
+                    val selectedUtc = datePickerState.selectedDateMillis ?: initialUtc
+                    val (y, m, d) = utcMidnightToLocalYmd(selectedUtc)
+                    onDateSelected(y, m, d)
+                },
+                shape = RoundedCornerShape(ToyaRadius.pill),
+                modifier = Modifier
+                    .heightIn(min = ToyaSize.touchTarget)
+                    .testTag("btn_confirm_date_picker")
+            ) {
+                Text(
+                    text = stringResource(R.string.action_select),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(ToyaRadius.pill),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier
+                    .heightIn(min = ToyaSize.touchTarget)
+                    .testTag("btn_cancel_date_picker")
+            ) {
+                Text(
+                    text = stringResource(R.string.action_cancel),
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    ) {
+        DatePicker(
+            state = datePickerState,
+            colors = pickerColors,
+            title = {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)
+                )
+            }
+        )
+    }
+}
+
+/**
+ * Dialog pemilih rentang tanggal Material 3 Compose bergaya Pure Azure & Leaf TOYA.
+ * Menggantikan dua DatePickerDialog native beruntun menjadi satu pemilihan rentang yang modern.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ToyaDateRangePickerDialog(
+    initialStartMillis: Long,
+    initialEndMillis: Long,
+    onRangeSelected: (startMillis: Long, endMillis: Long) -> Unit,
+    onDismiss: () -> Unit,
+    title: String = stringResource(R.string.date_picker_range_title)
+) {
+    val toyaColors = MaterialTheme.toyaColors
+    val initialStartUtc = remember(initialStartMillis) { localMillisToUtcMidnight(initialStartMillis) }
+    val initialEndUtc = remember(initialEndMillis) { localMillisToUtcMidnight(initialEndMillis) }
+    val safeStartUtc = minOf(initialStartUtc, initialEndUtc)
+    val safeEndUtc = maxOf(initialStartUtc, initialEndUtc)
+
+    val rangeState = rememberDateRangePickerState(
+        initialSelectedStartDateMillis = safeStartUtc,
+        initialSelectedEndDateMillis = safeEndUtc
+    )
+    val pickerColors = DatePickerDefaults.colors(
+        containerColor = toyaColors.sheetSurface,
+        titleContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        headlineContentColor = MaterialTheme.colorScheme.onSurface,
+        weekdayContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        subheadContentColor = MaterialTheme.colorScheme.onSurface,
+        selectedDayContainerColor = MaterialTheme.colorScheme.primary,
+        selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
+        todayDateBorderColor = MaterialTheme.colorScheme.primary,
+        todayContentColor = MaterialTheme.colorScheme.primary,
+        dayInSelectionRangeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        dayInSelectionRangeContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    )
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(ToyaRadius.xxl),
+        colors = pickerColors,
+        confirmButton = {
+            Button(
+                onClick = {
+                    val rawStartUtc = rangeState.selectedStartDateMillis ?: safeStartUtc
+                    val rawEndUtc = rangeState.selectedEndDateMillis ?: rawStartUtc
+                    val minUtc = minOf(rawStartUtc, rawEndUtc)
+                    val maxUtc = maxOf(rawStartUtc, rawEndUtc)
+                    val (sy, sm, sd) = utcMidnightToLocalYmd(minUtc)
+                    val (ey, em, ed) = utcMidnightToLocalYmd(maxUtc)
+                    val startLocal = Calendar.getInstance().apply {
+                        set(sy, sm, sd, 0, 0, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }.timeInMillis
+                    val endLocal = Calendar.getInstance().apply {
+                        set(ey, em, ed, 23, 59, 59)
+                        set(Calendar.MILLISECOND, 999)
+                    }.timeInMillis
+                    onRangeSelected(startLocal, endLocal)
+                },
+                enabled = rangeState.selectedStartDateMillis != null,
+                shape = RoundedCornerShape(ToyaRadius.pill),
+                modifier = Modifier
+                    .heightIn(min = ToyaSize.touchTarget)
+                    .testTag("btn_confirm_date_range_picker")
+            ) {
+                Text(
+                    text = stringResource(R.string.action_select),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(ToyaRadius.pill),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier
+                    .heightIn(min = ToyaSize.touchTarget)
+                    .testTag("btn_cancel_date_range_picker")
+            ) {
+                Text(
+                    text = stringResource(R.string.action_cancel),
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    ) {
+        DateRangePicker(
+            state = rangeState,
+            colors = pickerColors,
+            title = {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)
+                )
+            },
+            modifier = Modifier.weight(1f, fill = false)
+        )
     }
 }

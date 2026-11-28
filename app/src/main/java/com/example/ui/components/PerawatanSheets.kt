@@ -1,8 +1,6 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
-
-import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -66,15 +64,13 @@ private val INTERVAL_PRESET_DAYS = listOf(7, 14, 30, 60, 90, 180)
 @Composable
 fun PerawatanFormBottomSheet(
     initialItem: PerawatanItem?,
-    depotType: String = com.example.data.entity.DepotProfile.TYPE_RO,
     onDismiss: () -> Unit,
     onSave: (nama: String, intervalHari: Int, jadwalBerikutnya: Long) -> Unit
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val intervalFocusRequester = remember { FocusRequester() }
-    val isMineralOnly = depotType.equals(com.example.data.entity.DepotProfile.TYPE_MINERAL, ignoreCase = true)
-    val templates = remember(depotType) { PerawatanScheduler.templatesForDepotType(depotType) }
+    val templates = PerawatanScheduler.DEFAULT_TEMPLATES
 
     var nama by remember(initialItem) { mutableStateOf(initialItem?.nama ?: "") }
     var intervalStr by remember(initialItem) {
@@ -105,9 +101,7 @@ fun PerawatanFormBottomSheet(
         title = stringResource(
             if (initialItem == null) R.string.perawatan_form_add_title else R.string.perawatan_form_edit_title
         ),
-        subtitle = stringResource(
-            if (isMineralOnly) R.string.perawatan_form_subtitle_mineral else R.string.perawatan_form_subtitle
-        ),
+        subtitle = stringResource(R.string.perawatan_form_subtitle),
         headerAccent = MaterialTheme.colorScheme.primary,
         headerIconContent = {
             PerawatanComponentIcon(
@@ -128,10 +122,7 @@ fun PerawatanFormBottomSheet(
     ) {
         if (initialItem == null) {
             Text(
-                text = stringResource(
-                    if (isMineralOnly) R.string.perawatan_form_templates_mineral_label
-                    else R.string.perawatan_form_templates_label
-                ),
+                text = stringResource(R.string.perawatan_form_templates_label),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -255,22 +246,9 @@ fun PerawatanFormBottomSheet(
             }
         }
 
+        var showDueDatePicker by remember { mutableStateOf(false) }
         FilledTonalButton(
-            onClick = {
-                val cal = Calendar.getInstance().apply { timeInMillis = customDueMillis }
-                DatePickerDialog(
-                    context,
-                    { _, y, m, d ->
-                        customDueMillis = PerawatanScheduler.toCalendarDateAnchorMillis(
-                            java.time.LocalDate.of(y, m + 1, d)
-                        )
-                        hasManuallyPickedDate = true
-                    },
-                    cal.get(Calendar.YEAR),
-                    cal.get(Calendar.MONTH),
-                    cal.get(Calendar.DAY_OF_MONTH)
-                ).show()
-            },
+            onClick = { showDueDatePicker = true },
             shape = RoundedCornerShape(ToyaRadius.pill),
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = MaterialTheme.toyaColors.surfaceContainerLow,
@@ -305,6 +283,19 @@ fun PerawatanFormBottomSheet(
                 text = stringResource(errRes),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
+            )
+        }
+        if (showDueDatePicker) {
+            ToyaDatePickerDialog(
+                initialDateMillis = customDueMillis,
+                onDateSelected = { y, m, d ->
+                    customDueMillis = PerawatanScheduler.toCalendarDateAnchorMillis(
+                        java.time.LocalDate.of(y, m + 1, d)
+                    )
+                    hasManuallyPickedDate = true
+                    showDueDatePicker = false
+                },
+                onDismiss = { showDueDatePicker = false }
             )
         }
     }
@@ -355,23 +346,9 @@ fun CompletePerawatanBottomSheet(
         onDismiss = onDismiss,
         onConfirm = { onConfirm(tanggalSelesai, parsedBiaya, catatan.trim()) }
     ) {
+        var showCompleteDatePicker by remember { mutableStateOf(false) }
         FilledTonalButton(
-            onClick = {
-                val cal = Calendar.getInstance().apply { timeInMillis = tanggalSelesai }
-                DatePickerDialog(
-                    context,
-                    { _, y, m, d ->
-                        val pickedCal = Calendar.getInstance().apply {
-                            set(y, m, d, 8, 0, 0)
-                            set(Calendar.MILLISECOND, 0)
-                        }
-                        tanggalSelesai = pickedCal.timeInMillis
-                    },
-                    cal.get(Calendar.YEAR),
-                    cal.get(Calendar.MONTH),
-                    cal.get(Calendar.DAY_OF_MONTH)
-                ).show()
-            },
+            onClick = { showCompleteDatePicker = true },
             shape = RoundedCornerShape(ToyaRadius.pill),
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = MaterialTheme.toyaColors.surfaceContainerLow,
@@ -566,6 +543,21 @@ fun CompletePerawatanBottomSheet(
                 )
             }
         }
+
+        if (showCompleteDatePicker) {
+            ToyaDatePickerDialog(
+                initialDateMillis = tanggalSelesai,
+                onDateSelected = { y, m, d ->
+                    val pickedCal = Calendar.getInstance().apply {
+                        set(y, m, d, 8, 0, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }
+                    tanggalSelesai = pickedCal.timeInMillis
+                    showCompleteDatePicker = false
+                },
+                onDismiss = { showCompleteDatePicker = false }
+            )
+        }
     }
 }
 
@@ -604,23 +596,9 @@ fun EditPerawatanLogBottomSheet(
         onDismiss = onDismiss,
         onConfirm = { onConfirm(tanggalSelesai, parsedBiaya, catatan.trim()) }
     ) {
+        var showEditLogDatePicker by remember { mutableStateOf(false) }
         FilledTonalButton(
-            onClick = {
-                val cal = Calendar.getInstance().apply { timeInMillis = tanggalSelesai }
-                DatePickerDialog(
-                    context,
-                    { _, y, m, d ->
-                        val pickedCal = Calendar.getInstance().apply {
-                            set(y, m, d, 8, 0, 0)
-                            set(Calendar.MILLISECOND, 0)
-                        }
-                        tanggalSelesai = pickedCal.timeInMillis
-                    },
-                    cal.get(Calendar.YEAR),
-                    cal.get(Calendar.MONTH),
-                    cal.get(Calendar.DAY_OF_MONTH)
-                ).show()
-            },
+            onClick = { showEditLogDatePicker = true },
             shape = RoundedCornerShape(ToyaRadius.pill),
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = MaterialTheme.toyaColors.surfaceContainerLow,
@@ -737,6 +715,20 @@ fun EditPerawatanLogBottomSheet(
                 .bringIntoViewOnFocus()
                 .testTag("input_edit_log_catatan")
         )
+        if (showEditLogDatePicker) {
+            ToyaDatePickerDialog(
+                initialDateMillis = tanggalSelesai,
+                onDateSelected = { y, m, d ->
+                    val pickedCal = Calendar.getInstance().apply {
+                        set(y, m, d, 8, 0, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }
+                    tanggalSelesai = pickedCal.timeInMillis
+                    showEditLogDatePicker = false
+                },
+                onDismiss = { showEditLogDatePicker = false }
+            )
+        }
     }
 }
 
@@ -808,24 +800,9 @@ fun ReschedulePerawatanBottomSheet(
             }
         }
 
+        var showSnoozeDatePicker by remember { mutableStateOf(false) }
         FilledTonalButton(
-            onClick = {
-                val cal = Calendar.getInstance().apply { timeInMillis = selectedDueMillis }
-                DatePickerDialog(
-                    context,
-                    { _, y, m, d ->
-                        val pickedCal = Calendar.getInstance().apply {
-                            set(y, m, d, 0, 0, 0)
-                            set(Calendar.MILLISECOND, 0)
-                        }
-                        selectedDueMillis = pickedCal.timeInMillis
-                        selectedPresetDays = null
-                    },
-                    cal.get(Calendar.YEAR),
-                    cal.get(Calendar.MONTH),
-                    cal.get(Calendar.DAY_OF_MONTH)
-                ).show()
-            },
+            onClick = { showSnoozeDatePicker = true },
             shape = RoundedCornerShape(ToyaRadius.pill),
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = toyaColors.surfaceContainerLow,
@@ -877,6 +854,22 @@ fun ReschedulePerawatanBottomSheet(
                     color = toyaColors.onPastelCard
                 )
             }
+        }
+
+        if (showSnoozeDatePicker) {
+            ToyaDatePickerDialog(
+                initialDateMillis = selectedDueMillis,
+                onDateSelected = { y, m, d ->
+                    val pickedCal = Calendar.getInstance().apply {
+                        set(y, m, d, 0, 0, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }
+                    selectedDueMillis = pickedCal.timeInMillis
+                    selectedPresetDays = null
+                    showSnoozeDatePicker = false
+                },
+                onDismiss = { showSnoozeDatePicker = false }
+            )
         }
     }
 }

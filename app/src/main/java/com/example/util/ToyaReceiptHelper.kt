@@ -18,6 +18,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.example.R
 import com.example.data.entity.DepotProfile
 import com.example.data.entity.Pelanggan
 import com.example.data.entity.Transaksi
@@ -210,27 +211,8 @@ object ToyaReceiptHelper {
         sb.append(divider('-', safeWidth)).append("\n")
 
         // Item
-        val defaultItemLabel = if (detail.transaksi.waterType == Transaksi.WATER_TYPE_MINERAL ||
-            depotProfile.depotType == DepotProfile.TYPE_MINERAL
-        ) {
-            "Galon Air Mineral"
-        } else {
-            "Galon RO"
-        }
-        val rawProdukNama = detail.produk?.nama_produk?.trim().takeUnless { it.isNullOrBlank() } ?: defaultItemLabel
-        val formattedProdukNama = if (depotProfile.isBothType()) {
-            val isMineralTx = detail.transaksi.waterType == Transaksi.WATER_TYPE_MINERAL
-            when {
-                isMineralTx && !rawProdukNama.contains("mineral", ignoreCase = true) ->
-                    "Galon Air Mineral"
-                !isMineralTx && !rawProdukNama.contains("ro", ignoreCase = true) ->
-                    "Galon Air RO"
-                else -> rawProdukNama
-            }
-        } else {
-            rawProdukNama
-        }
-        val produkNama = formattedProdukNama.take(safeWidth)
+        val rawProdukNama = detail.produk?.nama_produk?.trim().takeUnless { it.isNullOrBlank() } ?: "Galon Air RO"
+        val produkNama = rawProdukNama.take(safeWidth)
         sb.append(produkNama).append("\n")
         val qtyPrice = "${detail.transaksi.jumlah} x ${FormatUtils.formatRupiah(detail.transaksi.harga_satuan)}"
         val subtotal = FormatUtils.formatRupiah(detail.transaksi.total_harga)
@@ -577,7 +559,12 @@ object ToyaReceiptHelper {
         }
 
         val device: BluetoothDevice = if (!targetDeviceAddress.isNullOrBlank()) {
-            bondedDevices.firstOrNull { it.address == targetDeviceAddress } ?: bondedDevices.first()
+            val matched = bondedDevices.firstOrNull { it.address == targetDeviceAddress }
+            if (matched == null) {
+                onStatus(context.getString(R.string.bluetooth_target_printer_not_found))
+                return
+            }
+            matched
         } else {
             bondedDevices.first()
         }

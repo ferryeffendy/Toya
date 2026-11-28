@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -129,8 +130,9 @@ fun LaporanProductBreakdownCard(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = ToyaSize.touchTarget)
                             .clip(itemShape)
-                            .clickable { onProductClick(prod) }
+                            .clickable(role = Role.Button) { onProductClick(prod) }
                             .testTag("item_laporan_product_$idx")
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {

@@ -285,16 +285,12 @@ class PerawatanSchedulerUnitTest {
     }
 
     @Test
-    fun `templatesForDepotType excludes RO-only templates for MINERAL depots and keeps all for RO and BOTH`() {
-        val mineralTemplates = PerawatanScheduler.templatesForDepotType(com.example.data.entity.DepotProfile.TYPE_MINERAL)
-        assertEquals(5, mineralTemplates.size)
-        assertFalse(mineralTemplates.any { it.roOnly })
-        assertFalse(mineralTemplates.any { it.nama == "Cek TDS" || it.nama == "Membran RO" })
-
-        val roTemplates = PerawatanScheduler.templatesForDepotType(com.example.data.entity.DepotProfile.TYPE_RO)
-        val bothTemplates = PerawatanScheduler.templatesForDepotType(com.example.data.entity.DepotProfile.TYPE_BOTH)
-        assertEquals(7, roTemplates.size)
-        assertEquals(7, bothTemplates.size)
+    fun `default templates include all 7 RO maintenance schedules including Cuci Tangki`() {
+        val templates = PerawatanScheduler.DEFAULT_TEMPLATES
+        assertEquals(7, templates.size)
+        assertTrue(templates.any { it.nama == "Cek TDS" })
+        assertTrue(templates.any { it.nama == "Membran RO" })
+        assertTrue(templates.any { it.nama == "Cuci Tangki" && it.syncId == "default_perawatan_cuci_tangki" })
     }
 
     @Test

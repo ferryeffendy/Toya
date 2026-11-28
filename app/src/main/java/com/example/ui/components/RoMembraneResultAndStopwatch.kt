@@ -29,6 +29,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -654,23 +655,30 @@ fun StopwatchToLpmDialog(
             timerHolder.isRunning = false
             onDismiss()
         },
-        shape = RoundedCornerShape(ToyaRadius.lg),
+        shape = RoundedCornerShape(ToyaRadius.xxl),
         containerColor = toyaColors.sheetSurface,
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+        icon = {
+            ToyaIconBadge(
+                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                size = 46.dp,
+                cornerRadius = ToyaRadius.sm
             ) {
                 Icon(
                     imageVector = IconixtoIcons.Linear.Timer,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = stringResource(R.string.ro_calc_stopwatch_title),
-                    fontWeight = FontWeight.Bold
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
                 )
             }
+        },
+        title = {
+            Text(
+                text = stringResource(R.string.ro_calc_stopwatch_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         },
         text = {
             Column(
@@ -803,14 +811,22 @@ fun StopwatchToLpmDialog(
             }
         },
         dismissButton = {
-            TextButton(
+            OutlinedButton(
                 onClick = {
                     timerHolder.isRunning = false
                     onDismiss()
                 },
+                shape = RoundedCornerShape(ToyaRadius.pill),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
                 modifier = Modifier.heightIn(min = ToyaSize.touchTarget)
             ) {
-                Text(stringResource(R.string.action_cancel))
+                Text(
+                    text = stringResource(R.string.action_cancel),
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     )

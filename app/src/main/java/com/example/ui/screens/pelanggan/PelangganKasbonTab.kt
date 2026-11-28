@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -337,7 +338,7 @@ internal fun PelangganKasbonTab(
                                 .fillMaxWidth()
                                 .wrapContentHeight()
                                 .clip(RoundedCornerShape(ToyaRadius.bentoCard))
-                                .clickable { onOpenDetail(cust) }
+                                .clickable(role = Role.Button) { onOpenDetail(cust) }
                                 .animateContentSize()
                                 .testTag("kasbon_card_${cust.id}")
                         ) {
@@ -426,7 +427,7 @@ internal fun PelangganKasbonTab(
                                                         modifier = Modifier
                                                             .heightIn(min = ToyaSize.touchTarget)
                                                             .clip(RoundedCornerShape(ToyaRadius.xs))
-                                                            .clickable {
+                                                            .clickable(role = Role.Button) {
                                                                 expandedCustomerIds = if (isExpanded) {
                                                                     expandedCustomerIds - cust.id
                                                                 } else {

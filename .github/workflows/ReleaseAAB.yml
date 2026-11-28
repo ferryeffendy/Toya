@@ -30,88 +30,61 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Pastikan gradlew executable
         run: chmod +x gradlew
 
-      - name: Siapkan google-services.json
+      - name: Validasi & Siapkan google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-          elif [ -f "gradle/firebase-google-services.json" ]; then
-            cp gradle/firebase-google-services.json app/google-services.json
-          else
-            cat > app/google-services.json <<'JSON'
-          {
-            "project_info": {
-              "project_number": "000000000000",
-              "project_id": "santoya-release-check",
-              "storage_bucket": "santoya-release-check.appspot.com"
-            },
-            "client": [
-              {
-                "client_info": {
-                  "mobilesdk_app_id": "1:000000000000:android:0000000000000001",
-                  "android_client_info": {
-                    "package_name": "com.aistudio.santoyaro.kxmpzq"
-                  }
-                },
-                "oauth_client": [
-                  {
-                    "client_id": "000000000000-dummy.apps.googleusercontent.com",
-                    "client_type": 3
-                  }
-                ],
-                "api_key": [
-                  {
-                    "current_key": "AIzaSyDUMMYDUMMYDUMMYDUMMYDUMMYDUMMY"
-                  }
-                ],
-                "services": {
-                  "appinvite_service": {
-                    "other_platform_oauth_client": []
-                  }
-                }
-              }
-            ],
-            "configuration_version": "1"
-          }
-          JSON
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::Secret GOOGLE_SERVICES_JSON wajib diisi untuk build rilis produksi."
+            exit 1
           fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
 
-      - name: Siapkan Keystore Release
+      - name: Validasi & Siapkan Keystore Release
         id: keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD_SECRET: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD_SECRET: ${{ secrets.KEY_PASSWORD }}
         run: |
-          KEYSTORE_FILE="${GITHUB_WORKSPACE}/my-upload-key.jks"
-          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD_SECRET" ] && [ -n "$KEY_PASSWORD_SECRET" ]; then
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
-            echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
-            echo "STORE_PASSWORD=$STORE_PASSWORD_SECRET" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=$KEY_PASSWORD_SECRET" >> "$GITHUB_ENV"
-          else
-            echo "::warning::Secret RELEASE_KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD belum lengkap; membuat keystore sementara untuk validasi build release."
-            TEMP_PASS="santoyaReleaseDryRun123"
-            keytool -genkeypair -v \
-              -keystore "$KEYSTORE_FILE" \
-              -alias upload \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -storepass "$TEMP_PASS" \
-              -keypass "$TEMP_PASS" \
-              -dname "CN=Santoya RO, OU=Depot, O=Santoya, L=Indonesia, S=ID, C=ID"
-            echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
-            echo "STORE_PASSWORD=$TEMP_PASS" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=$TEMP_PASS" >> "$GITHUB_ENV"
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD_SECRET" ] || [ -z "$KEY_PASSWORD_SECRET" ]; then
+            echo "::error::Secret RELEASE_KEYSTORE_BASE64, STORE_PASSWORD, dan KEY_PASSWORD wajib diisi untuk build rilis produksi."
+            exit 1
           fi
+          KEYSTORE_FILE="${GITHUB_WORKSPACE}/my-upload-key.jks"
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+          echo "STORE_PASSWORD=$STORE_PASSWORD_SECRET" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KEY_PASSWORD_SECRET" >> "$GITHUB_ENV"
+
+      - name: Jalankan Unit Test
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Uji Aturan Firestore
+        run: |
+          npm init -y >/dev/null
+          npm install --no-save @firebase/rules-unit-testing firebase-tools
+          cat > firebase.ci.json <<'JSON'
+          {
+            "firestore": { "rules": "firestore.rules" },
+            "emulators": {
+              "firestore": { "host": "127.0.0.1", "port": 8085 },
+              "ui": { "enabled": false }
+            }
+          }
+          JSON
+          npx firebase emulators:exec --config firebase.ci.json --only firestore --project demo-no-project "node --test firestore.test.js"
 
       - name: Jalankan Lint & Build Signed Release AAB + APK
         run: ./gradlew lintVitalRelease bundleRelease assembleRelease --stacktrace

@@ -45,11 +45,13 @@ import com.example.ui.icons.Print
 import com.example.ui.icons.ReceiptLong
 import com.example.ui.icons.Share
 import com.example.ui.theme.ToyaNumericFontFamily
+import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
 import com.example.ui.theme.toyaColors
 import com.example.util.FormatUtils
+import com.example.util.KasbonReconcileHelper
 
 /**
  * Tab 2 — Kasbon Pelanggan:
@@ -69,7 +71,7 @@ fun PelangganDetailKasbonTab(
     modifier: Modifier = Modifier
 ) {
     val toyaColors = MaterialTheme.toyaColors
-    val hasDebt = sisaKasbon > 0.0
+    val hasDebt = sisaKasbon > KasbonReconcileHelper.KASBON_EPSILON || unpaidNotesCount > 0
 
     LazyColumn(
         modifier = modifier
@@ -150,11 +152,7 @@ fun PelangganDetailKasbonTab(
 
                     ToyaAdaptiveCurrencyText(
                         amount = sisaKasbon.coerceAtLeast(0.0),
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontSize = 24.sp,
-                            fontFamily = ToyaNumericFontFamily,
-                            fontFeatureSettings = "tnum"
-                        ),
+                        style = ToyaNumericTypography.kpiMedium,
                         fontWeight = FontWeight.ExtraBold,
                         color = if (hasDebt) MaterialTheme.colorScheme.error else toyaColors.success,
                         minFontSize = 15.sp,

@@ -399,7 +399,7 @@ class CrmFollowUpUnitTest {
     }
 
     @Test
-    fun `buildContextualWhatsAppMessage personalizes depot brand and water type from DepotProfile`() {
+    fun `buildContextualWhatsAppMessage personalizes depot brand for RO depot`() {
         val pred = CrmOrderPrediction(
             status = CrmOrderStatus.DUE_SOON,
             averageIntervalDays = 4,
@@ -419,27 +419,15 @@ class CrmFollowUpUnitTest {
         assertTrue(customDueMsg.contains("Depot Tirta Berkah"))
         assertFalse(customDueMsg.contains("Depot TOYA"))
 
-        val mineralPassiveMsg = CrmFollowUpHelper.buildContextualWhatsAppMessage(
+        val roPassiveMsg = CrmFollowUpHelper.buildContextualWhatsAppMessage(
             customerName = "Rina",
             prediction = pred,
             followUpContext = CrmFollowUpContext.PASIF,
             passiveDays = 14L,
-            depotName = "Air Mineral Sejuk",
-            depotType = com.example.data.entity.DepotProfile.TYPE_MINERAL
+            depotName = "Tirta RO Sejuk"
         )
-        assertTrue(mineralPassiveMsg.contains("di Air Mineral Sejuk"))
-        assertTrue(mineralPassiveMsg.contains("air mineral segar"))
-
-        val bothPassiveMsg = CrmFollowUpHelper.buildContextualWhatsAppMessage(
-            customerName = "Rina",
-            prediction = pred,
-            followUpContext = CrmFollowUpContext.PASIF,
-            passiveDays = 999L,
-            depotName = "Depot Prima",
-            depotType = com.example.data.entity.DepotProfile.TYPE_BOTH
-        )
-        assertTrue(bothPassiveMsg.contains("Depot Prima"))
-        assertTrue(bothPassiveMsg.contains("air minum RO & mineral segar"))
+        assertTrue(roPassiveMsg.contains("Tirta RO Sejuk"))
+        assertTrue(roPassiveMsg.contains("air RO segar"))
     }
 
     @Test

@@ -87,4 +87,41 @@ object KasbonReconcileHelper {
             }
         }
     }
+
+    /**
+     * Menghitung saldo kasbon efektif pelanggan dari kombinasi nota kasbon aktif,
+     * riwayat nota kasbon yang sudah lunas, dan saldo profil [Pelanggan.sisa_kasbon].
+     */
+    fun resolveEffectiveCustomerKasbon(
+        pelanggan: Pelanggan,
+        customerTransactions: List<TransaksiDetail>
+    ): Double {
+        var unpaidTotal = 0.0
+        var hasSettledKasbonNote = false
+        for (detail in customerTransactions) {
+            val tx = detail.transaksi
+            if (KaryawanScopeHelper.isDeletedTransaksi(tx)) continue
+            if (tx.status.equals("Kasbon", ignoreCase = true)) {
+                val remaining = tx.remainingKasbonAmount()
+                if (remaining.isFinite() && remaining > 0.0) {
+                    unpaidTotal += remaining
+                }
+            } else if (tx.status.equals("Lunas", ignoreCase = true) &&
+                tx.tanggalBayar != null &&
+                tx.tanggalBayar != tx.tanggal
+            ) {
+                hasSettledKasbonNote = true
+            }
+        }
+        val recorded = if (pelanggan.sisa_kasbon.isFinite()) {
+            pelanggan.sisa_kasbon.coerceAtLeast(0.0)
+        } else {
+            0.0
+        }
+        return when {
+            unpaidTotal > KASBON_EPSILON -> unpaidTotal
+            hasSettledKasbonNote -> 0.0
+            else -> recorded
+        }
+    }
 }
