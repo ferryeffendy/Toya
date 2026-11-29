@@ -2,10 +2,6 @@ package com.example.util
 
 import android.content.Context
 import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
-import androidx.room.withTransaction
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.database.AppDatabase
@@ -31,7 +27,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 
 class RealtimeSyncEngine(

@@ -2,7 +2,6 @@ package com.example.ui.screens
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -38,12 +37,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -53,13 +49,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.ui.components.HydroExpenseFlowIcon
 import com.example.ui.components.PengeluaranCategoryIcon
 import com.example.ui.components.ToyaIconBadge
 import com.example.ui.components.localizedExpenseCategoryLabel
@@ -73,9 +65,7 @@ import com.example.ui.theme.ToyaFieldDefaults
 import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
-import com.example.ui.theme.ToyaSpacing
 import com.example.ui.theme.toyaColors
-import com.example.util.FormatUtils
 import com.example.util.PengeluaranHelper
 import com.example.util.PengeluaranThousandsFormatter
 import com.example.util.RupiahThousandsVisualTransformation
