@@ -17,6 +17,7 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
@@ -44,15 +45,30 @@ object GoogleSignInHelper {
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
+        val appContext = context.applicationContext
+        val firebaseReady = try {
+            FirebaseApp.getApps(appContext).isNotEmpty() || FirebaseApp.initializeApp(appContext) != null
+        } catch (e: Exception) {
+            Log.e("Auth", "FirebaseApp gagal diinisialisasi: ${e.message}", e)
+            false
+        }
+        if (!firebaseReady) {
+            Log.e("Auth", "FirebaseApp belum siap pada build ini")
+            onError(context.getString(R.string.auth_err_not_ready))
+            return
+        }
+
         val clientId = try {
             context.getString(R.string.default_web_client_id).trim()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.e("Auth", "Resource default_web_client_id tidak ditemukan: ${e.message}", e)
             ""
         }
         if (clientId.isBlank() ||
             clientId.startsWith("000000000000") ||
             clientId.contains("dummy", ignoreCase = true)
         ) {
+            Log.e("Auth", "default_web_client_id tidak valid atau masih dummy pada build APK ini")
             onError(context.getString(R.string.auth_err_not_ready))
             return
         }

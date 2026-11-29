@@ -5,6 +5,12 @@ on:
     branches: ["main"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      allow_offline_dummy:
+        description: "Izinkan build APK mode offline tanpa Firebase (tidak dipublikasikan ke Releases)"
+        required: false
+        default: "false"
+        type: string
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -44,16 +50,20 @@ jobs:
             tr -d '\r\n' < debug.keystore.base64 | base64 --decode > debug.keystore
           fi
 
-      - name: Siapkan google-services.json
+      - name: Siapkan & Validasi google-services.json
+        id: firebase_cfg
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          ALLOW_OFFLINE_DUMMY: ${{ github.event.inputs.allow_offline_dummy }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+          TRIMMED_SECRET="$(printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]')"
+          if [ -n "$TRIMMED_SECRET" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
             echo "Menggunakan GOOGLE_SERVICES_JSON dari GitHub Secrets."
           elif [ -f app/google-services.json ]; then
             echo "Menggunakan app/google-services.json dari repositori."
-          else
+          elif [ "$ALLOW_OFFLINE_DUMMY" = "true" ] || [ "$EVENT_NAME" = "pull_request" ]; then
             cat > app/google-services.json <<'JSON'
           {
             "project_info": {
@@ -90,8 +100,41 @@ jobs:
             "configuration_version": "1"
           }
           JSON
-            echo "::warning::Secret GOOGLE_SERVICES_JSON belum diisi; membangun APK dengan konfigurasi Firebase dummy (mode offline)."
+            echo "is_dummy=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Secret GOOGLE_SERVICES_JSON belum diisi dan app/google-services.json tidak ada; membangun APK mode offline dummy."
+            exit 0
+          else
+            echo "::error::app/google-services.json tidak ditemukan dan secret GOOGLE_SERVICES_JSON belum diisi. Isi secret GOOGLE_SERVICES_JSON di GitHub Settings -> Secrets and variables -> Actions (atau sertakan app/google-services.json) agar Masuk dengan Google berfungsi."
+            exit 1
           fi
+
+          python3 - <<'PY'
+          import json, sys
+          with open("app/google-services.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+          clients = data.get("client", [])
+          target = next(
+              (c for c in clients if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "id.toya.pos"),
+              None,
+          )
+          if target is None:
+              print("::error::app/google-services.json tidak memiliki konfigurasi client untuk package_name id.toya.pos.", file=sys.stderr)
+              sys.exit(1)
+          web_clients = [
+              o.get("client_id", "").strip()
+              for o in target.get("oauth_client", [])
+              if o.get("client_type") == 3
+          ]
+          valid_web_clients = [
+              cid for cid in web_clients
+              if cid and not cid.startswith("000000000000") and "dummy" not in cid.lower()
+          ]
+          if not valid_web_clients:
+              print("::error::app/google-services.json untuk id.toya.pos belum memiliki Web OAuth Client (client_type=3) yang valid. Pastikan Google Sign-In aktif di Firebase Console dan perbarui GOOGLE_SERVICES_JSON.", file=sys.stderr)
+              sys.exit(1)
+          print(f"Konfigurasi Firebase valid untuk id.toya.pos (web client: {valid_web_clients[0][:18]}...).")
+          PY
+          echo "is_dummy=false" >> "$GITHUB_OUTPUT"
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace
@@ -103,7 +146,7 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
 
       - name: Publikasikan APK Langsung ke GitHub Releases (Unduh 1-Tap dari HP)
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && steps.firebase_cfg.outputs.is_dummy != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
