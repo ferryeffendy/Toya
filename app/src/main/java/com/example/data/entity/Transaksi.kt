@@ -3,6 +3,7 @@ package com.example.data.entity
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.example.util.PaymentMethodHelper
 import com.example.util.SyncableEntity
 import java.util.UUID
 
@@ -45,7 +46,7 @@ data class Transaksi(
         if (!status.equals("Kasbon", ignoreCase = true)) return 0.0
         return when {
             sisaKasbon > 0L -> sisaKasbon.toDouble()
-            uangMuka > 0L || metode_bayar.equals("Bayar Sebagian", ignoreCase = true) -> {
+            uangMuka > 0L || PaymentMethodHelper.isPartialPayment(metode_bayar) -> {
                 (total_harga - uangMuka.toDouble()).coerceAtLeast(0.0)
             }
             else -> total_harga

@@ -227,7 +227,13 @@ object ToyaReceiptHelper {
         val isKasbon = detail.transaksi.status.equals("Kasbon", ignoreCase = true)
         val dpPaid = detail.transaksi.uangMuka
         val metodeText = when {
-            isKasbon && dpPaid > 0L -> "Bayar Sebagian"
+            isKasbon && dpPaid > 0L -> FormatUtils.formatMetodeBayarLabel(
+                if (PaymentMethodHelper.isPartialPayment(detail.transaksi.metode_bayar)) {
+                    detail.transaksi.metode_bayar
+                } else {
+                    PaymentMethodHelper.PARTIAL_PREFIX
+                }
+            )
             isKasbon -> "- (Kasbon)"
             else -> FormatUtils.formatMetodeBayarLabel(detail.transaksi.metode_bayar)
         }

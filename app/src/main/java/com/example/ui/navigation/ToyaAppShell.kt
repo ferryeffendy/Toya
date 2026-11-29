@@ -7,6 +7,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,6 +45,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -63,6 +65,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,11 +87,16 @@ import com.example.ui.components.ToyaSyncInfoBottomSheet
 import com.example.ui.components.ToyaTopBarIconButton
 import com.example.ui.components.rememberIsImeVisible
 import com.example.ui.icons.ArrowBack
+import com.example.ui.icons.CheckCircle
+import com.example.ui.icons.CloudDone
+import com.example.ui.icons.ErrorOutline
 import com.example.ui.icons.IconixtoIcons
+import com.example.ui.icons.WarningAmber
 import com.example.ui.screens.RevokedAccessDialog
 import com.example.ui.screens.RoleConfirmationDialog
 import com.example.ui.screens.SessionPreparingDialog
 import com.example.ui.theme.ToyaBreakpoint
+import com.example.ui.theme.ToyaElevation
 import com.example.ui.theme.ToyaIconSize
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.toyaColors
@@ -459,7 +470,9 @@ private fun ToyaNavigationRail(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                                .semantics { heading() }
                         )
                     }
                 }
@@ -502,6 +515,26 @@ private fun ToyaNavigationRail(
     )
 }
 
+private enum class ToyaSnackbarSeverity {
+    ERROR,
+    WARNING,
+    SYNC,
+    SUCCESS
+}
+
+private fun resolveSnackbarSeverity(message: String): ToyaSnackbarSeverity {
+    val lower = message.lowercase()
+    return when {
+        listOf("gagal", "error", "diblokir", "ditolak", "tidak valid")
+            .any { lower.contains(it) } -> ToyaSnackbarSeverity.ERROR
+        listOf("kosong", "izin", "belum", "peringatan", "wajib", "melebihi", "dikunci")
+            .any { lower.contains(it) } -> ToyaSnackbarSeverity.WARNING
+        listOf("sinkron", "cloud", "cadangan", "backup", "pulih", "online", "offline")
+            .any { lower.contains(it) } -> ToyaSnackbarSeverity.SYNC
+        else -> ToyaSnackbarSeverity.SUCCESS
+    }
+}
+
 @Composable
 private fun ToyaSnackbarHost(
     snackbarHostState: SnackbarHostState,
@@ -512,27 +545,32 @@ private fun ToyaSnackbarHost(
         currentScreen == ToyaScreen.PENGELUARAN ||
         currentScreen == ToyaScreen.PELANGGAN ||
         currentScreen == ToyaScreen.PERAWATAN
+    val toyaColors = MaterialTheme.toyaColors
     SnackbarHost(hostState = snackbarHostState) { data ->
         val snackbarShape = RoundedCornerShape(ToyaRadius.lg)
-        Snackbar(
+        val severity = remember(data.visuals.message) {
+            resolveSnackbarSeverity(data.visuals.message)
+        }
+        val badgeIcon = when (severity) {
+            ToyaSnackbarSeverity.ERROR -> IconixtoIcons.Linear.ErrorOutline
+            ToyaSnackbarSeverity.WARNING -> IconixtoIcons.Linear.WarningAmber
+            ToyaSnackbarSeverity.SYNC -> IconixtoIcons.Linear.CloudDone
+            ToyaSnackbarSeverity.SUCCESS -> IconixtoIcons.Linear.CheckCircle
+        }
+        val badgeTint = when (severity) {
+            ToyaSnackbarSeverity.ERROR -> if (toyaColors.isDark) toyaColors.danger else MaterialTheme.colorScheme.errorContainer
+            ToyaSnackbarSeverity.WARNING -> if (toyaColors.isDark) toyaColors.warning else toyaColors.warningContainer
+            ToyaSnackbarSeverity.SYNC -> if (toyaColors.isDark) toyaColors.info else toyaColors.infoContainer
+            ToyaSnackbarSeverity.SUCCESS -> if (toyaColors.isDark) toyaColors.success else toyaColors.successContainer
+        }
+        val badgeBg = badgeTint.copy(alpha = 0.20f)
+
+        Surface(
             shape = snackbarShape,
-            containerColor = MaterialTheme.colorScheme.onSurface,
-            contentColor = MaterialTheme.colorScheme.surface,
-            action = {
-                data.visuals.actionLabel?.let { actionLabel ->
-                    TextButton(
-                        onClick = { data.performAction() },
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    ) {
-                        Text(
-                            text = actionLabel,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            },
+            color = toyaColors.snackbarSurface,
+            contentColor = toyaColors.onSnackbarSurface,
+            border = BorderStroke(1.dp, badgeTint.copy(alpha = 0.28f)),
+            shadowElevation = ToyaElevation.floating,
             modifier = Modifier
                 .padding(
                     start = 16.dp,
@@ -540,23 +578,62 @@ private fun ToyaSnackbarHost(
                     top = 8.dp,
                     bottom = if (hasScreenFab) 84.dp else 10.dp
                 )
+                .semantics {
+                    liveRegion = if (severity == ToyaSnackbarSeverity.ERROR) {
+                        LiveRegionMode.Assertive
+                    } else {
+                        LiveRegionMode.Polite
+                    }
+                }
                 .testTag("main_snackbar")
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
+            Snackbar(
+                shape = snackbarShape,
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                contentColor = toyaColors.onSnackbarSurface,
+                action = {
+                    data.visuals.actionLabel?.let { actionLabel ->
+                        TextButton(
+                            onClick = { data.performAction() },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = toyaColors.snackbarAction
+                            )
+                        ) {
+                            Text(
+                                text = actionLabel,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = data.visuals.message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(badgeBg)
+                    ) {
+                        Icon(
+                            imageVector = badgeIcon,
+                            contentDescription = null,
+                            tint = badgeTint,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = data.visuals.message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = toyaColors.onSnackbarSurface,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -602,7 +679,8 @@ private fun ToyaSecondaryTopBar(
                         fontWeight = FontWeight.Bold,
                         color = extendedColors.onHeader,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
                     )
                     if (!isShortHeight) {
                         Text(
@@ -673,6 +751,12 @@ private fun ToyaSecondaryTopBar(
                 titleContentColor = MaterialTheme.colorScheme.onSurface
             ),
             modifier = Modifier.testTag("main_top_app_bar")
+        )
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(
+                alpha = if (extendedColors.isDark) 0.50f else 0.68f
+            )
         )
     }
 }

@@ -356,11 +356,11 @@ internal fun PelangganJadwalTab(
                         contentPadding = PaddingValues(
                             start = ToyaSpacing.pageHorizontal,
                             end = ToyaSpacing.pageHorizontal,
-                            top = 4.dp,
+                            top = ToyaSpacing.xs,
                             bottom = ToyaSpacing.listBottomWithFab
                         ),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
+                        verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
                     ) {
                         items(displayedModels, key = { it.pelanggan.syncId }, contentType = { "crm_followup_card" }) { item ->
                             val cust = item.pelanggan

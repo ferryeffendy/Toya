@@ -1,0 +1,611 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.R
+import com.example.data.entity.Kurir
+import com.example.data.entity.TransaksiDetail
+import com.example.ui.components.HydroCourierWaveIcon
+import com.example.ui.components.ToyaAdaptiveCurrencyText
+import com.example.ui.components.ToyaFormBottomSheet
+import com.example.ui.components.bringIntoViewOnFocus
+import com.example.ui.icons.*
+import com.example.ui.icons.IconixtoIcons
+import com.example.ui.theme.ToyaCardDefaults
+import com.example.ui.theme.ToyaFieldDefaults
+import com.example.ui.theme.ToyaIconSize
+import com.example.ui.theme.ToyaNumericFontFamily
+import com.example.ui.theme.ToyaOperationalTypography
+import com.example.ui.theme.ToyaRadius
+import com.example.ui.theme.ToyaSize
+import com.example.ui.theme.toyaColors
+import com.example.util.FormatUtils
+import com.example.util.KaryawanScopeHelper
+import com.example.util.KomisiCalculator
+
+@Composable
+internal fun KurirItemCard(
+    kurir: Kurir,
+    kurirTx: List<TransaksiDetail>,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val colors = MaterialTheme.toyaColors
+    val compSummary = remember(kurir, kurirTx) {
+        KomisiCalculator.summarizeCourierCompensation(kurir, kurirTx)
+    }
+    val ruleSummaryText = remember(kurir) {
+        KomisiCalculator.formatCompactRuleSummary(kurir)
+    }
+    val isActive = kurir.akses_aktif
+
+    Surface(
+        shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
+        color = colors.surfaceContainerLowest,
+        border = BorderStroke(
+            ToyaCardDefaults.borderWidth,
+            if (isActive) {
+                MaterialTheme.colorScheme.outlineVariant
+            } else {
+                colors.danger.copy(alpha = 0.35f)
+            }
+        ),
+        shadowElevation = ToyaCardDefaults.elevation,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("kurir_card_${kurir.id}")
+    ) {
+        Column(
+            modifier = Modifier.padding(
+                horizontal = ToyaCardDefaults.contentPaddingHorizontal,
+                vertical = ToyaCardDefaults.contentPaddingVertical
+            ),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    val initials = remember(kurir.nama) {
+                        val parts = kurir.nama.trim().split("\\s+".toRegex()).filter { it.isNotBlank() }
+                        when {
+                            parts.size >= 2 -> "${parts[0].take(1)}${parts[1].take(1)}".uppercase()
+                            parts.size == 1 -> parts[0].take(2).uppercase()
+                            else -> "K"
+                        }
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)),
+                        modifier = Modifier.size(42.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = initials,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = kurir.nama,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = ruleSummaryText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(ToyaRadius.pill),
+                    color = if (isActive) colors.successContainer else MaterialTheme.colorScheme.errorContainer,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isActive) colors.success.copy(alpha = 0.28f) else colors.danger.copy(alpha = 0.28f)
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(if (isActive) colors.success else colors.danger)
+                        )
+                        Text(
+                            text = if (isActive) {
+                                stringResource(R.string.kurir_badge_active)
+                            } else {
+                                stringResource(R.string.kurir_badge_blocked)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isActive) {
+                                colors.onSuccessContainer
+                            } else {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            }
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(ToyaRadius.md),
+                    color = colors.surfaceContainerLow,
+                    border = BorderStroke(
+                        ToyaCardDefaults.borderWidth,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            HydroCourierWaveIcon(
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.kurir_metric_deliveries_label),
+                                style = ToyaOperationalTypography.metaLabel,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Text(
+                            text = stringResource(
+                                R.string.kurir_metric_deliveries_value_fmt,
+                                FormatUtils.formatNumber(compSummary.totalGallons),
+                                compSummary.totalOrders
+                            ),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = ToyaNumericFontFamily,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(ToyaRadius.md),
+                    color = colors.surfaceContainerLow,
+                    border = BorderStroke(
+                        ToyaCardDefaults.borderWidth,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.kurir_metric_commission_label),
+                            style = ToyaOperationalTypography.metaLabel,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        ToyaAdaptiveCurrencyText(
+                            amount = compSummary.totalKomisi,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = ToyaNumericFontFamily
+                            ),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            minFontSize = 12.sp
+                        )
+                    }
+                }
+            }
+
+            if (kurir.email.isNotBlank()) {
+                val displayEmail = kurir.email.trim()
+                Surface(
+                    shape = RoundedCornerShape(ToyaRadius.md),
+                    color = colors.surfaceContainerLow,
+                    border = BorderStroke(
+                        ToyaCardDefaults.borderWidth,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = colors.surfaceContainerLowest,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.size(26.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = IconixtoIcons.Linear.People,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = stringResource(R.string.kurir_google_email_fmt, displayEmail),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(
+                thickness = ToyaCardDefaults.borderWidth,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.60f)
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledTonalButton(
+                    onClick = onEdit,
+                    shape = RoundedCornerShape(ToyaRadius.md),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = ToyaSize.touchTarget)
+                        .testTag("btn_edit_kurir_${kurir.id}")
+                ) {
+                    Icon(
+                        imageVector = IconixtoIcons.Linear.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(ToyaIconSize.sm)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.pelanggan_detail_btn_edit),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onDelete,
+                    shape = RoundedCornerShape(ToyaRadius.md),
+                    border = BorderStroke(
+                        ToyaCardDefaults.borderWidth,
+                        colors.danger.copy(alpha = 0.32f)
+                    ),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = colors.danger
+                    ),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .heightIn(min = ToyaSize.touchTarget)
+                        .testTag("btn_delete_kurir_${kurir.id}")
+                ) {
+                    Icon(
+                        imageVector = IconixtoIcons.Linear.Delete,
+                        contentDescription = stringResource(R.string.cd_delete_staff),
+                        modifier = Modifier.size(ToyaIconSize.sm)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.action_delete),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun KurirFormDialog(
+    title: String,
+    confirmLabel: String,
+    initialKurir: Kurir?,
+    existingKurirList: List<Kurir>,
+    onDismiss: () -> Unit,
+    onSubmit: (
+        nama: String,
+        komisi: Double,
+        emailGoogle: String,
+        aksesAktif: Boolean
+    ) -> Unit
+) {
+    var nama by remember(initialKurir) { mutableStateOf(initialKurir?.nama ?: "") }
+    var komisiStr by remember(initialKurir) {
+        mutableStateOf(
+            if (initialKurir != null) initialKurir.komisi_per_galon.toLong().toString() else "1000"
+        )
+    }
+    var emailInput by remember(initialKurir) {
+        mutableStateOf(initialKurir?.email?.trim().orEmpty())
+    }
+    var aksesAktif by remember(initialKurir) { mutableStateOf(initialKurir?.akses_aktif ?: true) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val komisiFocusRequester = remember { FocusRequester() }
+    val emailFocusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
+
+    val validateAndSubmit = {
+        val trimmedNama = nama.trim()
+        val komisi = komisiStr.toDoubleOrNull()
+        val rawEmail = emailInput.trim().lowercase()
+        val cleanEmail = if (rawEmail.isBlank()) "" else rawEmail
+        val targetId = initialKurir?.id
+        val isDuplicate = cleanEmail.isNotBlank() && existingKurirList.any { existing ->
+            if (existing.id == targetId) return@any false
+            KaryawanScopeHelper.normalizeEmail(existing.email) == cleanEmail
+        }
+        when {
+            trimmedNama.isBlank() -> errorMessage = context.getString(R.string.kurir_err_name)
+            komisi == null || komisi < 0.0 -> errorMessage = context.getString(R.string.kurir_err_commission)
+            cleanEmail.isNotBlank() && !KaryawanScopeHelper.isValidEmail(cleanEmail) ->
+                errorMessage = context.getString(R.string.kurir_err_email)
+            isDuplicate -> errorMessage = context.getString(R.string.kurir_err_duplicate_email, cleanEmail)
+            else -> onSubmit(trimmedNama, komisi, cleanEmail, aksesAktif)
+        }
+    }
+
+    ToyaFormBottomSheet(
+        title = title,
+        subtitle = stringResource(R.string.kurir_form_subtitle),
+        headerAccent = MaterialTheme.colorScheme.primary,
+        headerIconContent = {
+            HydroCourierWaveIcon(
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(21.dp)
+            )
+        },
+        confirmLabel = confirmLabel,
+        confirmTestTag = "btn_simpan_kurir",
+        onDismiss = onDismiss,
+        onConfirm = { validateAndSubmit() }
+    ) {
+        OutlinedTextField(
+            value = nama,
+            onValueChange = {
+                nama = it
+                errorMessage = null
+            },
+            label = { Text(stringResource(R.string.kurir_name_label)) },
+            placeholder = { Text(stringResource(R.string.kurir_name_placeholder)) },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Text,
+                imeAction = ImeAction.Next
+            ),
+            keyboardActions = KeyboardActions(
+                onNext = { komisiFocusRequester.requestFocus() }
+            ),
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .bringIntoViewOnFocus()
+                .testTag("input_kurir_nama"),
+            shape = RoundedCornerShape(ToyaRadius.lg),
+            colors = ToyaFieldDefaults.softOutlinedColors()
+        )
+
+        OutlinedTextField(
+            value = komisiStr,
+            onValueChange = {
+                komisiStr = it.filter { char -> char.isDigit() }
+                errorMessage = null
+            },
+            label = { Text(stringResource(R.string.kurir_komisi_label)) },
+            prefix = {
+                Text(
+                    text = stringResource(R.string.currency_rp_prefix),
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                fontFeatureSettings = "tnum",
+                fontWeight = FontWeight.SemiBold
+            ),
+            supportingText = {
+                Text(stringResource(R.string.kurir_komisi_helper))
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Next
+            ),
+            keyboardActions = KeyboardActions(
+                onNext = { emailFocusRequester.requestFocus() }
+            ),
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(komisiFocusRequester)
+                .bringIntoViewOnFocus()
+                .testTag("input_kurir_komisi"),
+            shape = RoundedCornerShape(ToyaRadius.lg),
+            colors = ToyaFieldDefaults.softOutlinedColors()
+        )
+
+        Text(
+            text = stringResource(R.string.kurir_google_section_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+
+        OutlinedTextField(
+            value = emailInput,
+            onValueChange = {
+                emailInput = it.replace(" ", "").lowercase()
+                errorMessage = null
+            },
+            label = { Text(stringResource(R.string.kurir_google_email_label)) },
+            placeholder = { Text(stringResource(R.string.kurir_google_email_placeholder)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = { focusManager.clearFocus() }
+            ),
+            supportingText = {
+                Text(stringResource(R.string.kurir_google_email_helper))
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(emailFocusRequester)
+                .bringIntoViewOnFocus()
+                .testTag(if (initialKurir == null) "input_kurir_email" else "input_edit_kurir_email"),
+            shape = RoundedCornerShape(ToyaRadius.lg),
+            colors = ToyaFieldDefaults.softOutlinedColors()
+        )
+
+        if (emailInput.isNotBlank()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = ToyaSize.touchTarget),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.kurir_access_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(R.string.kurir_access_subtitle),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Switch(
+                    checked = aksesAktif,
+                    onCheckedChange = { aksesAktif = it },
+                    modifier = Modifier.testTag(
+                        if (initialKurir == null) "switch_kurir_akses" else "switch_edit_kurir_akses"
+                    )
+                )
+            }
+        }
+
+        if (errorMessage != null) {
+            Text(
+                text = errorMessage ?: "",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}

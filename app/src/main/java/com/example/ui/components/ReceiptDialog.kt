@@ -10,6 +10,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -50,7 +51,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -79,13 +82,13 @@ import com.example.util.KaryawanScopeHelper
 import com.example.util.ToyaReceiptHelper
 import com.example.viewmodel.ActiveReceiptDialog
 
-private data class ReceiptLineItemUi(
+internal data class ReceiptLineItemUi(
     val name: String,
     val qtyPrice: String,
     val subtotal: String
 )
 
-private data class ParsedReceiptUi(
+internal data class ParsedReceiptUi(
     val subtitle1: String,
     val subtitle2: String,
     val noNota: String? = null,
@@ -540,11 +543,16 @@ fun ReceiptDialog(
                                     }
                                 },
                                 shape = RoundedCornerShape(ToyaRadius.pill),
-                                border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+                                border = BorderStroke(
+                                    ToyaCardDefaults.borderWidth,
+                                    MaterialTheme.toyaColors.success.copy(alpha = 0.34f)
+                                ),
                                 contentPadding = PaddingValues(vertical = 10.dp, horizontal = shareHorizontalPad),
                                 colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.toyaColors.surfaceContainerLow,
-                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                    containerColor = MaterialTheme.toyaColors.successContainer.copy(
+                                        alpha = if (MaterialTheme.toyaColors.isDark) 0.55f else 0.45f
+                                    ),
+                                    contentColor = MaterialTheme.toyaColors.onSuccessContainer
                                 ),
                                 modifier = btnMod
                                     .heightIn(min = ToyaSize.touchTarget)
@@ -582,11 +590,16 @@ fun ReceiptDialog(
                                     }
                                 },
                                 shape = RoundedCornerShape(ToyaRadius.pill),
-                                border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+                                border = BorderStroke(
+                                    ToyaCardDefaults.borderWidth,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                                ),
                                 contentPadding = PaddingValues(vertical = 10.dp, horizontal = shareHorizontalPad),
                                 colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.toyaColors.surfaceContainerLow,
-                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(
+                                        alpha = if (MaterialTheme.toyaColors.isDark) 0.55f else 0.45f
+                                    ),
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                 ),
                                 modifier = btnMod
                                     .heightIn(min = ToyaSize.touchTarget)
@@ -656,339 +669,3 @@ fun ReceiptDialog(
     }
 }
 
-@Composable
-private fun ReceiptPreviewCard(
-    receipt: ParsedReceiptUi,
-    depotProfile: DepotProfile
-) {
-    val isLunas = receipt.statusNota.contains("LUNAS", ignoreCase = true)
-    val toyaColors = MaterialTheme.toyaColors
-
-    Card(
-        shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
-        colors = CardDefaults.cardColors(containerColor = toyaColors.receiptSurface),
-        border = BorderStroke(ToyaCardDefaults.borderWidth, toyaColors.receiptDivider),
-        elevation = CardDefaults.cardElevation(defaultElevation = ToyaElevation.none),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("receipt_preview_card")
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-                val cleanDepotName = remember(depotProfile.depotName) { depotProfile.effectiveDepotName().uppercase() }
-                val cleanAddress = remember(depotProfile.address) { depotProfile.address.trim() }
-                val cleanPhone = remember(depotProfile.phoneNumber) { depotProfile.phoneNumber.trim() }
-                val cleanFooter = remember(depotProfile.receiptFooter) { depotProfile.receiptFooter.trim() }
-
-                Text(
-                    text = cleanDepotName,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = toyaColors.receiptOnSurface,
-                    textAlign = TextAlign.Center
-                )
-            if (cleanAddress.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = cleanAddress,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = toyaColors.receiptMuted,
-                    textAlign = TextAlign.Center
-                )
-            }
-            if (cleanPhone.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = stringResource(R.string.depot_profile_preview_phone_prefix, cleanPhone),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = toyaColors.receiptMuted,
-                    textAlign = TextAlign.Center
-                )
-            }
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = receipt.subtitle1,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = toyaColors.receiptMuted,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = receipt.subtitle2,
-                style = MaterialTheme.typography.bodySmall,
-                color = toyaColors.receiptMuted,
-                textAlign = TextAlign.Center
-            )
-
-            ReceiptDashedDivider(modifier = Modifier.padding(vertical = 14.dp))
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                if (!receipt.noNota.isNullOrBlank()) {
-                    ReceiptInfoRow(label = stringResource(R.string.receipt_label_no_nota), value = receipt.noNota)
-                }
-                if (!receipt.tanggal.isNullOrBlank()) {
-                    ReceiptInfoRow(label = stringResource(R.string.receipt_label_tgl), value = receipt.tanggal)
-                }
-                if (!receipt.pelanggan.isNullOrBlank()) {
-                    ReceiptInfoRow(label = stringResource(R.string.receipt_label_pelanggan), value = receipt.pelanggan)
-                }
-                if (!receipt.alamat.isNullOrBlank()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Text(
-                            text = stringResource(R.string.receipt_label_alamat),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = toyaColors.receiptMuted
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Text(
-                            text = receipt.alamat,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = toyaColors.receiptOnSurface,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-                if (!receipt.kurir.isNullOrBlank()) {
-                    ReceiptInfoRow(label = stringResource(R.string.receipt_label_kurir), value = receipt.kurir)
-                }
-            }
-
-            if (receipt.items.isNotEmpty()) {
-                ReceiptDashedDivider(modifier = Modifier.padding(vertical = 14.dp))
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    receipt.items.forEach { item ->
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text(
-                                text = item.name,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = toyaColors.receiptOnSurface
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = item.qtyPrice,
-                                    style = ToyaNumericTypography.receiptValue.copy(
-                                        fontWeight = FontWeight.Normal
-                                    ),
-                                    color = toyaColors.receiptMuted,
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(
-                                    text = item.subtotal,
-                                    style = ToyaNumericTypography.receiptValue.copy(
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = toyaColors.receiptOnSurface,
-                                    textAlign = TextAlign.End,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            ReceiptDashedDivider(modifier = Modifier.padding(vertical = 14.dp))
-
-            Surface(
-                shape = RoundedCornerShape(ToyaRadius.sm),
-                color = toyaColors.softInputSurface,
-                border = BorderStroke(ToyaBorder.thin, toyaColors.receiptDivider),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 11.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = receipt.totalLabel,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = toyaColors.receiptOnSurface,
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                    Text(
-                        text = receipt.totalValue,
-                        style = ToyaNumericTypography.receiptTotal,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.End
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                if (!receipt.metodeBayar.isNullOrBlank()) {
-                    ReceiptInfoRow(label = stringResource(R.string.receipt_label_metode), value = receipt.metodeBayar)
-                }
-                if (!receipt.uangMuka.isNullOrBlank()) {
-                    ReceiptInfoRow(label = stringResource(R.string.receipt_label_uang_muka), value = receipt.uangMuka)
-                }
-                if (!receipt.sisaNota.isNullOrBlank()) {
-                    ReceiptInfoRow(label = stringResource(R.string.receipt_label_sisa_nota), value = receipt.sisaNota)
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.receipt_label_status),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = toyaColors.receiptMuted
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = if (isLunas) toyaColors.successContainer else MaterialTheme.colorScheme.errorContainer,
-                        border = BorderStroke(
-                            ToyaBorder.thin,
-                            if (isLunas) {
-                                toyaColors.success.copy(alpha = 0.45f)
-                            } else {
-                                MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
-                            }
-                        )
-                    ) {
-                        Text(
-                            text = receipt.statusNota,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isLunas) toyaColors.onSuccessContainer else MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-
-                if (!receipt.sisaKasbon.isNullOrBlank()) {
-                    ReceiptInfoRow(label = stringResource(R.string.kasbon_remaining_label), value = receipt.sisaKasbon)
-                }
-            }
-
-            ReceiptDashedDivider(modifier = Modifier.padding(top = 14.dp, bottom = 10.dp))
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            val footerDisplay = depotProfile.receiptFooter.trim().ifBlank {
-                stringResource(R.string.receipt_footer_thanks)
-            }
-            Text(
-                text = footerDisplay,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = toyaColors.receiptMuted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (!depotProfile.isProUser()) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = DepotProfile.WATERMARK_TEXT,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = toyaColors.receiptMuted.copy(alpha = 0.85f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReceiptDashedDivider(modifier: Modifier = Modifier) {
-    val dividerColor = MaterialTheme.toyaColors.receiptDivider
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(1.dp)
-    ) {
-        val y = size.height / 2f
-        drawLine(
-            color = dividerColor,
-            start = Offset(0f, y),
-            end = Offset(size.width, y),
-            strokeWidth = 1.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 7f), 0f)
-        )
-    }
-}
-
-@Composable
-private fun ReceiptInfoRow(
-    label: String,
-    value: String
-) {
-    val toyaColors = MaterialTheme.toyaColors
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = toyaColors.receiptMuted,
-            maxLines = 1
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = value,
-            style = TextStyleOrDefault(value),
-            color = toyaColors.receiptOnSurface,
-            textAlign = TextAlign.End,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-private fun TextStyleOrDefault(value: String) =
-    if (value.any { it.isDigit() }) {
-        ToyaNumericTypography.receiptValue
-    } else {
-        MaterialTheme.typography.bodySmall.copy(
-            fontFamily = ToyaMonoFontFamily,
-            fontWeight = FontWeight.Medium,
-            fontFeatureSettings = "tnum"
-        )
-    }

@@ -141,12 +141,7 @@ object FormatUtils {
      * Menjaga kompatibilitas data historis "Cash" agar tetap tampil sebagai "Tunai".
      */
     fun formatMetodeBayarLabel(metode: String?): String {
-        val clean = metode?.trim().orEmpty()
-        return when {
-            clean.isBlank() || clean == "-" || clean.equals("Cash", ignoreCase = true) || clean.equals("Tunai", ignoreCase = true) -> "Tunai"
-            clean.equals("Bayar Sebagian", ignoreCase = true) -> "Bayar Sebagian"
-            else -> clean
-        }
+        return PaymentMethodHelper.formatDisplayLabel(metode)
     }
 
     /**

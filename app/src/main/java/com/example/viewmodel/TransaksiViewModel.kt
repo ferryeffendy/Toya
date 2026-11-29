@@ -17,6 +17,7 @@ import com.example.data.repository.AppPreferencesState
 import com.example.util.AppLogger
 import com.example.util.FormatUtils
 import com.example.util.KaryawanScopeHelper
+import com.example.util.PaymentMethodHelper
 import com.example.util.SyncCollections
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -288,7 +289,7 @@ class TransaksiViewModel(
 
     fun setTxMetodeBayar(metode: String) {
         _txMetodeBayar.value = metode
-        if (metode.equals("Bayar Sebagian", ignoreCase = true)) {
+        if (PaymentMethodHelper.isPartialPayment(metode)) {
             _txStatus.value = "Kasbon"
         } else if (metode.isNotBlank()) {
             _txStatus.value = "Lunas"
@@ -302,8 +303,8 @@ class TransaksiViewModel(
             _txMetodeBayar.value = ""
             _txUangMuka.value = 0L
         } else if (status.equals("Lunas", ignoreCase = true)) {
-            if (_txMetodeBayar.value.isBlank() || _txMetodeBayar.value.equals("Bayar Sebagian", ignoreCase = true)) {
-                _txMetodeBayar.value = AppPreferencesState.DEFAULT_PAYMENT_CASH
+            if (_txMetodeBayar.value.isBlank() || PaymentMethodHelper.isPartialPayment(_txMetodeBayar.value)) {
+                _txMetodeBayar.value = PaymentMethodHelper.extractChannel(_txMetodeBayar.value)
             }
             _txUangMuka.value = 0L
         }
@@ -379,7 +380,8 @@ class TransaksiViewModel(
         }
 
         val totalBelanjaLong = floor(_txJumlah.value * effectiveHargaSatuan).toLong().coerceAtLeast(0L)
-        val isBayarSebagian = _txMetodeBayar.value.equals("Bayar Sebagian", ignoreCase = true)
+        val isBayarSebagian = PaymentMethodHelper.isPartialPayment(_txMetodeBayar.value)
+        val dpChannel = PaymentMethodHelper.extractChannel(_txMetodeBayar.value)
         val dpInput = _txUangMuka.value
 
         if (isBayarSebagian) {
@@ -404,8 +406,8 @@ class TransaksiViewModel(
             return
         }
         val metodeVal = when {
-            isFullPaidByDp -> "Cash"
-            isBayarSebagian -> "Bayar Sebagian"
+            isFullPaidByDp -> dpChannel
+            isBayarSebagian -> PaymentMethodHelper.formatPartialStorageValue(dpChannel)
             statusVal.equals("Kasbon", ignoreCase = true) -> "-"
             else -> _txMetodeBayar.value.ifBlank { "Cash" }
         }
@@ -541,26 +543,27 @@ class TransaksiViewModel(
     ) {
         val karyawanMode = sharedDeps.isUserKaryawan()
         sharedDeps.launchGuardedAction(viewModelScope, "Memperbarui nota...") {
-            val existingTx = if (karyawanMode) db.transaksiDao().getDetailById(id)?.transaksi else null
-            val karyawanKurirId = if (karyawanMode) sharedDeps.resolveActiveKaryawanImmediate()?.id else null
-            val effectivePelangganId = existingTx?.id_pelanggan ?: idPelanggan
-            val effectiveKurirId = if (karyawanMode) (existingTx?.id_kurir ?: karyawanKurirId ?: idKurir) else idKurir
-            val effectiveProdukId = if (karyawanMode) (existingTx?.id_produk ?: idProduk) else idProduk
-            val effectiveJumlah = existingTx?.jumlah ?: jumlah
-            val effectiveHargaSatuan = if (karyawanMode) {
-                existingTx?.harga_satuan ?: run {
-                    val cust = sharedDeps.allPelanggan.value.find { it.id == effectivePelangganId }
-                    val prod = effectiveProdukId?.let { pid -> sharedDeps.allProduk.value.find { it.id == pid } }
-                        ?: sharedDeps.allProduk.value.firstOrNull()
-                    KaryawanScopeHelper.resolveAuthoritativeUnitPrice(
-                        pelanggan = cust,
-                        produk = prod,
-                        fallbackPrice = hargaSatuan.takeIf { it > 0.0 } ?: 6000.0
-                    )
-                }
+            val existingTx = if (karyawanMode) {
+                db.transaksiDao().getDetailById(id)?.transaksi ?: return@launchGuardedAction
             } else {
-                hargaSatuan
+                null
             }
+            if (karyawanMode && existingTx != null) {
+                if (KaryawanScopeHelper.isDeletedTransaksi(existingTx)) {
+                    return@launchGuardedAction
+                }
+                if (existingTx.status.equals("Lunas", ignoreCase = true) &&
+                    status.equals("Kasbon", ignoreCase = true)
+                ) {
+                    sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_staff_cannot_revert_lunas_tx))
+                    return@launchGuardedAction
+                }
+            }
+            val effectivePelangganId = existingTx?.id_pelanggan ?: idPelanggan
+            val effectiveKurirId = if (karyawanMode && existingTx != null) existingTx.id_kurir else idKurir
+            val effectiveProdukId = if (karyawanMode && existingTx != null) existingTx.id_produk else idProduk
+            val effectiveJumlah = existingTx?.jumlah ?: jumlah
+            val effectiveHargaSatuan = existingTx?.harga_satuan ?: hargaSatuan
             repository.updateTransaksi(
                 id = id,
                 tanggal = tanggal,
@@ -571,7 +574,8 @@ class TransaksiViewModel(
                 hargaSatuan = effectiveHargaSatuan,
                 metodeBayar = metodeBayar,
                 status = status,
-                uangMuka = uangMuka
+                uangMuka = uangMuka,
+                preserveExistingCommission = karyawanMode
             )
             sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_tx_updated))
             onSuccess()

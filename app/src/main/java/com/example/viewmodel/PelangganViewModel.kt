@@ -205,23 +205,29 @@ class PelangganViewModel(
 
     fun updatePelanggan(pelanggan: Pelanggan) {
         val karyawanMode = sharedDeps.isUserKaryawan()
-        val karyawanKurirId = if (karyawanMode) sharedDeps.resolveActiveKaryawanImmediate()?.id else null
-        val existingHargaKhusus = if (karyawanMode) {
-            PelangganAuditHelper.normalizeSpecialPrice(
-                sharedDeps.allPelanggan.value.find { it.id == pelanggan.id }?.harga_khusus
-            )
-        } else {
-            PelangganAuditHelper.normalizeSpecialPrice(pelanggan.harga_khusus)
-        }
-        val effectivePelanggan = if (karyawanMode) {
-            pelanggan.copy(
-                id_kurir_langganan = karyawanKurirId ?: pelanggan.id_kurir_langganan,
-                harga_khusus = existingHargaKhusus
-            )
-        } else {
-            pelanggan.copy(harga_khusus = existingHargaKhusus)
-        }
         sharedDeps.launchGuardedAction(viewModelScope, "Memperbarui pelanggan...") {
+            val persisted = repository.getPelangganById(pelanggan.id)
+            if (karyawanMode && persisted != null && KaryawanScopeHelper.isSoftDeletedPelanggan(persisted)) {
+                return@launchGuardedAction
+            }
+            val effectivePelanggan = if (karyawanMode && persisted != null) {
+                persisted.copy(
+                    nama = pelanggan.nama.trim().ifBlank { persisted.nama },
+                    alamat = pelanggan.alamat.trim(),
+                    no_hp = pelanggan.no_hp.trim(),
+                    // firestore.rules melarang karyawan mengubah harga_khusus, kurirSyncId, maupun saldo kasbon
+                    harga_khusus = PelangganAuditHelper.normalizeSpecialPrice(persisted.harga_khusus),
+                    id_kurir_langganan = persisted.id_kurir_langganan,
+                    sisa_kasbon = persisted.sisa_kasbon
+                )
+            } else {
+                pelanggan.copy(
+                    nama = pelanggan.nama.trim(),
+                    alamat = pelanggan.alamat.trim(),
+                    no_hp = pelanggan.no_hp.trim(),
+                    harga_khusus = PelangganAuditHelper.normalizeSpecialPrice(pelanggan.harga_khusus)
+                )
+            }
             repository.updatePelanggan(effectivePelanggan)
             sharedDeps.showSnackbar(sharedDeps.appString(R.string.msg_customer_updated, effectivePelanggan.nama))
         }

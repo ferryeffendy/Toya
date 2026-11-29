@@ -74,6 +74,9 @@ interface TransaksiDao {
     @Query("SELECT * FROM transaksi WHERE id_pelanggan = :pelangganId AND LOWER(status) = 'kasbon' AND isDeleted = 0 ORDER BY tanggal ASC, id ASC")
     suspend fun getUnpaidByPelanggan(pelangganId: Int): List<Transaksi>
 
+    @Query("SELECT * FROM transaksi WHERE id_pelanggan = :pelangganId ORDER BY tanggal ASC, id ASC")
+    suspend fun getByPelangganOnce(pelangganId: Int): List<Transaksi>
+
     @Query("SELECT * FROM transaksi WHERE LOWER(status) = 'kasbon' AND isDeleted = 0 ORDER BY tanggal ASC, id ASC")
     suspend fun getAllUnpaidOnce(): List<Transaksi>
 

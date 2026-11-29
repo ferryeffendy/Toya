@@ -41,8 +41,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -158,8 +160,8 @@ fun PerawatanVisualArcGauge(
             Text(
                 text = captionText,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp
                 ),
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -206,7 +208,8 @@ fun PerawatanUrgencySectionHeader(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
             )
         }
         Spacer(modifier = Modifier.width(8.dp))
@@ -301,6 +304,15 @@ fun PerawatanWizardStepperBar(
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 }
 
+                val stepStateDesc = stringResource(
+                    when {
+                        step.hasError -> R.string.a11y_step_error
+                        isSelected -> R.string.a11y_step_active
+                        step.isCompleted -> R.string.a11y_step_completed
+                        else -> R.string.a11y_step_pending
+                    }
+                )
+
                 Surface(
                     onClick = { onSelectStep(index) },
                     shape = RoundedCornerShape(ToyaRadius.md),
@@ -308,7 +320,10 @@ fun PerawatanWizardStepperBar(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = ToyaSize.touchTarget)
-                        .semantics { selected = isSelected }
+                        .semantics {
+                            selected = isSelected
+                            stateDescription = stepStateDesc
+                        }
                         .testTag(step.testTag)
                 ) {
                     Row(
@@ -319,7 +334,7 @@ fun PerawatanWizardStepperBar(
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(20.dp)
+                                .size(22.dp)
                                 .background(color = badgeBg, shape = CircleShape)
                         ) {
                             if (step.isCompleted && !isSelected && !step.hasError) {
@@ -327,7 +342,7 @@ fun PerawatanWizardStepperBar(
                                     imageVector = IconixtoIcons.Linear.Check,
                                     contentDescription = null,
                                     tint = badgeFg,
-                                    modifier = Modifier.size(12.dp)
+                                    modifier = Modifier.size(13.dp)
                                 )
                             } else {
                                 Text(
@@ -335,7 +350,7 @@ fun PerawatanWizardStepperBar(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = ToyaNumericFontFamily,
                                         fontFeatureSettings = "tnum",
-                                        fontSize = 11.sp
+                                        fontSize = 12.sp
                                     ),
                                     fontWeight = FontWeight.Bold,
                                     color = badgeFg
@@ -478,7 +493,8 @@ fun PerawatanWizardEmptyResultCard(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() }
             )
             Text(
                 text = subtitle,

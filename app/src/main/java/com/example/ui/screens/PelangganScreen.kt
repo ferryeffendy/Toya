@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -7,10 +8,15 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -19,6 +25,7 @@ import com.example.ui.icons.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,13 +55,17 @@ import com.example.ui.components.PelangganFormDialog
 import com.example.ui.components.PelunasanKasbonDialog
 import com.example.ui.components.ToyaAdaptiveTabPillRow
 import com.example.ui.components.ToyaConfirmDialog
+import com.example.ui.components.ToyaEmptyState
+import com.example.ui.components.ToyaEmptyType
 import com.example.ui.components.ToyaKeycapFab
 import com.example.ui.components.ToyaTabPillItem
 import com.example.ui.components.rememberContactPhonePicker
 import com.example.ui.components.rememberIsImeVisible
+import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSpacing
 import com.example.ui.theme.toyaColors
+import com.example.ui.screens.pelanggan.PelangganDetailContent
 import com.example.ui.screens.pelanggan.PelangganDetailScreen
 import com.example.ui.screens.pelanggan.PelangganJadwalTab
 import com.example.ui.screens.pelanggan.PelangganKasbonTab
@@ -264,427 +275,317 @@ fun PelangganScreen(
     val tabLabelPasif = stringResource(R.string.pelanggan_tab_pasif)
     val tabLabelRanking = stringResource(R.string.pelanggan_tab_ranking)
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .imePadding()
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            val tabItems = remember(
-                kasbonCount,
-                uncontactedJadwalCount,
-                tabLabelSemua,
-                tabLabelKasbon,
-                tabLabelJadwal,
-                tabLabelPasif,
-                tabLabelRanking
-            ) {
-                listOf(
-                    ToyaTabPillItem(
-                        label = tabLabelSemua,
-                        testTag = "tab_pelanggan_semua",
-                        icon = IconixtoIcons.Linear.People,
-                        selectedIcon = IconixtoIcons.Bulk.People
-                    ),
-                    ToyaTabPillItem(
-                        label = tabLabelKasbon,
-                        badgeCount = if (kasbonCount > 0) kasbonCount else null,
-                        isUrgentBadge = true,
-                        testTag = "tab_pelanggan_kasbon",
-                        icon = IconixtoIcons.Linear.Payments,
-                        selectedIcon = IconixtoIcons.Bulk.Payments
-                    ),
-                    ToyaTabPillItem(
-                        label = tabLabelJadwal,
-                        badgeCount = if (uncontactedJadwalCount > 0) uncontactedJadwalCount else null,
-                        testTag = "tab_pelanggan_jadwal",
-                        icon = IconixtoIcons.Linear.Schedule,
-                        selectedIcon = IconixtoIcons.Bulk.Schedule
-                    ),
-                    ToyaTabPillItem(
-                        label = tabLabelPasif,
-                        testTag = "tab_pelanggan_pasif",
-                        icon = IconixtoIcons.Linear.HourglassEmpty,
-                        selectedIcon = IconixtoIcons.Bulk.HourglassEmpty
-                    ),
-                    ToyaTabPillItem(
-                        label = tabLabelRanking,
-                        testTag = "tab_pelanggan_ranking",
-                        icon = IconixtoIcons.Linear.TrendingUp,
-                        selectedIcon = IconixtoIcons.Bulk.TrendingUp
-                    )
-                )
-            }
-
-            ToyaAdaptiveTabPillRow(
-                items = tabItems,
-                selectedIndex = pagerState.currentPage,
-                onSelect = { idx ->
-                    haptic(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
-                    coroutineScope.launch {
-                        pagerState.animateScrollToPage(idx)
-                    }
-                }
-            )
-
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize()
-            ) { page ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            val pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
-                            val pageAlpha = (1f - (pageOffset.absoluteValue * 0.35f)).coerceIn(0.5f, 1f)
-                            val pageScale = (1f - (pageOffset.absoluteValue * 0.04f)).coerceIn(0.96f, 1f)
-                            alpha = pageAlpha
-                            scaleX = pageScale
-                            scaleY = pageScale
-                        }
-                ) {
-                    when (page) {
-                        0 -> PelangganSemuaTab(
-                            pelangganViewModel = pelangganViewModel,
-                            onShowReceiptDialog = transaksiViewModel::showReceiptDialog,
-                            pelangganUiModels = effectivePelangganUiModels,
-                            unpaidKasbonMap = unpaidKasbonMap,
-                            kurirList = kurirList,
-                            kurirById = kurirById,
-                            contactedTimestamps = crmContactedTimestamps,
-                            isKaryawan = effectiveIsKaryawan,
-                            isInitialDataLoaded = isInitialDataLoaded,
-                            depotProfile = depotProfile,
-                            isOwner = isOwnerProfile,
-                            onRequireQuickFill = { quickFillPendingAction = it },
-                            onLaunchWhatsApp = { model ->
-                                val ctx = CrmFollowUpHelper.resolveFollowUpContext(model.crmPrediction)
-                                val passiveDays = if (CrmFollowUpHelper.isChurnRiskPrediction(model.crmPrediction)) {
-                                    CrmFollowUpHelper.calculatePassiveDays(model.crmPrediction.lastOrderMillis)
-                                } else null
-                                launchDepotAwareWhatsApp(model.pelanggan, model.crmPrediction, ctx, passiveDays)
-                            },
-                            onOpenDetail = { detailPelangganId = it.id },
-                            onQuickOrder = { transaksiViewModel.openTransaksiForPelanggan(it.id) },
-                            onEdit = { editingPelanggan = it },
-                            onBayarKasbon = { payingKasbonPelanggan = it },
-                            onDelete = { pelangganToDelete = it },
-                            onRestore = { pelangganViewModel.restorePelanggan(it) },
-                            onMarkContacted = { pelangganViewModel.markCrmCustomerContacted(it) },
-                            onAddContactPhone = startContactPickFor
-                        )
-                        1 -> PelangganKasbonTab(
-                            pelangganViewModel = pelangganViewModel,
-                            onShowReceiptDialog = transaksiViewModel::showReceiptDialog,
-                            pelangganList = activePelangganList,
-                            transaksiList = effectiveTransaksiList,
-                            unpaidKasbonMap = unpaidKasbonMap,
-                            kurirList = kurirList,
-                            kurirById = kurirById,
-                            isKaryawan = effectiveIsKaryawan,
-                            isInitialDataLoaded = isInitialDataLoaded,
-                            depotProfile = depotProfile,
-                            isOwner = isOwnerProfile,
-                            onRequireQuickFill = { quickFillPendingAction = it },
-                            onOpenDetail = { detailPelangganId = it.id },
-                            onBayarKasbon = { payingKasbonPelanggan = it },
-                            onAddContactPhone = startContactPickFor
-                        )
-                        2 -> PelangganJadwalTab(
-                            pelangganViewModel = pelangganViewModel,
-                            jadwalUiModels = jadwalList,
-                            kurirList = kurirList,
-                            kurirById = kurirById,
-                            contactedTimestamps = crmContactedTimestamps,
-                            isKaryawan = effectiveIsKaryawan,
-                            onOpenDetail = { detailPelangganId = it.id },
-                            onClearContacted = { pelangganViewModel.clearCrmCustomerContacted(it) }
-                        )
-                        3 -> PelangganPasifTab(
-                            pelangganList = activePelangganList,
-                            transaksiList = effectiveTransaksiList,
-                            contactedTimestamps = crmContactedTimestamps,
-                            kurirList = kurirList,
-                            kurirById = kurirById,
-                            isKaryawan = effectiveIsKaryawan,
-                            onOpenDetail = { detailPelangganId = it.id },
-                            onClearContacted = { pelangganViewModel.clearCrmCustomerContacted(it) }
-                        )
-                        4 -> PelangganRankingTab(
-                            pelangganList = activePelangganList,
-                            transaksiList = effectiveTransaksiList,
-                            kurirList = kurirList,
-                            kurirById = kurirById,
-                            isKaryawan = effectiveIsKaryawan,
-                            onOpenDetail = { detailPelangganId = it.id }
-                        )
-                    }
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = !isImeVisible,
-            enter = fadeIn() + scaleIn(),
-            exit = fadeOut() + scaleOut(),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(ToyaSpacing.pageHorizontal)
-        ) {
-            ToyaKeycapFab(
-                onClick = { showAddDialog = true },
-                icon = IconixtoIcons.Linear.Add,
-                contentDescription = stringResource(R.string.pelanggan_form_add_title),
-                modifier = Modifier.testTag("tambah_pelanggan_fab")
-            )
-        }
-    }
-
     val receiptTitlePattern = stringResource(R.string.pelanggan_kasbon_receipt_title, "%s")
     val settlementReceiptTitle = stringResource(R.string.pelanggan_kasbon_settlement_title)
 
-    detailPelangganId?.let { targetId ->
-        val detailUiModel = remember(effectivePelangganUiModels, targetId) {
-            effectivePelangganUiModels.find { it.pelanggan.id == targetId }
+    val selectedDetailUiModel = remember(effectivePelangganUiModels, detailPelangganId) {
+        detailPelangganId?.let { id -> effectivePelangganUiModels.find { it.pelanggan.id == id } }
+    }
+    LaunchedEffect(detailPelangganId, selectedDetailUiModel) {
+        if (detailPelangganId != null && selectedDetailUiModel == null) {
+            detailPelangganId = null
         }
-        LaunchedEffect(detailUiModel) {
-            if (detailUiModel == null) {
-                detailPelangganId = null
-            }
-        }
-        if (detailUiModel != null) {
-            val detailPelanggan = detailUiModel.pelanggan
-            val detailStats = customerSpendStats[targetId]
-            val isFromPassiveTab = pagerState.currentPage == 3
-            val customerTransactions = remember(effectiveTransaksiList, targetId) {
-                effectiveTransaksiList.filter {
-                    it.transaksi.id_pelanggan == targetId &&
-                        !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi)
+    }
+
+    val listPaneContent: @Composable () -> Unit = {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                val tabItems = remember(
+                    kasbonCount,
+                    uncontactedJadwalCount,
+                    tabLabelSemua,
+                    tabLabelKasbon,
+                    tabLabelJadwal,
+                    tabLabelPasif,
+                    tabLabelRanking
+                ) {
+                    listOf(
+                        ToyaTabPillItem(
+                            label = tabLabelSemua,
+                            testTag = "tab_pelanggan_semua",
+                            icon = IconixtoIcons.Linear.People,
+                            selectedIcon = IconixtoIcons.Bulk.People
+                        ),
+                        ToyaTabPillItem(
+                            label = tabLabelKasbon,
+                            badgeCount = if (kasbonCount > 0) kasbonCount else null,
+                            isUrgentBadge = true,
+                            testTag = "tab_pelanggan_kasbon",
+                            icon = IconixtoIcons.Linear.Payments,
+                            selectedIcon = IconixtoIcons.Bulk.Payments
+                        ),
+                        ToyaTabPillItem(
+                            label = tabLabelJadwal,
+                            badgeCount = if (uncontactedJadwalCount > 0) uncontactedJadwalCount else null,
+                            testTag = "tab_pelanggan_jadwal",
+                            icon = IconixtoIcons.Linear.Schedule,
+                            selectedIcon = IconixtoIcons.Bulk.Schedule
+                        ),
+                        ToyaTabPillItem(
+                            label = tabLabelPasif,
+                            testTag = "tab_pelanggan_pasif",
+                            icon = IconixtoIcons.Linear.HourglassEmpty,
+                            selectedIcon = IconixtoIcons.Bulk.HourglassEmpty
+                        ),
+                        ToyaTabPillItem(
+                            label = tabLabelRanking,
+                            testTag = "tab_pelanggan_ranking",
+                            icon = IconixtoIcons.Linear.TrendingUp,
+                            selectedIcon = IconixtoIcons.Bulk.TrendingUp
+                        )
+                    )
+                }
+
+                ToyaAdaptiveTabPillRow(
+                    items = tabItems,
+                    selectedIndex = pagerState.currentPage,
+                    onSelect = { idx ->
+                        haptic(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                        coroutineScope.launch {
+                            pagerState.animateScrollToPage(idx)
+                        }
+                    }
+                )
+
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize()
+                ) { page ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+                                val pageAlpha = (1f - (pageOffset.absoluteValue * 0.35f)).coerceIn(0.5f, 1f)
+                                val pageScale = (1f - (pageOffset.absoluteValue * 0.04f)).coerceIn(0.96f, 1f)
+                                alpha = pageAlpha
+                                scaleX = pageScale
+                                scaleY = pageScale
+                            }
+                    ) {
+                        when (page) {
+                            0 -> PelangganSemuaTab(
+                                pelangganViewModel = pelangganViewModel,
+                                onShowReceiptDialog = transaksiViewModel::showReceiptDialog,
+                                pelangganUiModels = effectivePelangganUiModels,
+                                unpaidKasbonMap = unpaidKasbonMap,
+                                kurirList = kurirList,
+                                kurirById = kurirById,
+                                contactedTimestamps = crmContactedTimestamps,
+                                isKaryawan = effectiveIsKaryawan,
+                                isInitialDataLoaded = isInitialDataLoaded,
+                                depotProfile = depotProfile,
+                                isOwner = isOwnerProfile,
+                                onRequireQuickFill = { quickFillPendingAction = it },
+                                onLaunchWhatsApp = { model ->
+                                    val ctx = CrmFollowUpHelper.resolveFollowUpContext(model.crmPrediction)
+                                    val passiveDays = if (CrmFollowUpHelper.isChurnRiskPrediction(model.crmPrediction)) {
+                                        CrmFollowUpHelper.calculatePassiveDays(model.crmPrediction.lastOrderMillis)
+                                    } else null
+                                    launchDepotAwareWhatsApp(model.pelanggan, model.crmPrediction, ctx, passiveDays)
+                                },
+                                onOpenDetail = { detailPelangganId = it.id },
+                                onQuickOrder = { transaksiViewModel.openTransaksiForPelanggan(it.id) },
+                                onEdit = { editingPelanggan = it },
+                                onBayarKasbon = { payingKasbonPelanggan = it },
+                                onDelete = { pelangganToDelete = it },
+                                onRestore = { pelangganViewModel.restorePelanggan(it) },
+                                onMarkContacted = { pelangganViewModel.markCrmCustomerContacted(it) },
+                                onAddContactPhone = startContactPickFor
+                            )
+                            1 -> PelangganKasbonTab(
+                                pelangganViewModel = pelangganViewModel,
+                                onShowReceiptDialog = transaksiViewModel::showReceiptDialog,
+                                pelangganList = activePelangganList,
+                                transaksiList = effectiveTransaksiList,
+                                unpaidKasbonMap = unpaidKasbonMap,
+                                kurirList = kurirList,
+                                kurirById = kurirById,
+                                isKaryawan = effectiveIsKaryawan,
+                                isInitialDataLoaded = isInitialDataLoaded,
+                                depotProfile = depotProfile,
+                                isOwner = isOwnerProfile,
+                                onRequireQuickFill = { quickFillPendingAction = it },
+                                onOpenDetail = { detailPelangganId = it.id },
+                                onBayarKasbon = { payingKasbonPelanggan = it },
+                                onAddContactPhone = startContactPickFor
+                            )
+                            2 -> PelangganJadwalTab(
+                                pelangganViewModel = pelangganViewModel,
+                                jadwalUiModels = jadwalList,
+                                kurirList = kurirList,
+                                kurirById = kurirById,
+                                contactedTimestamps = crmContactedTimestamps,
+                                isKaryawan = effectiveIsKaryawan,
+                                onOpenDetail = { detailPelangganId = it.id },
+                                onClearContacted = { pelangganViewModel.clearCrmCustomerContacted(it) }
+                            )
+                            3 -> PelangganPasifTab(
+                                pelangganList = activePelangganList,
+                                transaksiList = effectiveTransaksiList,
+                                contactedTimestamps = crmContactedTimestamps,
+                                kurirList = kurirList,
+                                kurirById = kurirById,
+                                isKaryawan = effectiveIsKaryawan,
+                                onOpenDetail = { detailPelangganId = it.id },
+                                onClearContacted = { pelangganViewModel.clearCrmCustomerContacted(it) }
+                            )
+                            4 -> PelangganRankingTab(
+                                pelangganList = activePelangganList,
+                                transaksiList = effectiveTransaksiList,
+                                kurirList = kurirList,
+                                kurirById = kurirById,
+                                isKaryawan = effectiveIsKaryawan,
+                                onOpenDetail = { detailPelangganId = it.id }
+                            )
+                        }
+                    }
                 }
             }
-            val kasbonLogs by remember(targetId) {
-                pelangganViewModel.getKasbonLogsByPelanggan(targetId)
-            }.collectAsStateWithLifecycle(initialValue = emptyList())
 
-            PelangganDetailScreen(
-                pelangganUiModel = detailUiModel,
-                customerTransactions = customerTransactions,
-                kasbonLogs = kasbonLogs,
-                stats = detailStats,
+            AnimatedVisibility(
+                visible = !isImeVisible,
+                enter = fadeIn() + scaleIn(),
+                exit = fadeOut() + scaleOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(ToyaSpacing.pageHorizontal)
+            ) {
+                ToyaKeycapFab(
+                    onClick = { showAddDialog = true },
+                    icon = IconixtoIcons.Linear.Add,
+                    contentDescription = stringResource(R.string.pelanggan_form_add_title),
+                    modifier = Modifier.testTag("tambah_pelanggan_fab")
+                )
+            }
+        }
+    }
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .imePadding(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        val isSplitDetailPane = maxWidth >= ToyaBreakpoint.listDetailMin
+
+        BackHandler(enabled = isSplitDetailPane && detailPelangganId != null) {
+            detailPelangganId = null
+        }
+
+        if (isSplitDetailPane) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = ToyaBreakpoint.splitPaneMaxWidth)
+                    .testTag("pelanggan_list_detail_layout")
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                ) {
+                    listPaneContent()
+                }
+
+                VerticalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+
+                Box(
+                    modifier = Modifier
+                        .weight(1.05f)
+                        .fillMaxHeight()
+                        .testTag("pelanggan_split_detail_pane"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    PelangganDetailPaneHost(
+                        selectedDetailUiModel = selectedDetailUiModel,
+                        isExpandedSplitPane = true,
+                        currentPage = pagerState.currentPage,
+                        effectiveTransaksiList = effectiveTransaksiList,
+                        customerSpendStats = customerSpendStats,
+                        kurirList = kurirList,
+                        kurirById = kurirById,
+                        depotProfile = depotProfile,
+                        isOwnerProfile = isOwnerProfile,
+                        receiptTitlePattern = receiptTitlePattern,
+                        crmContactedTimestamps = crmContactedTimestamps,
+                        context = context,
+                        pelangganViewModel = pelangganViewModel,
+                        transaksiViewModel = transaksiViewModel,
+                        onDismissDetail = { detailPelangganId = null },
+                        onSelectPayingKasbon = { payingKasbonPelanggan = it },
+                        onSelectEditingPelanggan = { editingPelanggan = it },
+                        onRequestQuickFill = { quickFillPendingAction = it },
+                        onLaunchDepotAwareWhatsApp = { p, pred, ctx, days ->
+                            launchDepotAwareWhatsApp(p, pred, ctx, days)
+                        },
+                        onStartContactPickFor = { startContactPickFor(it) }
+                    )
+                }
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = ToyaBreakpoint.contentMaxWidth)
+            ) {
+                listPaneContent()
+            }
+
+            PelangganDetailPaneHost(
+                selectedDetailUiModel = selectedDetailUiModel,
+                isExpandedSplitPane = false,
+                currentPage = pagerState.currentPage,
+                effectiveTransaksiList = effectiveTransaksiList,
+                customerSpendStats = customerSpendStats,
                 kurirList = kurirList,
                 kurirById = kurirById,
-                onDismiss = { detailPelangganId = null },
-                onPesanGalon = {
-                    detailPelangganId = null
-                    transaksiViewModel.openTransaksiForPelanggan(targetId)
+                depotProfile = depotProfile,
+                isOwnerProfile = isOwnerProfile,
+                receiptTitlePattern = receiptTitlePattern,
+                crmContactedTimestamps = crmContactedTimestamps,
+                context = context,
+                pelangganViewModel = pelangganViewModel,
+                transaksiViewModel = transaksiViewModel,
+                onDismissDetail = { detailPelangganId = null },
+                onSelectPayingKasbon = { payingKasbonPelanggan = it },
+                onSelectEditingPelanggan = { editingPelanggan = it },
+                onRequestQuickFill = { quickFillPendingAction = it },
+                onLaunchDepotAwareWhatsApp = { p, pred, ctx, days ->
+                    launchDepotAwareWhatsApp(p, pred, ctx, days)
                 },
-                onBayarKasbon = {
-                    detailPelangganId = null
-                    payingKasbonPelanggan = detailPelanggan
-                },
-                onEdit = {
-                    detailPelangganId = null
-                    editingPelanggan = detailPelanggan
-                },
-                onPrintTagihan = {
-                    val unpaid = PelangganAuditHelper.filterActiveUnpaidKasbonNotes(
-                        pelangganId = targetId,
-                        transaksiList = effectiveTransaksiList
-                    ).map { it.transaksi }
-                    val receipt = ToyaReceiptHelper.generateTagihanKasbon(detailPelanggan, unpaid, depotProfile)
-                    transaksiViewModel.showReceiptDialog(
-                        ActiveReceiptDialog(
-                            title = receiptTitlePattern.format(detailPelanggan.nama),
-                            receiptText = receipt,
-                            customerPhone = detailPelanggan.no_hp,
-                            data = Pair(detailPelanggan, unpaid),
-                            receiptBuilder = { profile ->
-                                ToyaReceiptHelper.generateTagihanKasbon(detailPelanggan, unpaid, profile)
-                            }
-                        )
-                    )
-                },
-                onShareTagihan = {
-                    val unpaid = PelangganAuditHelper.filterActiveUnpaidKasbonNotes(
-                        pelangganId = targetId,
-                        transaksiList = effectiveTransaksiList
-                    ).map { it.transaksi }
-                    val action: (DepotProfile) -> Unit = { activeProfile ->
-                        val receipt = ToyaReceiptHelper.generateTagihanKasbon(detailPelanggan, unpaid, activeProfile)
-                        ToyaReceiptHelper.shareReceiptText(
-                            context = context,
-                            text = receipt,
-                            phoneNumber = detailPelanggan.no_hp,
-                            depotName = activeProfile.effectiveDepotName()
-                        )
-                    }
-                    if (isOwnerProfile && !depotProfile.hasConfiguredDepotName()) {
-                        quickFillPendingAction = action
-                    } else {
-                        action(depotProfile)
-                    }
-                },
-                onWhatsAppFollowUp = {
-                    val ctx = CrmFollowUpHelper.resolveFollowUpContext(
-                        prediction = detailUiModel.crmPrediction,
-                        isPassiveTab = isFromPassiveTab
-                    )
-                    val passiveDays = if (isFromPassiveTab || CrmFollowUpHelper.isChurnRiskPrediction(detailUiModel.crmPrediction)) {
-                        CrmFollowUpHelper.calculatePassiveDays(detailStats?.lastOrderMillis)
-                    } else null
-                    launchDepotAwareWhatsApp(detailPelanggan, detailUiModel.crmPrediction, ctx, passiveDays)
-                },
-                onAddContactPhone = { startContactPickFor(detailPelanggan) },
-                lastContactedMillis = crmContactedTimestamps[targetId],
-                isPassiveContext = isFromPassiveTab,
-                onMarkContacted = { pelangganViewModel.markCrmCustomerContacted(it) },
-                onClearContacted = { pelangganViewModel.clearCrmCustomerContacted(it) },
-                depotName = depotProfile.depotName.trim().takeIf { it.isNotBlank() }
+                onStartContactPickFor = { startContactPickFor(it) }
             )
         }
     }
 
-    if (showAddDialog) {
-        PelangganFormDialog(
-            title = stringResource(R.string.pelanggan_form_add_title),
-            pelanggan = null,
-            existingPelanggan = activePelangganList,
-            kurirList = kurirList,
-            isKaryawan = effectiveIsKaryawan,
-            activeKaryawan = effectiveActiveKaryawan,
-            onDismiss = { showAddDialog = false },
-            onConfirm = { nama, alamat, noHp, hargaKhusus, idKurirLangganan ->
-                pelangganViewModel.addPelanggan(
-                    nama = nama,
-                    alamat = alamat,
-                    noHp = noHp,
-                    hargaKhusus = hargaKhusus,
-                    idKurirLangganan = idKurirLangganan
-                )
-                showAddDialog = false
-            }
-        )
-    }
-
-    editingPelanggan?.let { target ->
-        PelangganFormDialog(
-            title = stringResource(R.string.pelanggan_form_edit_title),
-            pelanggan = target,
-            existingPelanggan = activePelangganList,
-            kurirList = kurirList,
-            isKaryawan = effectiveIsKaryawan,
-            activeKaryawan = effectiveActiveKaryawan,
-            onDismiss = { editingPelanggan = null },
-            onConfirm = { nama, alamat, noHp, hargaKhusus, idKurirLangganan ->
-                pelangganViewModel.updatePelanggan(
-                    target.copy(
-                        nama = nama,
-                        alamat = alamat,
-                        no_hp = noHp,
-                        harga_khusus = hargaKhusus,
-                        id_kurir_langganan = idKurirLangganan
-                    )
-                )
-                editingPelanggan = null
-            }
-        )
-    }
-
-    payingKasbonPelanggan?.let { target ->
-        val unpaidTargetList = remember(effectiveTransaksiList, target.id) {
-            PelangganAuditHelper.filterActiveUnpaidKasbonNotes(target.id, effectiveTransaksiList)
-        }
-        PelunasanKasbonDialog(
-            pelanggan = target,
-            unpaidList = unpaidTargetList,
-            onDismiss = { payingKasbonPelanggan = null },
-            onConfirmBayar = { breakdown, metodeBayar ->
-                pelangganViewModel.bayarKasbon(target.id, breakdown.receivedAmount, metodeBayar)
-                val receipt = ToyaReceiptHelper.generatePelunasanReceipt(
-                    pelanggan = target,
-                    nominalBayar = breakdown.effectivePaid,
-                    sisaKasbon = breakdown.remainingAfterPay,
-                    uangDiterima = breakdown.receivedAmount,
-                    kembalian = breakdown.kembalian,
-                    depotProfile = depotProfile
-                )
-                transaksiViewModel.showReceiptDialog(
-                    ActiveReceiptDialog(
-                        title = settlementReceiptTitle,
-                        receiptText = receipt,
-                        customerPhone = target.no_hp,
-                        data = Triple(target, breakdown.effectivePaid, breakdown.remainingAfterPay),
-                        receiptBuilder = { profile ->
-                            ToyaReceiptHelper.generatePelunasanReceipt(
-                                pelanggan = target,
-                                nominalBayar = breakdown.effectivePaid,
-                                sisaKasbon = breakdown.remainingAfterPay,
-                                uangDiterima = breakdown.receivedAmount,
-                                kembalian = breakdown.kembalian,
-                                depotProfile = profile
-                            )
-                        }
-                    )
-                )
-                payingKasbonPelanggan = null
-            }
-        )
-    }
-
-    pelangganToDelete?.let { target ->
-        DeletePelangganConfirmDialog(
-            pelanggan = target,
-            isKaryawan = effectiveIsKaryawan,
-            activeKaryawanNama = effectiveActiveKaryawan?.nama,
-            onDismiss = { pelangganToDelete = null },
-            onConfirm = { isPermanentDelete ->
-                if (isPermanentDelete) {
-                    pelangganViewModel.permanentDeletePelanggan(target)
-                } else {
-                    pelangganViewModel.deletePelanggan(target)
-                }
-                pelangganToDelete = null
-            }
-        )
-    }
-
-    duplicatePhoneConfirm?.let { (target, normalizedPhone, existingOwner) ->
-        ToyaConfirmDialog(
-            title = stringResource(R.string.pelanggan_contact_duplicate_title),
-            message = stringResource(
-                R.string.pelanggan_contact_duplicate_body,
-                normalizedPhone,
-                existingOwner.nama,
-                target.nama
-            ),
-            confirmLabel = stringResource(R.string.pelanggan_contact_duplicate_confirm),
-            icon = IconixtoIcons.Linear.ContactPhone,
-            confirmTestTag = "btn_confirm_duplicate_phone",
-            onDismiss = { duplicatePhoneConfirm = null },
-            onConfirm = {
-                pelangganViewModel.updatePelangganNoHp(target, normalizedPhone)
-                duplicatePhoneConfirm = null
-            }
-        )
-    }
-
-    if (quickFillPendingAction != null) {
-        DepotQuickFillDialog(
-            initialProfile = depotProfile,
-            onDismiss = { quickFillPendingAction = null },
-            onSaveAndContinue = { name, addr, phone ->
-                val action = quickFillPendingAction
-                quickFillPendingAction = null
-                viewModel.quickSaveDepotProfile(name, addr, phone) { updated ->
-                    action?.invoke(updated)
-                }
-            },
-            onSkip = {
-                val action = quickFillPendingAction
-                quickFillPendingAction = null
-                action?.invoke(depotProfile)
-            }
-        )
-    }
+    PelangganScreenDialogsHost(
+        showAddDialog = showAddDialog,
+        onDismissAddDialog = { showAddDialog = false },
+        editingPelanggan = editingPelanggan,
+        onDismissEditingPelanggan = { editingPelanggan = null },
+        payingKasbonPelanggan = payingKasbonPelanggan,
+        onDismissPayingKasbon = { payingKasbonPelanggan = null },
+        pelangganToDelete = pelangganToDelete,
+        onDismissPelangganToDelete = { pelangganToDelete = null },
+        duplicatePhoneConfirm = duplicatePhoneConfirm,
+        onDismissDuplicatePhoneConfirm = { duplicatePhoneConfirm = null },
+        quickFillPendingAction = quickFillPendingAction,
+        onClearQuickFillPendingAction = { quickFillPendingAction = null },
+        activePelangganList = activePelangganList,
+        effectiveTransaksiList = effectiveTransaksiList,
+        kurirList = kurirList,
+        effectiveIsKaryawan = effectiveIsKaryawan,
+        effectiveActiveKaryawan = effectiveActiveKaryawan,
+        depotProfile = depotProfile,
+        settlementReceiptTitle = settlementReceiptTitle,
+        viewModel = viewModel,
+        pelangganViewModel = pelangganViewModel,
+        transaksiViewModel = transaksiViewModel
+    )
 }
+

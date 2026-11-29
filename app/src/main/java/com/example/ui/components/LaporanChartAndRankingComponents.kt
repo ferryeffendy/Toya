@@ -1,0 +1,858 @@
+package com.example.ui.components
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.R
+import com.example.ui.icons.*
+import com.example.ui.icons.IconixtoIcons
+import com.example.ui.theme.OnRankBronze
+import com.example.ui.theme.OnRankGold
+import com.example.ui.theme.OnRankSilver
+import com.example.ui.theme.ToyaNumericTypography
+import com.example.ui.theme.ToyaRadius
+import com.example.ui.theme.ToyaSize
+import com.example.ui.theme.toyaColors
+import com.example.util.FinancialTrendPoint
+import com.example.util.FormatUtils
+import com.example.util.KasbonAgingSummary
+import com.example.util.KasbonLogDetail
+import com.example.util.LaporanFinanceCalculator
+import com.example.util.RankingEntryUi
+import com.example.util.RankingMetricsHelper
+import com.example.util.RankingSortMode
+import kotlin.math.roundToInt
+
+/**
+ * Grafik batang interaktif Tren Arus Kas (Harian atau Bulanan) menggunakan Compose Canvas + selector sentuh.
+ */
+@Composable
+fun LaporanTrendChartCard(
+    trendPoints: List<FinancialTrendPoint>,
+    isMonthly: Boolean,
+    profitColor: Color,
+    lossColor: Color
+) {
+    if (trendPoints.size < 2) return
+
+    val toyaColors = MaterialTheme.toyaColors
+    val visiblePoints = remember(trendPoints) {
+        if (trendPoints.size > 14) trendPoints.takeLast(14) else trendPoints
+    }
+    var selectedIdx by remember(visiblePoints) { mutableIntStateOf(visiblePoints.lastIndex) }
+    val safeSelectedIdx = selectedIdx.coerceIn(0, visiblePoints.lastIndex)
+    val selectedPoint = visiblePoints[safeSelectedIdx]
+    val maxVal = remember(visiblePoints) {
+        visiblePoints.maxOf { maxOf(it.kasMasuk, it.bebanKeluar) }.coerceAtLeast(1.0)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(ToyaRadius.bentoCard),
+        color = toyaColors.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    ToyaIconBadge(
+                        containerColor = toyaColors.pastelBlueCard,
+                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
+                        size = 40.dp,
+                        cornerRadius = ToyaRadius.sm
+                    ) {
+                        Icon(
+                            imageVector = IconixtoIcons.Linear.Timeline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = if (isMonthly) {
+                                stringResource(R.string.laporan_trend_title_monthly)
+                            } else {
+                                stringResource(R.string.laporan_trend_title_daily)
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.laporan_trend_subtitle),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(profitColor))
+                    Text(
+                        text = stringResource(R.string.laporan_trend_legend_in),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(lossColor))
+                    Text(
+                        text = stringResource(R.string.laporan_trend_legend_out),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Kartu detail titik terpilih
+            Surface(
+                shape = RoundedCornerShape(ToyaRadius.lg),
+                color = toyaColors.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(
+                                R.string.laporan_trend_selected_header_fmt,
+                                selectedPoint.fullDateLabel,
+                                selectedPoint.totalGalon
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = toyaColors.onPastelCard,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.laporan_trend_selected_breakdown,
+                                FormatUtils.formatRupiah(selectedPoint.kasMasuk),
+                                FormatUtils.formatRupiah(selectedPoint.bebanKeluar)
+                            ),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = toyaColors.onPastelCardMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = FormatUtils.formatRupiah(selectedPoint.labaBersih),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = com.example.ui.theme.ToyaNumericFontFamily,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (selectedPoint.labaBersih >= 0.0) profitColor else lossColor
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Batang grafik bergulir horizontal dengan bentuk kapsul membulat (Soft UI)
+            val scrollState = rememberScrollState()
+            val jtSuffix = stringResource(R.string.laporan_axis_million_suffix)
+            val rbSuffix = stringResource(R.string.laporan_axis_thousand_suffix)
+            val yMaxLabel = remember(maxVal, jtSuffix, rbSuffix) { formatCompactAxisRupiah(maxVal, jtSuffix, rbSuffix) }
+            val yMidLabel = remember(maxVal, jtSuffix, rbSuffix) { formatCompactAxisRupiah(maxVal * 0.5, jtSuffix, rbSuffix) }
+            val yZeroLabel = stringResource(R.string.laporan_chart_axis_zero)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(top = 6.dp, end = 8.dp)
+                        .height(100.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    horizontalAlignment = Alignment.End
+                ) {
+                    Text(
+                        text = yMaxLabel,
+                        style = ToyaNumericTypography.chartAxis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = yMidLabel,
+                        style = ToyaNumericTypography.chartAxis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                        maxLines = 1
+                    )
+                    Text(
+                        text = yZeroLabel,
+                        style = ToyaNumericTypography.chartAxis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                        maxLines = 1
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(scrollState),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    visiblePoints.forEachIndexed { index, point ->
+                        val isSelected = index == safeSelectedIdx
+                        val inFraction = (point.kasMasuk / maxVal).toFloat().coerceIn(0f, 1f)
+                        val outFraction = (point.bebanKeluar / maxVal).toFloat().coerceIn(0f, 1f)
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .widthIn(min = ToyaSize.touchTarget)
+                                .clip(RoundedCornerShape(ToyaRadius.lg))
+                                .background(
+                                    if (isSelected) {
+                                        toyaColors.pastelBlueCard
+                                    } else {
+                                        Color.Transparent
+                                    }
+                                )
+                                .semantics { selected = isSelected }
+                                .clickable(role = Role.RadioButton) { selectedIdx = index }
+                                .padding(vertical = 8.dp, horizontal = 6.dp)
+                                .testTag("trend_bar_$index")
+                        ) {
+                            Canvas(
+                                modifier = Modifier
+                                    .width(42.dp)
+                                    .height(100.dp)
+                            ) {
+                                val baseY = size.height
+                                val barWidth = (size.width * 0.38f).coerceAtLeast(10.dp.toPx())
+                                val gap = 4.dp.toPx()
+                                val startX = (size.width - (barWidth * 2f + gap)) / 2f
+                                val radius = CornerRadius(barWidth / 2f, barWidth / 2f)
+
+                                val inHeight = if (point.kasMasuk > 0.0) (inFraction * (baseY - 4.dp.toPx())).coerceAtLeast(barWidth) else 0f
+                                if (inHeight > 0f) {
+                                    drawRoundRect(
+                                        color = if (isSelected) profitColor else profitColor.copy(alpha = 0.55f),
+                                        topLeft = Offset(startX, baseY - inHeight),
+                                        size = Size(barWidth, inHeight),
+                                        cornerRadius = radius
+                                    )
+                                }
+
+                                val outHeight = if (point.bebanKeluar > 0.0) (outFraction * (baseY - 4.dp.toPx())).coerceAtLeast(barWidth) else 0f
+                                if (outHeight > 0f) {
+                                    drawRoundRect(
+                                        color = if (isSelected) lossColor else lossColor.copy(alpha = 0.55f),
+                                        topLeft = Offset(startX + barWidth + gap, baseY - outHeight),
+                                        size = Size(barWidth, outHeight),
+                                        cornerRadius = radius
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            Text(
+                                text = point.label,
+                                style = ToyaNumericTypography.chartAxis,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatCompactAxisRupiah(value: Double, jtSuffix: String, rbSuffix: String): String {
+    return when {
+        value >= 1_000_000.0 -> String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f%s", value / 1_000_000.0, jtSuffix)
+        value >= 1_000.0 -> "${(value / 1_000.0).roundToInt()}$rbSuffix"
+        else -> value.roundToInt().toString()
+    }
+}
+
+/**
+ * Kartu Kesehatan Umur Piutang Kasbon Aktif.
+ */
+@Composable
+fun LaporanAgingCard(
+    agingSummary: KasbonAgingSummary,
+    onOpenKasbonCustomers: () -> Unit
+) {
+    val toyaColors = MaterialTheme.toyaColors
+
+    if (agingSummary.totalActiveReceivable > 0.0 || agingSummary.totalActiveNotes > 0) {
+        Surface(
+            shape = RoundedCornerShape(ToyaRadius.bentoCard),
+            color = toyaColors.surfaceContainerLowest,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        ToyaIconBadge(
+                            containerColor = toyaColors.warningContainer,
+                            borderColor = toyaColors.warning.copy(alpha = 0.28f),
+                            size = 40.dp,
+                            cornerRadius = ToyaRadius.sm
+                        ) {
+                            Icon(
+                                imageVector = IconixtoIcons.Linear.Schedule,
+                                contentDescription = null,
+                                tint = toyaColors.warning,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.laporan_aging_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(R.string.pelanggan_kasbon_unpaid_count, agingSummary.totalActiveNotes),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Text(
+                        text = FormatUtils.formatRupiah(agingSummary.totalActiveReceivable),
+                        style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                        color = toyaColors.warning
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AgingBucketChip(
+                        title = stringResource(R.string.laporan_aging_bucket_0_7),
+                        count = agingSummary.bucket0To7Count,
+                        amount = agingSummary.bucket0To7Amount,
+                        containerColor = toyaColors.infoContainer,
+                        contentColor = toyaColors.onInfoContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                    AgingBucketChip(
+                        title = stringResource(R.string.laporan_aging_bucket_8_30),
+                        count = agingSummary.bucket8To30Count,
+                        amount = agingSummary.bucket8To30Amount,
+                        containerColor = toyaColors.warningContainer,
+                        contentColor = toyaColors.onWarningContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                    AgingBucketChip(
+                        title = stringResource(R.string.laporan_aging_bucket_over_30),
+                        count = agingSummary.bucketOver30Count,
+                        amount = agingSummary.bucketOver30Amount,
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                OutlinedButton(
+                    onClick = onOpenKasbonCustomers,
+                    shape = RoundedCornerShape(ToyaRadius.pill),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = toyaColors.warning),
+                    border = BorderStroke(1.dp, toyaColors.warning.copy(alpha = 0.5f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = ToyaSize.touchTarget)
+                        .testTag("btn_open_kasbon_from_laporan")
+                ) {
+                    Text(
+                        text = stringResource(R.string.laporan_aging_cta),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = IconixtoIcons.Linear.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AgingBucketChip(
+    title: String,
+    count: Int,
+    amount: Double,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(ToyaRadius.lg),
+        color = containerColor,
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelSmall,
+                color = contentColor.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            ToyaAdaptiveCurrencyText(
+                amount = amount,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = contentColor,
+                minFontSize = 12.sp,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                text = stringResource(R.string.laporan_aging_nota_count, count),
+                style = ToyaNumericTypography.chartAxis,
+                color = contentColor.copy(alpha = 0.85f)
+            )
+        }
+    }
+}
+
+/**
+ * Kartu peringkat penjualan per desa atau per kurir (menampilkan komisi kurir bila di tab Kurir).
+ */
+@Composable
+fun LaporanSalesRankingItemCard(
+    rank: Int,
+    entry: RankingEntryUi,
+    activityUnit: String,
+    sortMode: RankingSortMode,
+    showCommission: Boolean = false,
+    onClick: (() -> Unit)? = null
+) {
+    val toyaColors = MaterialTheme.toyaColors
+    val rankColor = when (rank) {
+        1 -> toyaColors.rankGold
+        2 -> toyaColors.rankSilver
+        3 -> toyaColors.rankBronze
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val shape = RoundedCornerShape(ToyaRadius.DEFAULT)
+    val shareText = RankingMetricsHelper.formatOmzetSharePercent(entry.omzetSharePercent)
+    val animatedProgress by animateFloatAsState(
+        targetValue = entry.progressFraction.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 450),
+        label = "rankingProgress"
+    )
+
+    Surface(
+        color = toyaColors.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = shape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .clip(shape)
+                        .clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                }
+            )
+            .testTag("item_laporan_ranking_$rank")
+    ) {
+        Column(modifier = Modifier.padding(13.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    val rankBadgeTextColor = when {
+                        rank <= 3 && toyaColors.isDark -> when (rank) {
+                            1 -> OnRankGold
+                            2 -> OnRankSilver
+                            else -> OnRankBronze
+                        }
+                        rank <= 3 -> MaterialTheme.colorScheme.onPrimary
+                        else -> rankColor
+                    }
+                    ToyaIconBadge(
+                        containerColor = if (rank <= 3) rankColor else rankColor.copy(alpha = 0.14f),
+                        borderColor = if (rank <= 3) rankColor else rankColor.copy(alpha = 0.14f),
+                        size = 34.dp,
+                        cornerRadius = ToyaRadius.sm
+                    ) {
+                        Text(
+                            text = "#$rank",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
+                            color = rankBadgeTextColor
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = entry.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(ToyaRadius.chip),
+                    color = if (sortMode == RankingSortMode.GALON) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        toyaColors.surfaceContainerLow
+                    },
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        HydroGalonIcon(
+                            tint = if (sortMode == RankingSortMode.GALON) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = "${FormatUtils.formatNumber(entry.totalGalon)} ${stringResource(R.string.unit_galon)}",
+                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
+                            color = if (sortMode == RankingSortMode.GALON) {
+                                toyaColors.onPastelCard
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (showCommission && entry.totalKomisi > 0.0) {
+                        stringResource(
+                            R.string.laporan_ranking_commission_meta,
+                            FormatUtils.formatNumber(entry.totalTransaksi),
+                            activityUnit,
+                            FormatUtils.formatRupiah(entry.totalKomisi)
+                        )
+                    } else {
+                        stringResource(
+                            R.string.laporan_ranking_share_meta,
+                            FormatUtils.formatNumber(entry.totalTransaksi),
+                            activityUnit,
+                            shareText
+                        )
+                    },
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                ToyaAdaptiveCurrencyText(
+                    amount = entry.totalPendapatan,
+                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (sortMode == RankingSortMode.OMZET) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    minFontSize = 12.sp,
+                    textAlign = TextAlign.End
+                )
+            }
+
+            Spacer(modifier = Modifier.height(7.dp))
+            LinearProgressIndicator(
+                progress = { animatedProgress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(CircleShape),
+                color = rankColor,
+                trackColor = toyaColors.waterTrack
+            )
+        }
+    }
+}
+
+/**
+ * Kartu satu baris catatan pelunasan kasbon di tab Pelunasan pada Laporan Keuangan.
+ */
+@Composable
+fun LaporanKasbonLogItemCard(
+    item: KasbonLogDetail,
+    profitColor: Color
+) {
+    val log = item.log
+    val toyaColors = MaterialTheme.toyaColors
+    val isNonCash = LaporanFinanceCalculator.isNonCashPaymentMethod(log.metode_bayar)
+    val badgeColor = if (isNonCash) toyaColors.info else profitColor
+
+    Surface(
+        shape = RoundedCornerShape(ToyaRadius.bentoCard),
+        color = toyaColors.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                ToyaIconBadge(
+                    containerColor = if (isNonCash) toyaColors.pastelBlueCard else toyaColors.successContainer,
+                    borderColor = badgeColor.copy(alpha = 0.24f),
+                    size = 42.dp,
+                    cornerRadius = ToyaRadius.sm
+                ) {
+                    Icon(
+                        imageVector = IconixtoIcons.Linear.ReceiptLong,
+                        contentDescription = null,
+                        tint = badgeColor,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = item.namaPelanggan,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "${FormatUtils.formatDateTimeUi(log.tanggal)} • ${FormatUtils.formatMetodeBayarLabel(log.metode_bayar)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (log.catatan.isNotBlank()) {
+                        Text(
+                            text = log.catatan,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(
+                horizontalAlignment = Alignment.End,
+                modifier = Modifier.widthIn(max = 136.dp)
+            ) {
+                ToyaAdaptiveCurrencyText(
+                    amount = log.jumlah_bayar,
+                    customText = "+ ${FormatUtils.formatRupiah(log.jumlah_bayar)}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = badgeColor,
+                    minFontSize = 12.sp,
+                    textAlign = TextAlign.End
+                )
+                Text(
+                    text = if (log.sisa_kasbon_sesudah <= 0.0) {
+                        stringResource(R.string.laporan_kasbon_log_lunas)
+                    } else {
+                        stringResource(
+                            R.string.laporan_kasbon_log_sisa,
+                            FormatUtils.formatRupiah(log.sisa_kasbon_sesudah)
+                        )
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (log.sisa_kasbon_sesudah <= 0.0) profitColor else toyaColors.warning,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Kartu placeholder saat daftar detail periode kosong pada tab aktif.
+ */
+@Composable
+fun LaporanEmptyPeriodListCard(
+    icon: ImageVector,
+    message: String
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.toyaColors.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(ToyaRadius.bentoCard),
+        shadowElevation = 0.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 28.dp, horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Surface(
+                shape = RoundedCornerShape(ToyaRadius.md),
+                color = MaterialTheme.toyaColors.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.size(52.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}

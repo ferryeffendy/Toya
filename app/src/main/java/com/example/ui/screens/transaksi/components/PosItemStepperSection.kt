@@ -1,5 +1,7 @@
 package com.example.ui.screens.transaksi.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +62,7 @@ import com.example.ui.theme.ToyaIconSize
 import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
+import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
 import com.example.util.FormatUtils
 
@@ -186,12 +189,31 @@ private fun PosProductSelectionGrid(
             ) {
                 pair.forEach { prod ->
                     val isSelected = prod.id == selectedProdukId
+                    val tileBg by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else toyaColors.surfaceContainerLow,
+                        animationSpec = tween(160),
+                        label = "pos_produk_bg_${prod.id}"
+                    )
+                    val tileBorder by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else borderColor,
+                        animationSpec = tween(160),
+                        label = "pos_produk_border_${prod.id}"
+                    )
+                    val tileContent by animateColorAsState(
+                        targetValue = if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        animationSpec = tween(160),
+                        label = "pos_produk_fg_${prod.id}"
+                    )
                     Surface(
                         shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else toyaColors.surfaceContainerLow,
+                        color = tileBg,
                         border = BorderStroke(
-                            1.dp,
-                            if (isSelected) MaterialTheme.colorScheme.primary else borderColor
+                            if (isSelected) 1.5.dp else 1.dp,
+                            tileBorder
                         ),
                         shadowElevation = 0.dp,
                         modifier = Modifier
@@ -199,7 +221,10 @@ private fun PosProductSelectionGrid(
                             .heightIn(min = ToyaSize.touchTarget)
                             .clip(RoundedCornerShape(ToyaRadius.pill))
                             .semantics { selected = isSelected }
-                            .clickable(role = Role.RadioButton) {
+                            .pressClickEffect(
+                                pressedScale = 0.96f,
+                                role = Role.RadioButton
+                            ) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSelectProduk(prod)
                             }
@@ -215,11 +240,7 @@ private fun PosProductSelectionGrid(
                         ) {
                             ProdukCategoryIcon(
                                 namaProduk = prod.nama_produk,
-                                tint = if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
+                                tint = tileContent,
                                 modifier = Modifier.size(ToyaIconSize.md)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -227,11 +248,7 @@ private fun PosProductSelectionGrid(
                                 text = prod.nama_produk,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
+                                color = tileContent,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

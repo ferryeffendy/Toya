@@ -67,6 +67,8 @@ data class ToyaExtendedColors(
     val rankSilver: Color,
     val rankBronze: Color,
     val onHero: Color,
+    val onHeroMuted: Color,
+    val heroEmeraldDot: Color,
     val onHeader: Color,
     val onHeaderSubtitle: Color,
     val onHeaderMuted: Color,
@@ -83,6 +85,7 @@ data class ToyaExtendedColors(
     val onHeaderPanel: Color,
     val onHeaderPanelMuted: Color,
     val iconSurface: Color,
+    val heroCardSurface: Color,
     val surfaceContainerLowest: Color,
     val surfaceContainerLow: Color,
     val surfaceContainer: Color,
@@ -107,6 +110,9 @@ data class ToyaExtendedColors(
     val pastelNeutralCard: Color,
     val onPastelCard: Color,
     val onPastelCardMuted: Color,
+    val snackbarSurface: Color,
+    val onSnackbarSurface: Color,
+    val snackbarAction: Color,
     val isDark: Boolean
 )
 
@@ -138,6 +144,8 @@ private val LightExtendedColors = ToyaExtendedColors(
     rankSilver = RankSilver,
     rankBronze = RankBronze,
     onHero = HeroOnSurface,
+    onHeroMuted = HeroOnSurfaceMuted,
+    heroEmeraldDot = HeroGlowEmeraldSoft,
     onHeader = StitchOnHeaderLight,
     onHeaderSubtitle = StitchOnHeaderSubtitleLight,
     onHeaderMuted = StitchOnHeaderSubtitleLight,
@@ -154,6 +162,7 @@ private val LightExtendedColors = ToyaExtendedColors(
     onHeaderPanel = StitchOnHeaderPanelLight,
     onHeaderPanelMuted = StitchOnHeaderPanelMutedLight,
     iconSurface = StitchIconSurfaceLight,
+    heroCardSurface = HeroCardSurfaceLight,
     surfaceContainerLowest = StitchSurfaceContainerLowestLight,
     surfaceContainerLow = StitchSurfaceContainerLowLight,
     surfaceContainer = StitchSurfaceContainerLight,
@@ -178,6 +187,9 @@ private val LightExtendedColors = ToyaExtendedColors(
     pastelNeutralCard = StitchSurfaceContainerLowLight,
     onPastelCard = OnSurfaceLight,
     onPastelCardMuted = OnSurfaceVariantLight,
+    snackbarSurface = SnackbarSurfaceLight,
+    onSnackbarSurface = OnSnackbarSurfaceLight,
+    snackbarAction = SnackbarActionLight,
     isDark = false
 )
 
@@ -203,12 +215,14 @@ private val DarkExtendedColors = ToyaExtendedColors(
     waterTrack = AquaProgressTrackDark,
     oceanHeroStart = AquaOceanHeroStartDark,
     oceanHeroEnd = AquaOceanHeroEndDark,
-    oceanWaveBack = AquaOceanWaveBack,
-    oceanWaveFront = AquaOceanWaveFront,
+    oceanWaveBack = AquaOceanWaveBackDark,
+    oceanWaveFront = AquaOceanWaveFrontDark,
     rankGold = RankGoldDark,
     rankSilver = RankSilverDark,
     rankBronze = RankBronzeDark,
     onHero = HeroOnSurface,
+    onHeroMuted = HeroOnSurfaceMuted,
+    heroEmeraldDot = SuccessDark,
     onHeader = StitchOnHeaderDark,
     onHeaderSubtitle = StitchOnHeaderSubtitleDark,
     onHeaderMuted = StitchOnHeaderSubtitleDark,
@@ -216,7 +230,7 @@ private val DarkExtendedColors = ToyaExtendedColors(
     heroEmeraldAccent = SuccessDark,
     heroAmberAccent = WarningDark,
     heroRoseAccent = ErrorDark,
-    heroCyanAccent = PrimaryDark,
+    heroCyanAccent = SecondaryDark,
     heroTrackText = OnSurfaceDark,
     headerStart = StitchHeaderStartDark,
     headerEnd = StitchHeaderEndDark,
@@ -225,6 +239,7 @@ private val DarkExtendedColors = ToyaExtendedColors(
     onHeaderPanel = StitchOnHeaderPanelDark,
     onHeaderPanelMuted = StitchOnHeaderPanelMutedDark,
     iconSurface = StitchIconSurfaceDark,
+    heroCardSurface = HeroCardSurfaceDark,
     surfaceContainerLowest = StitchSurfaceContainerLowestDark,
     surfaceContainerLow = StitchSurfaceContainerLowDark,
     surfaceContainer = StitchSurfaceContainerDark,
@@ -249,6 +264,9 @@ private val DarkExtendedColors = ToyaExtendedColors(
     pastelNeutralCard = StitchSurfaceContainerLowDark,
     onPastelCard = OnSurfaceDark,
     onPastelCardMuted = OnSurfaceVariantDark,
+    snackbarSurface = SnackbarSurfaceDark,
+    onSnackbarSurface = OnSnackbarSurfaceDark,
+    snackbarAction = SnackbarActionDark,
     isDark = true
 )
 

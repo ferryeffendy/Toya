@@ -65,6 +65,7 @@ import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.toyaColors
 import com.example.util.FormatUtils
 import com.example.util.KaryawanScopeHelper
+import com.example.util.PaymentMethodHelper
 import com.example.util.ToyaReceiptHelper
 import com.example.viewmodel.ActiveReceiptDialog
 import com.example.viewmodel.TransaksiViewModel
@@ -302,11 +303,23 @@ internal fun TransaksiHistoryCard(
                         Text(
                             text = when {
                                 isDeletedTx -> stringResource(R.string.tx_history_deleted_no_revenue)
-                                isKasbon && detail.transaksi.uangMuka > 0L -> stringResource(
-                                    R.string.tx_history_dp_and_remaining,
-                                    FormatUtils.formatRupiah(detail.transaksi.uangMuka.toDouble()),
-                                    FormatUtils.formatRupiah(detail.transaksi.remainingKasbonAmount())
-                                )
+                                isKasbon && detail.transaksi.uangMuka > 0L -> {
+                                    val dpChannel = PaymentMethodHelper.extractChannel(detail.transaksi.metode_bayar)
+                                    if (dpChannel != PaymentMethodHelper.METHOD_CASH) {
+                                        stringResource(
+                                            R.string.tx_history_dp_channel_and_remaining,
+                                            FormatUtils.formatMetodeBayarLabel(dpChannel),
+                                            FormatUtils.formatRupiah(detail.transaksi.uangMuka.toDouble()),
+                                            FormatUtils.formatRupiah(detail.transaksi.remainingKasbonAmount())
+                                        )
+                                    } else {
+                                        stringResource(
+                                            R.string.tx_history_dp_and_remaining,
+                                            FormatUtils.formatRupiah(detail.transaksi.uangMuka.toDouble()),
+                                            FormatUtils.formatRupiah(detail.transaksi.remainingKasbonAmount())
+                                        )
+                                    }
+                                }
                                 isKasbon -> stringResource(R.string.tx_history_unpaid_kasbon)
                                 else -> FormatUtils.formatMetodeBayarLabel(detail.transaksi.metode_bayar)
                             },

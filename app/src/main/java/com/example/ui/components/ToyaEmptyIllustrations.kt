@@ -7,13 +7,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -70,7 +73,8 @@ fun ToyaEmptyIllustration(
         drawHydroCalibrationBackdrop(
             panelHalo = haloFill,
             gridColor = gridColor,
-            accentColor = primaryColor
+            accentColor = primaryColor,
+            toskaAccent = colorScheme.secondary
         )
         when (type) {
             ToyaEmptyType.LAPORAN -> drawLaporanInstrument(
@@ -128,17 +132,65 @@ fun ToyaEmptyIllustration(
 private fun DrawScope.drawHydroCalibrationBackdrop(
     panelHalo: Color,
     gridColor: Color,
-    accentColor: Color
+    accentColor: Color,
+    toskaAccent: Color
 ) {
     val w = size.width
     val h = size.height
     val hairline = 1.dp.toPx()
 
-    // Soft Organic Air backdrop plate
-    val plateTl = Offset(w * 0.14f, h * 0.10f)
-    val plateSz = Size(w * 0.72f, h * 0.80f)
-    val plateCr = CornerRadius(14.dp.toPx(), 14.dp.toPx())
+    // Soft Organic Air backdrop plate with subtle azure-to-toska water wave shimmer
+    val plateTl = Offset(w * 0.12f, h * 0.08f)
+    val plateSz = Size(w * 0.76f, h * 0.84f)
+    val plateCorner = 16.dp.toPx()
+    val plateCr = CornerRadius(plateCorner, plateCorner)
+    val platePath = Path().apply {
+        addRoundRect(
+            RoundRect(
+                left = plateTl.x,
+                top = plateTl.y,
+                right = plateTl.x + plateSz.width,
+                bottom = plateTl.y + plateSz.height,
+                cornerRadius = plateCr
+            )
+        )
+    }
+
     drawRoundRect(color = panelHalo, topLeft = plateTl, size = plateSz, cornerRadius = plateCr)
+    clipPath(platePath) {
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    toskaAccent.copy(alpha = 0.14f),
+                    Color.Transparent
+                ),
+                center = Offset(w * 0.76f, h * 0.24f),
+                radius = w * 0.42f
+            ),
+            radius = w * 0.42f,
+            center = Offset(w * 0.76f, h * 0.24f)
+        )
+        val softWave = Path().apply {
+            moveTo(plateTl.x, plateTl.y + plateSz.height * 0.76f)
+            cubicTo(
+                w * 0.34f, plateTl.y + plateSz.height * 0.66f,
+                w * 0.62f, plateTl.y + plateSz.height * 0.86f,
+                plateTl.x + plateSz.width, plateTl.y + plateSz.height * 0.72f
+            )
+            lineTo(plateTl.x + plateSz.width, plateTl.y + plateSz.height)
+            lineTo(plateTl.x, plateTl.y + plateSz.height)
+            close()
+        }
+        drawPath(
+            path = softWave,
+            brush = Brush.horizontalGradient(
+                colors = listOf(
+                    accentColor.copy(alpha = 0.10f),
+                    toskaAccent.copy(alpha = 0.16f)
+                )
+            )
+        )
+    }
     drawRoundRect(
         color = gridColor,
         topLeft = plateTl,
@@ -151,12 +203,12 @@ private fun DrawScope.drawHydroCalibrationBackdrop(
     drawCircle(
         color = accentColor.copy(alpha = 0.45f),
         radius = 2.2.dp.toPx(),
-        center = Offset(w * 0.21f, h * 0.20f)
+        center = Offset(w * 0.19f, h * 0.18f)
     )
     drawCircle(
-        color = accentColor.copy(alpha = 0.25f),
-        radius = 1.8.dp.toPx(),
-        center = Offset(w * 0.79f, h * 0.20f)
+        color = toskaAccent.copy(alpha = 0.38f),
+        radius = 2.0.dp.toPx(),
+        center = Offset(w * 0.81f, h * 0.18f)
     )
 }
 

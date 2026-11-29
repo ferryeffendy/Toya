@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -144,10 +145,10 @@ fun ToyaFormBottomSheet(
             ) {
                 Box(
                     modifier = Modifier
-                        .width(42.dp)
+                        .width(38.dp)
                         .height(4.dp)
                         .background(
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.90f),
                             shape = RoundedCornerShape(ToyaRadius.pill)
                         )
                 )
@@ -223,7 +224,7 @@ fun ToyaFormBottomSheet(
 
             HorizontalDivider(
                 thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
             )
 
             Column(
@@ -238,7 +239,7 @@ fun ToyaFormBottomSheet(
 
             HorizontalDivider(
                 thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
             )
 
             Row(
@@ -248,10 +249,30 @@ fun ToyaFormBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 val actionShape = RoundedCornerShape(ToyaRadius.pill)
+                val toyaColors = MaterialTheme.toyaColors
+                val useOceanGradient = confirmContainerColor == MaterialTheme.colorScheme.primary
+                val confirmGradientBrush = remember(
+                    toyaColors.oceanHeroStart,
+                    toyaColors.oceanHeroEnd,
+                    confirmEnabled
+                ) {
+                    if (confirmEnabled) {
+                        Brush.horizontalGradient(
+                            colors = listOf(toyaColors.oceanHeroStart, toyaColors.oceanHeroEnd)
+                        )
+                    } else {
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                toyaColors.oceanHeroStart.copy(alpha = 0.38f),
+                                toyaColors.oceanHeroEnd.copy(alpha = 0.38f)
+                            )
+                        )
+                    }
+                }
                 OutlinedButton(
                     onClick = onDismiss,
                     shape = actionShape,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
@@ -270,15 +291,30 @@ fun ToyaFormBottomSheet(
                     .weight(1.35f)
                     .heightIn(min = ToyaSize.touchTarget)
                     .clip(actionShape)
+                    .then(if (useOceanGradient) Modifier.background(confirmGradientBrush) else Modifier)
                     .let { if (confirmTestTag != null) it.testTag(confirmTestTag) else it }
                 Button(
                     onClick = onConfirm,
                     enabled = confirmEnabled,
                     shape = actionShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = confirmContainerColor,
-                        contentColor = confirmContentColor
-                    ),
+                    colors = if (useOceanGradient) {
+                        ButtonDefaults.buttonColors(
+                            containerColor = Color.Transparent,
+                            disabledContainerColor = Color.Transparent,
+                            contentColor = toyaColors.onHero,
+                            disabledContentColor = toyaColors.onHero.copy(alpha = 0.72f)
+                        )
+                    } else {
+                        ButtonDefaults.buttonColors(
+                            containerColor = confirmContainerColor,
+                            contentColor = confirmContentColor
+                        )
+                    },
+                    elevation = if (useOceanGradient) {
+                        ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp)
+                    } else {
+                        ButtonDefaults.buttonElevation()
+                    },
                     modifier = confirmModifier
                 ) {
                     Text(

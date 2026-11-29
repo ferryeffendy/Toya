@@ -183,8 +183,20 @@ class OfflineSyncQueueUnitTest {
             sisaKasbon = 6_000L
         ).toInt()
 
-        // Simulate legacy bug state where customer already paid Rp 15.000 (sisa_kasbon = 3.000),
-        // but both transaction notes remained Kasbon (12.000 + 6.000 = 18.000)
+        // Simulate legacy bug state where customer already paid Rp 15.000 (sisa_kasbon = 3.000)
+        // with an unallocated legacy KasbonLog, while both transaction notes remained Kasbon (12.000 + 6.000 = 18.000)
+        db.kasbonLogDao().insert(
+            com.example.data.entity.KasbonLog(
+                id_pelanggan = pelangganId,
+                tanggal = 2_500L,
+                jumlah_bayar = 15_000.0,
+                sisa_kasbon_sebelum = 18_000.0,
+                sisa_kasbon_sesudah = 3_000.0,
+                metode_bayar = "Cash",
+                catatan = "Pelunasan Kasbon (Cash)",
+                transaksiSyncIds = ""
+            )
+        )
         db.pelangganDao().setKasbon(pelangganId, 3_000.0)
 
         val reconciledCount = repo.reconcileKasbonDiscrepancies()

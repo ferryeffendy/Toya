@@ -47,6 +47,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
@@ -183,137 +186,20 @@ fun DashboardScreen(
         val precomputed by viewModel.dashboardSummaryUiState.collectAsStateWithLifecycle()
         precomputed
     } else {
-        val scopedTransactionsFromVm by transaksiViewModel.scopedTransaksi.collectAsStateWithLifecycle()
-        val scopedPelangganFromVm by pelangganViewModel.scopedPelanggan.collectAsStateWithLifecycle()
-        val allKasbonLogsFromVm by pelangganViewModel.allKasbonLogs.collectAsStateWithLifecycle()
-        val scopedPengeluaranFromVm by laporanViewModel.scopedPengeluaran.collectAsStateWithLifecycle()
-        val allProdukFromVm by viewModel.allProduk.collectAsStateWithLifecycle()
-        val allKurirFromVm by viewModel.allKurir.collectAsStateWithLifecycle()
-        val activeKaryawanFromVm by viewModel.activeKaryawan.collectAsStateWithLifecycle()
-
-        val effectiveActiveKaryawan = activeKaryawan ?: activeKaryawanFromVm
-        val rawTransaksiList = transaksiList ?: scopedTransactionsFromVm
-        val rawPelangganList = pelangganList ?: scopedPelangganFromVm
-        val roleScopedTransaksiList = remember(rawTransaksiList, isKaryawan, effectiveActiveKaryawan) {
-            KaryawanScopeHelper.filterTransaksiForRole(rawTransaksiList, isKaryawan, effectiveActiveKaryawan)
-        }
-        val roleScopedPelangganList = remember(rawPelangganList, isKaryawan, effectiveActiveKaryawan) {
-            KaryawanScopeHelper.filterPelangganForRole(rawPelangganList, isKaryawan, effectiveActiveKaryawan)
-        }
-        val effectiveTransaksiList = remember(roleScopedTransaksiList) {
-            roleScopedTransaksiList.filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
-        }
-        val effectivePelangganList = remember(roleScopedPelangganList) {
-            roleScopedPelangganList.filter { !KaryawanScopeHelper.isSoftDeletedPelanggan(it) }
-        }
-        val effectivePengeluaranList = if (isKaryawan) emptyList() else (pengeluaranList ?: scopedPengeluaranFromVm)
-
-        val todayStart = remember(currentDateTick) { FormatUtils.getStartOfDay() }
-        val todayEnd = remember(todayStart) { FormatUtils.getEndOfDay(todayStart) }
-
-        val todayTransactions = remember(effectiveTransaksiList, todayStart, todayEnd) {
-            effectiveTransaksiList.filter { it.transaksi.tanggal in todayStart..todayEnd }
-        }
-        val ownedPelangganIds = remember(effectivePelangganList) {
-            effectivePelangganList.mapTo(hashSetOf()) { it.id }
-        }
-        val karyawanMetrics = remember(
-            rawTransaksiList,
-            effectiveActiveKaryawan,
-            currentDateTick,
-            allKasbonLogsFromVm,
-            ownedPelangganIds,
-            isKaryawan
-        ) {
-            KaryawanScopeHelper.summarizeKaryawanDashboardMetrics(
-                transaksiList = rawTransaksiList,
-                activeKurir = effectiveActiveKaryawan,
-                kasbonLogs = allKasbonLogsFromVm,
-                ownedPelangganIds = ownedPelangganIds,
-                isKaryawan = isKaryawan
-            )
-        }
-        val todaySummary = remember(
-            roleScopedTransaksiList,
-            effectivePengeluaranList,
-            allKasbonLogsFromVm,
-            effectivePelangganList,
-            todayStart,
-            todayEnd
-        ) {
-            LaporanFinanceCalculator.summarizePeriod(
-                allTransaksi = roleScopedTransaksiList,
-                allPengeluaran = effectivePengeluaranList,
-                allKasbonLogs = allKasbonLogsFromVm,
-                allPelanggan = effectivePelangganList,
-                startTime = todayStart,
-                endTime = todayEnd
-            )
-        }
-        val effectiveUiModels = remember(
-            pelangganUiModels,
-            scopedPelangganUiModelsFromVm,
-            effectivePelangganList,
-            effectiveTransaksiList
-        ) {
-            pelangganUiModels
-                ?: if (pelangganList == null && transaksiList == null) {
-                    scopedPelangganUiModelsFromVm
-                } else {
-                    pelangganViewModel.getPelangganUiModels(effectivePelangganList, effectiveTransaksiList)
-                }
-        }
-        remember(
-            todaySummary,
-            todayTransactions,
-            effectiveUiModels,
-            effectivePelangganList,
-            roleScopedTransaksiList,
-            allKurirFromVm,
-            allProdukFromVm,
-            karyawanMetrics,
-            allKasbonLogsFromVm,
-            isKaryawan
-        ) {
-            val ownerMarginInt = if (todaySummary.totalKasMasuk > 0.0) {
-                todaySummary.marginLabaPersen.roundToInt().coerceIn(0, 100)
-            } else {
-                0
-            }
-            val marginPercentText = LaporanFinanceCalculator.formatDashboardMarginPercent(
-                totalKasMasuk = todaySummary.totalKasMasuk,
-                marginLabaPersen = todaySummary.marginLabaPersen
-            )
-            val (overrideMonthGalon, overrideProjectedGalon) = LaporanFinanceCalculator.calculateMonthlyGallonProjection(
-                allTransaksi = effectiveTransaksiList
-            )
-            val overrideSevenDayTrend = LaporanFinanceCalculator.buildSevenDayDashboardTrend(
-                allTransaksi = roleScopedTransaksiList,
-                allKasbonLogs = if (isKaryawan) emptyList() else allKasbonLogsFromVm
-            )
-            DashboardSummaryUiState(
-                todayKasMasuk = todaySummary.totalKasMasuk,
-                todayLabaBersih = todaySummary.labaBersih,
-                todayPengeluaran = todaySummary.totalPengeluaran,
-                ownerMarginPercent = ownerMarginInt,
-                marginPercentText = marginPercentText,
-                todayGallons = todayTransactions.sumOf { it.transaksi.jumlah },
-                todayOrderCount = todayTransactions.size,
-                monthGallons = overrideMonthGalon,
-                projectedMonthGallons = overrideProjectedGalon,
-                totalPiutangAktif = effectiveUiModels
-                    .asSequence()
-                    .filter { !KaryawanScopeHelper.isSoftDeletedPelanggan(it.pelanggan) }
-                    .sumOf { it.pelanggan.sisa_kasbon.coerceAtLeast(0.0) },
-                customerCountText = FormatUtils.formatNumber(effectivePelangganList.size),
-                activeKurirCount = allKurirFromVm.count { !it.isDeleted && it.akses_aktif },
-                produkCount = allProdukFromVm.size,
-                activeTransaksiCount = effectiveTransaksiList.size,
-                activePelangganCount = effectivePelangganList.size,
-                karyawanMetrics = karyawanMetrics,
-                sevenDayTrend = overrideSevenDayTrend
-            )
-        }
+        rememberDashboardOverrideSummaryState(
+            viewModel = viewModel,
+            transaksiViewModel = transaksiViewModel,
+            pelangganViewModel = pelangganViewModel,
+            laporanViewModel = laporanViewModel,
+            transaksiList = transaksiList,
+            pelangganList = pelangganList,
+            pengeluaranList = pengeluaranList,
+            pelangganUiModels = pelangganUiModels,
+            scopedPelangganUiModelsFromVm = scopedPelangganUiModelsFromVm,
+            isKaryawan = isKaryawan,
+            activeKaryawan = activeKaryawan,
+            currentDateTick = currentDateTick
+        )
     }
 
     var showKaryawanSignOutDialog by remember { mutableStateOf(false) }
@@ -402,8 +288,15 @@ fun DashboardScreen(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val fontScale = density.fontScale
+        val isTwoColumnDashboard = maxWidth >= ToyaBreakpoint.mediumMax
+        val dashboardMaxWidth = if (isTwoColumnDashboard) {
+            ToyaBreakpoint.contentMaxWidth
+        } else {
+            ToyaBreakpoint.sheetMaxWidth
+        }
         val isUltraCompact = maxHeight < 540.dp
-        val isCompactScreen = isUltraCompact || maxHeight < 700.dp || maxWidth < 360.dp || fontScale >= 1.15f
+        val isCompactScreen = !isTwoColumnDashboard &&
+            (isUltraCompact || maxHeight < 700.dp || maxWidth < 360.dp || fontScale >= 1.15f)
         val sectionGap = when {
             isUltraCompact -> 6.dp
             isCompactScreen -> ToyaCardDefaults.itemGap
@@ -438,6 +331,7 @@ fun DashboardScreen(
                     null
                 },
                 isCompact = isCompactScreen,
+                maxContentWidth = dashboardMaxWidth,
                 dateText = todayDateText,
                 hasMaintenanceReminder = hasHeaderMaintenanceDot,
                 onIdentityClick = if (!isKaryawan && depotProfile.isOwnerRole()) {
@@ -464,16 +358,113 @@ fun DashboardScreen(
                 ) {
                     val scrollState = rememberScrollState()
 
+                    val netProfitAmount = if (isKaryawan) karyawanMetrics.komisiHariIni else summaryState.todayLabaBersih
+                    val revenueAmount = if (isKaryawan) karyawanMetrics.setoranTunaiHariIni else summaryState.todayKasMasuk
+                    val todayGallons = if (isKaryawan) karyawanMetrics.galonHariIni else summaryState.todayGallons
+                    val ordersCount = if (isKaryawan) karyawanMetrics.pesananHariIni else summaryState.todayOrderCount
+                    val isProfitNegative = !isKaryawan && netProfitAmount < 0.0
+                    val effectiveMonthlyGallonEstimate = if (summaryState.projectedMonthGallons > 0) {
+                        summaryState.projectedMonthGallons
+                    } else {
+                        summaryState.monthGallons
+                    }
+
+                    val todayHeroSection: @Composable () -> Unit = {
+                        BentoTodayFinancialHeroCard(
+                            isKaryawan = isKaryawan,
+                            netProfitAmount = netProfitAmount,
+                            revenueAmount = revenueAmount,
+                            todayGallons = todayGallons,
+                            todayOrderCount = ordersCount,
+                            marginPercentText = summaryState.marginPercentText,
+                            isProfitNegative = isProfitNegative,
+                            trendDeltaPercent = summaryState.sevenDayTrend.deltaPercent?.roundToInt(),
+                            hasTrendHistory = summaryState.sevenDayTrend.totalGalon7d > 0 ||
+                                summaryState.sevenDayTrend.totalKasMasuk7d > 0.0 ||
+                                summaryState.sevenDayTrend.previous7dKasMasuk >= 1.0,
+                            isCompact = isCompactScreen,
+                            onClick = {
+                                if (isKaryawan) {
+                                    transaksiViewModel.openRiwayatHariIni()
+                                    onNavigateToTransaksi()
+                                } else {
+                                    laporanViewModel.setLaporanPeriode(LaporanPeriode.HARI_INI)
+                                    onNavigateToLaporan()
+                                }
+                            }
+                        )
+                    }
+
+                    val kasirActionSection: @Composable () -> Unit = {
+                        BentoKasirActionCard(
+                            todayOrderCount = ordersCount,
+                            monthlyGallonEstimate = effectiveMonthlyGallonEstimate,
+                            isCompact = isCompactScreen,
+                            onRecordSaleClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                transaksiViewModel.setTransaksiTab(0)
+                                onNavigateToTransaksi()
+                            }
+                        )
+                    }
+
+                    val piutangAndJadwalSection: @Composable () -> Unit = {
+                        BentoPiutangAndJadwalRow(
+                            totalPiutangAktif = summaryState.totalPiutangAktif,
+                            kasbonCustomerCount = kasbonCustomerCount,
+                            jadwalSummary = jadwalSummary,
+                            isCompact = isCompactScreen,
+                            onPiutangCardClick = {
+                                pelangganViewModel.setPelangganTab(if (kasbonCustomerCount > 0) 1 else 0)
+                                onNavigateToPelanggan()
+                            },
+                            onJadwalCardClick = {
+                                pelangganViewModel.setPelangganTab(2)
+                                onNavigateToPelanggan()
+                            }
+                        )
+                    }
+
+                    val tdsMeterSection: @Composable () -> Unit = {
+                        BentoHorizontalTdsMeterCard(
+                            snapshot = tdsSnapshot,
+                            isKaryawan = isKaryawan,
+                            isCompact = isCompactScreen,
+                            onBarClick = {
+                                if (!isKaryawan) {
+                                    perawatanViewModel.openPerawatanCekMembran()
+                                }
+                            },
+                            onQuickInputClick = {
+                                showQuickTdsDialog = true
+                            }
+                        )
+                    }
+
+                    val operationalSection: @Composable () -> Unit = {
+                        if (!isKaryawan) {
+                            BentoOperationalSection(
+                                produkCount = summaryState.produkCount,
+                                activeKurirCount = summaryState.activeKurirCount,
+                                perawatanReminders = perawatanRemindersFromVm,
+                                isCompact = isCompactScreen,
+                                onProdukClick = onNavigateToProduk,
+                                onKurirClick = onNavigateToKurir,
+                                onPerawatanClick = onNavigateToPerawatan
+                            )
+                        }
+                    }
+
                     Column(
                         modifier = Modifier
-                            .widthIn(max = ToyaBreakpoint.sheetMaxWidth)
+                            .widthIn(max = dashboardMaxWidth)
                             .fillMaxWidth()
                             .verticalScroll(scrollState)
                             .padding(
                                 start = ToyaSpacing.pageHorizontal,
                                 end = ToyaSpacing.pageHorizontal,
-                                top = if (isCompactScreen) 4.dp else 8.dp,
-                                bottom = if (isCompactScreen) 8.dp else 14.dp
+                                top = if (isCompactScreen) 6.dp else ToyaSpacing.pageTop,
+                                bottom = if (isCompactScreen) ToyaSpacing.sm else ToyaSpacing.listBottom
                             ),
                         verticalArrangement = Arrangement.spacedBy(sectionGap)
                     ) {
@@ -497,7 +488,9 @@ fun DashboardScreen(
                                         color = MaterialTheme.colorScheme.errorContainer,
                                         border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
                                         shadowElevation = ToyaCardDefaults.elevation,
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .semantics { liveRegion = LiveRegionMode.Assertive }
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -528,96 +521,45 @@ fun DashboardScreen(
                             }
                         }
 
-                        // 1. Kartu Ringkasan Hari Ini (Laba Bersih + Omzet Masuk + Pil Galon/Margin + Tren 7h)
-                        val netProfitAmount = if (isKaryawan) karyawanMetrics.komisiHariIni else summaryState.todayLabaBersih
-                        val revenueAmount = if (isKaryawan) karyawanMetrics.setoranTunaiHariIni else summaryState.todayKasMasuk
-                        val todayGallons = if (isKaryawan) karyawanMetrics.galonHariIni else summaryState.todayGallons
-                        val ordersCount = if (isKaryawan) karyawanMetrics.pesananHariIni else summaryState.todayOrderCount
-                        val isProfitNegative = !isKaryawan && netProfitAmount < 0.0
-
-                        BentoTodayFinancialHeroCard(
-                            isKaryawan = isKaryawan,
-                            netProfitAmount = netProfitAmount,
-                            revenueAmount = revenueAmount,
-                            todayGallons = todayGallons,
-                            todayOrderCount = ordersCount,
-                            marginPercentText = summaryState.marginPercentText,
-                            isProfitNegative = isProfitNegative,
-                            trendDeltaPercent = summaryState.sevenDayTrend.deltaPercent?.roundToInt(),
-                            hasTrendHistory = summaryState.sevenDayTrend.totalGalon7d > 0 ||
-                                summaryState.sevenDayTrend.totalKasMasuk7d > 0.0 ||
-                                summaryState.sevenDayTrend.previous7dKasMasuk >= 1.0,
-                            isCompact = isCompactScreen,
-                            onClick = {
-                                if (isKaryawan) {
-                                    transaksiViewModel.openRiwayatHariIni()
-                                    onNavigateToTransaksi()
-                                } else {
-                                    laporanViewModel.setLaporanPeriode(LaporanPeriode.HARI_INI)
-                                    onNavigateToLaporan()
+                        if (isTwoColumnDashboard) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("dashboard_bento_two_column"),
+                                horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1.08f),
+                                    verticalArrangement = Arrangement.spacedBy(sectionGap)
+                                ) {
+                                    todayHeroSection()
+                                    piutangAndJadwalSection()
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(sectionGap)
+                                ) {
+                                    kasirActionSection()
+                                    tdsMeterSection()
+                                    operationalSection()
                                 }
                             }
-                        )
-
-                        // 2. Kartu Aksi Utama Kasir Penjualan + Tombol Catat Nota Baru (prioritas utama di viewport pertama)
-                        val effectiveMonthlyGallonEstimate = if (summaryState.projectedMonthGallons > 0) {
-                            summaryState.projectedMonthGallons
                         } else {
-                            summaryState.monthGallons
-                        }
-                        BentoKasirActionCard(
-                            todayOrderCount = ordersCount,
-                            monthlyGallonEstimate = effectiveMonthlyGallonEstimate,
-                            isCompact = isCompactScreen,
-                            onRecordSaleClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                transaksiViewModel.setTransaksiTab(0)
-                                onNavigateToTransaksi()
-                            }
-                        )
+                            // 1. Kartu Ringkasan Hari Ini (Laba Bersih + Omzet Masuk + Pil Galon/Margin + Tren 7h)
+                            todayHeroSection()
 
-                        // 3. Pasangan Kartu Metrik Sekunder (Piutang Aktif & Jadwal Isi Ulang Follow-Up CRM)
-                        BentoPiutangAndJadwalRow(
-                            totalPiutangAktif = summaryState.totalPiutangAktif,
-                            kasbonCustomerCount = kasbonCustomerCount,
-                            jadwalSummary = jadwalSummary,
-                            isCompact = isCompactScreen,
-                            onPiutangCardClick = {
-                                pelangganViewModel.setPelangganTab(if (kasbonCustomerCount > 0) 1 else 0)
-                                onNavigateToPelanggan()
-                            },
-                            onJadwalCardClick = {
-                                pelangganViewModel.setPelangganTab(2)
-                                onNavigateToPelanggan()
-                            }
-                        )
+                            // 2. Kartu Aksi Utama Kasir Penjualan + Tombol Catat Nota Baru
+                            kasirActionSection()
 
-                        // 4. Horizontal TDS Meter Bar 3-Zona + Tombol Update Cepat "Catat TDS"
-                        BentoHorizontalTdsMeterCard(
-                            snapshot = tdsSnapshot,
-                            isKaryawan = isKaryawan,
-                            isCompact = isCompactScreen,
-                            onBarClick = {
-                                if (!isKaryawan) {
-                                    perawatanViewModel.openPerawatanCekMembran()
-                                }
-                            },
-                            onQuickInputClick = {
-                                showQuickTdsDialog = true
-                            }
-                        )
+                            // 3. Pasangan Kartu Metrik Sekunder (Piutang Aktif & Jadwal Isi Ulang Follow-Up CRM)
+                            piutangAndJadwalSection()
 
-                        // 5. Operasional Depot 3 Kolom (Produk, Kurir, Rawat RO)
-                        if (!isKaryawan) {
-                            BentoOperationalSection(
-                                produkCount = summaryState.produkCount,
-                                activeKurirCount = summaryState.activeKurirCount,
-                                perawatanReminders = perawatanRemindersFromVm,
-                                isCompact = isCompactScreen,
-                                onProdukClick = onNavigateToProduk,
-                                onKurirClick = onNavigateToKurir,
-                                onPerawatanClick = onNavigateToPerawatan
-                            )
+                            // 4. Horizontal TDS Meter Bar 3-Zona + Tombol Update Cepat "Catat TDS"
+                            tdsMeterSection()
+
+                            // 5. Operasional Depot 3 Kolom (Produk, Kurir, Rawat RO)
+                            operationalSection()
                         }
                     }
                 }
@@ -625,197 +567,30 @@ fun DashboardScreen(
         }
     }
 
-    if (showQuickTdsDialog && !isKaryawan) {
-        val roSnapshot = remember { perawatanViewModel.roMembraneUiState.value }
-        val initialBaku = tdsSnapshot.tdsBakuPpm?.let { RoMembraneCalculator.formatDecimalId(it, 0) }
-            ?: roSnapshot.tdsBakuInput
-        val initialJadi = tdsSnapshot.tdsJadiPpm?.let { RoMembraneCalculator.formatDecimalId(it, 1) }
-            ?: roSnapshot.tdsJadiInput
-        QuickTdsInputDialog(
-            initialTdsBaku = initialBaku,
-            initialTdsJadi = initialJadi,
-            onDismiss = { showQuickTdsDialog = false },
-            onSaveQuickTds = { bakuRaw, jadiRaw ->
-                perawatanViewModel.recordQuickTdsFromDashboard(
-                    tdsBakuRaw = bakuRaw,
-                    tdsJadiRaw = jadiRaw,
-                    onSuccess = { showQuickTdsDialog = false }
-                )
-            },
-            onOpenFullCalculator = {
-                showQuickTdsDialog = false
-                perawatanViewModel.openPerawatanCekMembran()
-            }
-        )
-    }
-
-    if (showKaryawanSignOutDialog && onSignOut != null) {
-        val pendingCount = syncState.pendingCount
-        var isFlushingBeforeExit by remember { mutableStateOf(false) }
-        ToyaConfirmDialog(
-            title = if (pendingCount > 0) {
-                stringResource(R.string.sign_out_pending_warning_title, pendingCount)
-            } else {
-                stringResource(R.string.dashboard_staff_sign_out_title)
-            },
-            message = if (pendingCount > 0) {
-                stringResource(R.string.sign_out_pending_warning_msg, pendingCount)
-            } else {
-                stringResource(R.string.dashboard_staff_sign_out_message)
-            },
-            confirmLabel = if (pendingCount > 0) {
-                stringResource(R.string.sign_out_btn_force_exit)
-            } else {
-                stringResource(R.string.action_sign_out)
-            },
-            isDestructive = true,
-            confirmEnabled = !isFlushingBeforeExit,
-            icon = IconixtoIcons.Linear.Logout,
-            onDismiss = {
-                if (!isFlushingBeforeExit) {
-                    showKaryawanSignOutDialog = false
-                }
-            },
-            onConfirm = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                showKaryawanSignOutDialog = false
-                onSignOut()
-            },
-            bodyContent = if (pendingCount > 0) {
-                {
-                    OutlinedButton(
-                        onClick = { viewModel.exportEmergencyBackupJson(context) },
-                        enabled = !isFlushingBeforeExit,
-                        shape = RoundedCornerShape(ToyaRadius.pill),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = ToyaSize.touchTarget)
-                            .testTag("btn_staff_sign_out_backup_json")
-                    ) {
-                        Text(
-                            text = stringResource(R.string.sign_out_btn_backup_json),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Button(
-                        onClick = {
-                            isFlushingBeforeExit = true
-                            viewModel.flushPendingBeforeSignOut { remaining ->
-                                isFlushingBeforeExit = false
-                                if (remaining == 0) {
-                                    showKaryawanSignOutDialog = false
-                                    onSignOut()
-                                } else {
-                                    viewModel.showSnackbar(
-                                        context.getString(R.string.sign_out_flush_failed_snackbar, remaining)
-                                    )
-                                }
-                            }
-                        },
-                        enabled = !isFlushingBeforeExit,
-                        shape = RoundedCornerShape(ToyaRadius.pill),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = ToyaSize.touchTarget)
-                            .testTag("btn_staff_sign_out_sync_first")
-                    ) {
-                        if (isFlushingBeforeExit) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.sign_out_flushing_pending_msg))
-                        } else {
-                            Text(
-                                text = stringResource(R.string.sign_out_btn_sync_and_exit),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
-            } else null
-        )
-    }
-
-    if (showSyncInfoSheet && onOpenSyncInfoSheet == null) {
-        val currentUser = Firebase.auth.currentUser
-        val currentUserId = currentUser?.uid
-        val isConfirmedOwner = !isKaryawan &&
-            syncState.role == DepotRole.OWNER &&
-            depotProfile.hasConfiguredDepotName()
-        val canSwitchToStaffWaiting = !isOfflineMode && currentUser != null && !isConfirmedOwner
-        ToyaSyncInfoBottomSheet(
-            syncState = syncState,
-            isOfflineLocalMode = isOfflineMode,
-            onDismiss = { showSyncInfoSheet = false },
-            onSyncNow = {
-                currentUserId?.let { uid ->
-                    viewModel.syncToCloud(context, uid)
-                }
-            },
-            onForcePushAll = if (!isOfflineMode && currentUserId != null) {
-                {
-                    viewModel.forcePushAllLocalToCloud(context, currentUserId)
-                }
-            } else {
-                null
-            },
-            onConnectGoogleAccount = if (isOfflineMode) {
-                {
-                    GoogleSignInHelper.signIn(
-                        context = context,
-                        credentialManager = effectiveCredentialManager,
-                        coroutineScope = coroutineScope,
-                        onLoadingChange = {},
-                        onSuccess = onGoogleLinked,
-                        onError = { msg -> viewModel.showSnackbar(msg) }
-                    )
-                }
-            } else {
-                null
-            },
-            onNavigateToSettings = if (!isKaryawan) {
-                {
-                    showSyncInfoSheet = false
-                    onNavigateToSettings()
-                }
-            } else {
-                null
-            },
-            onSwitchToStaffWaiting = if (canSwitchToStaffWaiting) {
-                {
-                    showSyncInfoSheet = false
-                    viewModel.switchToStaffWaitingMode()
-                }
-            } else {
-                null
-            }
-        )
-    }
-
-    if (showDepotProfileSheet) {
-        val isOwnerProfile = !isKaryawan && depotProfile.isOwnerRole()
-        DepotProfileEditSheet(
-            profile = depotProfile,
-            isOwner = isOwnerProfile,
-            isSaving = isBusyAction,
-            onDismiss = { showDepotProfileSheet = false },
-            onSave = { owner, depot, phone, addr, footer ->
-                viewModel.saveDepotProfile(
-                    ownerName = owner,
-                    depotName = depot,
-                    phoneNumber = phone,
-                    address = addr,
-                    receiptFooter = footer,
-                    onComplete = { ok ->
-                        if (ok) {
-                            showDepotProfileSheet = false
-                        }
-                    }
-                )
-            }
-        )
-    }
+    DashboardDialogsAndSheetsHost(
+        showQuickTdsDialog = showQuickTdsDialog,
+        onDismissQuickTdsDialog = { showQuickTdsDialog = false },
+        showKaryawanSignOutDialog = showKaryawanSignOutDialog,
+        onDismissKaryawanSignOutDialog = { showKaryawanSignOutDialog = false },
+        showSyncInfoSheet = showSyncInfoSheet,
+        onDismissSyncInfoSheet = { showSyncInfoSheet = false },
+        showDepotProfileSheet = showDepotProfileSheet,
+        onDismissDepotProfileSheet = { showDepotProfileSheet = false },
+        isKaryawan = isKaryawan,
+        isOfflineMode = isOfflineMode,
+        isBusyAction = isBusyAction,
+        tdsSnapshot = tdsSnapshot,
+        syncState = syncState,
+        depotProfile = depotProfile,
+        onSignOut = onSignOut,
+        onOpenSyncInfoSheet = onOpenSyncInfoSheet,
+        onNavigateToSettings = onNavigateToSettings,
+        onGoogleLinked = onGoogleLinked,
+        context = context,
+        haptic = haptic,
+        effectiveCredentialManager = effectiveCredentialManager,
+        coroutineScope = coroutineScope,
+        viewModel = viewModel,
+        perawatanViewModel = perawatanViewModel
+    )
 }

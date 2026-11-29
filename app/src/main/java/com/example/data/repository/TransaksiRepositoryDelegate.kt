@@ -6,9 +6,11 @@ import com.example.data.entity.KasbonLog
 import com.example.data.entity.Pelanggan
 import com.example.data.entity.Transaksi
 import com.example.util.KaryawanScopeHelper
+import com.example.util.KasbonLogAdjustment
 import com.example.util.KasbonReconcileHelper
 import com.example.util.KomisiCalculator
 import com.example.util.LaporanFinanceCalculator
+import com.example.util.PaymentMethodHelper
 import com.example.util.SyncCollections
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -39,9 +41,10 @@ internal class TransaksiRepositoryDelegate(
             val now = System.currentTimeMillis()
             val kurir = idKurir?.let { db.kurirDao().getById(it) }
             val breakdown = KomisiCalculator.calculateTransactionCommission(kurir, safeJumlah)
-            val totalKomisi = breakdown.totalKomisi.coerceAtLeast(0.0)
+            val totalKomisi = breakdown.totalKomisi.coerceIn(0.0, totalBelanja)
 
-            val isBayarSebagian = metodeBayar.equals("Bayar Sebagian", ignoreCase = true)
+            val isBayarSebagian = PaymentMethodHelper.isPartialPayment(metodeBayar)
+            val dpChannel = PaymentMethodHelper.extractChannel(metodeBayar)
             val isFullPaidByDp = isBayarSebagian && safeUangMukaInput >= totalBelanjaLong
             val statusVal = when {
                 isFullPaidByDp -> "Lunas"
@@ -49,8 +52,8 @@ internal class TransaksiRepositoryDelegate(
                 else -> status
             }
             val metodeVal = when {
-                isFullPaidByDp -> "Cash"
-                isBayarSebagian -> "Bayar Sebagian"
+                isFullPaidByDp -> dpChannel
+                isBayarSebagian -> PaymentMethodHelper.formatPartialStorageValue(dpChannel)
                 statusVal.equals("Kasbon", ignoreCase = true) -> "-"
                 else -> metodeBayar.ifBlank { "Cash" }
             }
@@ -276,11 +279,15 @@ internal class TransaksiRepositoryDelegate(
                 val isKasbon = sisa > 0L ||
                     latest.metode_bayar == "-" ||
                     latest.metode_bayar.equals("Kasbon", ignoreCase = true) ||
-                    (latest.metode_bayar.equals("Bayar Sebagian", ignoreCase = true) && dp < total)
+                    (PaymentMethodHelper.isPartialPayment(latest.metode_bayar) && dp < total)
                 val st = if (isKasbon) "Kasbon" else "Lunas"
                 val finalSisa = if (isKasbon && sisa == 0L) (total - dp).coerceAtLeast(0L) else sisa
                 val finalMetode = when {
-                    isKasbon && dp > 0L -> "Bayar Sebagian"
+                    isKasbon && dp > 0L -> if (PaymentMethodHelper.isPartialPayment(latest.metode_bayar)) {
+                        PaymentMethodHelper.formatPartialStorageValue(latest.metode_bayar)
+                    } else {
+                        PaymentMethodHelper.PARTIAL_PREFIX
+                    }
                     isKasbon -> "-"
                     latest.metode_bayar.isBlank() || latest.metode_bayar == "-" -> "Cash"
                     else -> latest.metode_bayar
@@ -293,6 +300,9 @@ internal class TransaksiRepositoryDelegate(
             } else {
                 null
             }
+            val safeTotalHarga = if (latest.total_harga.isFinite()) latest.total_harga.coerceAtLeast(0.0) else 0.0
+            val restoredKomisi = (if (latest.total_komisi > 0.0) latest.total_komisi else breakdown.totalKomisi)
+                .coerceIn(0.0, safeTotalHarga)
 
             val restoredTx = latest.copy(
                 status = statusStr,
@@ -302,7 +312,7 @@ internal class TransaksiRepositoryDelegate(
                 tanggalBayar = restoredTanggalBayar,
                 isDeleted = false,
                 deletedBy = null,
-                total_komisi = if (latest.total_komisi > 0.0) latest.total_komisi else breakdown.totalKomisi,
+                total_komisi = restoredKomisi,
                 updatedAt = now
             )
             db.transaksiDao().update(restoredTx)
@@ -374,24 +384,76 @@ internal class TransaksiRepositoryDelegate(
                     RepositorySyncSupport.enqueueUpsert(db, SyncCollections.PELANGGAN, updatedPelanggan.syncId, now)
                 }
             }
-            val customerLogs = db.kasbonLogDao().getByPelangganIdOnce(latest.id_pelanggan)
-            customerLogs.forEach { log ->
-                val referencedSyncIds = LaporanFinanceCalculator.extractReferencedSyncIds(log.transaksiSyncIds)
-                val shouldDeleteLog = if (referencedSyncIds.isNotEmpty()) {
-                    referencedSyncIds.all { it == latest.syncId }
-                } else {
-                    val referencedIds = LaporanFinanceCalculator.extractReferencedNotaIds(log.catatan)
-                    referencedIds.isNotEmpty() && referencedIds.all { it == latest.id }
-                }
-                if (shouldDeleteLog) {
-                    db.kasbonLogDao().deleteBySyncId(log.syncId)
-                    RepositorySyncSupport.enqueueDelete(db, SyncCollections.KASBON_LOGS, log.syncId, now)
-                }
-            }
+            detachTransactionFromCustomerKasbonLogs(latest.id_pelanggan, latest, now)
             db.transaksiDao().delete(latest)
             RepositorySyncSupport.enqueueDelete(db, SyncCollections.TRANSAKSI, latest.syncId, now)
         }
         notifyLocalMutation()
+    }
+
+    private suspend fun detachTransactionFromCustomerKasbonLogs(
+        pelangganId: Int,
+        tx: Transaksi,
+        now: Long
+    ) {
+        val customerLogs = db.kasbonLogDao().getByPelangganIdOnce(pelangganId)
+        for (log in customerLogs) {
+            when (val adjustment = KasbonReconcileHelper.detachTransactionFromKasbonLog(log, tx, now)) {
+                KasbonLogAdjustment.Unchanged -> Unit
+                KasbonLogAdjustment.Delete -> {
+                    db.kasbonLogDao().deleteBySyncId(log.syncId)
+                    RepositorySyncSupport.enqueueDelete(db, SyncCollections.KASBON_LOGS, log.syncId, now)
+                }
+                is KasbonLogAdjustment.Update -> {
+                    db.kasbonLogDao().update(adjustment.updated)
+                    RepositorySyncSupport.enqueueUpsert(
+                        db,
+                        SyncCollections.KASBON_LOGS,
+                        adjustment.updated.syncId,
+                        adjustment.updated.updatedAt
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun trimCustomerKasbonLogsForTx(
+        pelangganId: Int,
+        tx: Transaksi,
+        excessAmount: Double,
+        now: Long
+    ) {
+        if (!excessAmount.isFinite() || excessAmount <= KasbonReconcileHelper.KASBON_EPSILON) return
+        var remainingToTrim = excessAmount
+        val customerLogs = db.kasbonLogDao().getByPelangganIdOnce(pelangganId)
+            .sortedWith(compareByDescending<KasbonLog> { it.tanggal }.thenByDescending { it.id })
+        for (log in customerLogs) {
+            if (remainingToTrim <= KasbonReconcileHelper.KASBON_EPSILON) break
+            val (adjustment, actualTrimmed) = KasbonReconcileHelper.trimTransactionAllocationFromKasbonLog(
+                log = log,
+                tx = tx,
+                trimAmount = remainingToTrim,
+                now = now
+            )
+            when (adjustment) {
+                KasbonLogAdjustment.Unchanged -> Unit
+                KasbonLogAdjustment.Delete -> {
+                    db.kasbonLogDao().deleteBySyncId(log.syncId)
+                    RepositorySyncSupport.enqueueDelete(db, SyncCollections.KASBON_LOGS, log.syncId, now)
+                    remainingToTrim = (remainingToTrim - actualTrimmed).coerceAtLeast(0.0)
+                }
+                is KasbonLogAdjustment.Update -> {
+                    db.kasbonLogDao().update(adjustment.updated)
+                    RepositorySyncSupport.enqueueUpsert(
+                        db,
+                        SyncCollections.KASBON_LOGS,
+                        adjustment.updated.syncId,
+                        adjustment.updated.updatedAt
+                    )
+                    remainingToTrim = (remainingToTrim - actualTrimmed).coerceAtLeast(0.0)
+                }
+            }
+        }
     }
 
     suspend fun updateTransaksi(
@@ -404,7 +466,8 @@ internal class TransaksiRepositoryDelegate(
         hargaSatuan: Double,
         metodeBayar: String,
         status: String,
-        uangMuka: Long
+        uangMuka: Long,
+        preserveExistingCommission: Boolean = false
     ) {
         var changed = false
         db.withTransaction {
@@ -440,10 +503,15 @@ internal class TransaksiRepositoryDelegate(
             val totalBelanjaLong = RepositorySyncSupport.safeRupiahToLong(totalBelanja)
             val oldTotalLong = RepositorySyncSupport.safeRupiahToLong(oldTx.total_harga)
             val oldDeductLong = RepositorySyncSupport.safeRupiahToLong(oldDeduct)
-            val kurir = idKurir?.let { db.kurirDao().getById(it) }
-            val breakdown = KomisiCalculator.calculateTransactionCommission(kurir, safeJumlah)
-            val totalKomisi = breakdown.totalKomisi.coerceAtLeast(0.0)
-            val nonDpInstallmentCredit = if (oldTx.status.equals("Kasbon", ignoreCase = true)) {
+            val totalKomisi = if (preserveExistingCommission) {
+                (oldTx.total_komisi.takeIf { it.isFinite() } ?: 0.0).coerceIn(0.0, totalBelanja)
+            } else {
+                val kurir = idKurir?.let { db.kurirDao().getById(it) }
+                val breakdown = KomisiCalculator.calculateTransactionCommission(kurir, safeJumlah)
+                breakdown.totalKomisi.coerceIn(0.0, totalBelanja)
+            }
+            val customerChanged = idPelanggan != oldTx.id_pelanggan
+            val nonDpInstallmentCredit = if (!customerChanged && oldTx.status.equals("Kasbon", ignoreCase = true)) {
                 (oldTotalLong - oldTx.uangMuka - oldDeductLong).coerceAtLeast(0L)
             } else {
                 0L
@@ -451,7 +519,7 @@ internal class TransaksiRepositoryDelegate(
             val maxHistoricalPaidOnTx = (oldTotalLong - oldDeductLong).coerceAtLeast(0L)
             var loggedInstallmentSum = 0L
             var hasUnpricedMultiNoteRef = false
-            if (oldTx.status.equals("Kasbon", ignoreCase = true) && maxHistoricalPaidOnTx > 0L) {
+            if (!customerChanged) {
                 val customerLogs = db.kasbonLogDao().getByPelangganIdOnce(oldTx.id_pelanggan)
                 for (log in customerLogs) {
                     if (!log.jumlah_bayar.isFinite() || log.jumlah_bayar <= 0.0) continue
@@ -482,7 +550,7 @@ internal class TransaksiRepositoryDelegate(
                     }
                 }
             }
-            val alreadyPaidViaInstallment = if (oldTx.status.equals("Kasbon", ignoreCase = true)) {
+            val alreadyPaidViaInstallment = if (!customerChanged && oldTx.status.equals("Kasbon", ignoreCase = true) && maxHistoricalPaidOnTx > 0L) {
                 when {
                     loggedInstallmentSum > 0L -> maxOf(loggedInstallmentSum, nonDpInstallmentCredit)
                         .coerceAtMost(maxHistoricalPaidOnTx)
@@ -492,7 +560,10 @@ internal class TransaksiRepositoryDelegate(
             } else {
                 0L
             }
-            val isBayarSebagian = metodeBayar.equals("Bayar Sebagian", ignoreCase = true)
+            val isBayarSebagian = PaymentMethodHelper.isPartialPayment(metodeBayar)
+            val dpChannel = PaymentMethodHelper.extractChannel(
+                if (isBayarSebagian) metodeBayar else oldTx.metode_bayar
+            )
             val effectivePaid = when {
                 isBayarSebagian -> safeUangMukaInput
                 status.equals("Kasbon", ignoreCase = true) && safeUangMukaInput == 0L && alreadyPaidViaInstallment > 0L -> alreadyPaidViaInstallment
@@ -518,8 +589,15 @@ internal class TransaksiRepositoryDelegate(
                 else -> 0L
             }
             val finalMetode = when {
-                isFullPaidByDp -> "Cash"
-                isBayarSebagian || (statusVal.equals("Kasbon", ignoreCase = true) && finalUangMuka > 0L) -> "Bayar Sebagian"
+                isFullPaidByDp -> dpChannel
+                isBayarSebagian -> PaymentMethodHelper.formatPartialStorageValue(dpChannel)
+                statusVal.equals("Kasbon", ignoreCase = true) && finalUangMuka > 0L -> {
+                    if (PaymentMethodHelper.isPartialPayment(oldTx.metode_bayar)) {
+                        PaymentMethodHelper.formatPartialStorageValue(oldTx.metode_bayar)
+                    } else {
+                        PaymentMethodHelper.PARTIAL_PREFIX
+                    }
+                }
                 statusVal.equals("Kasbon", ignoreCase = true) -> "-"
                 else -> metodeBayar.ifBlank { "Cash" }
             }
@@ -528,6 +606,26 @@ internal class TransaksiRepositoryDelegate(
                     if (oldTx.tanggalBayar == oldTx.tanggal) tanggal else oldTx.tanggalBayar ?: now
                 }
                 else -> null
+            }
+
+            if (customerChanged) {
+                detachTransactionFromCustomerKasbonLogs(oldTx.id_pelanggan, oldTx, now)
+            } else if (oldTx.status.equals("Lunas", ignoreCase = true) && statusVal.equals("Kasbon", ignoreCase = true)) {
+                detachTransactionFromCustomerKasbonLogs(oldTx.id_pelanggan, oldTx, now)
+            } else if (loggedInstallmentSum > 0L) {
+                val maxAllowedLoggedCredit = if (statusVal.equals("Kasbon", ignoreCase = true)) {
+                    finalUangMuka
+                } else {
+                    totalBelanjaLong
+                }
+                if (loggedInstallmentSum > maxAllowedLoggedCredit) {
+                    trimCustomerKasbonLogsForTx(
+                        pelangganId = oldTx.id_pelanggan,
+                        tx = oldTx,
+                        excessAmount = (loggedInstallmentSum - maxAllowedLoggedCredit).toDouble(),
+                        now = now
+                    )
+                }
             }
 
             val updatedTx = oldTx.copy(

@@ -282,13 +282,13 @@ fun SettingsScreen(
                     .widthIn(max = ToyaBreakpoint.contentMaxWidth)
                     .padding(horizontal = ToyaSpacing.pageHorizontal)
                     .verticalScroll(rememberScrollState())
-                    .padding(top = ToyaSpacing.lg, bottom = ToyaSpacing.listBottom),
-                horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.lg),
+                    .padding(top = ToyaSpacing.pageTop, bottom = ToyaSpacing.listBottom),
+                horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.md),
                 verticalAlignment = Alignment.Top
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(ToyaSpacing.lg)
+                    verticalArrangement = Arrangement.spacedBy(ToyaSpacing.md)
                 ) {
                     identitySection()
                     operationsSection()
@@ -297,7 +297,7 @@ fun SettingsScreen(
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(ToyaSpacing.lg)
+                    verticalArrangement = Arrangement.spacedBy(ToyaSpacing.md)
                 ) {
                     syncSection()
                     backupSection()
@@ -310,8 +310,8 @@ fun SettingsScreen(
                     .widthIn(max = ToyaBreakpoint.mediumMax)
                     .padding(horizontal = ToyaSpacing.pageHorizontal)
                     .testTag("settings_list"),
-                contentPadding = PaddingValues(top = ToyaSpacing.lg, bottom = ToyaSpacing.listBottom),
-                verticalArrangement = Arrangement.spacedBy(ToyaSpacing.lg)
+                contentPadding = PaddingValues(top = ToyaSpacing.pageTop, bottom = ToyaSpacing.listBottom),
+                verticalArrangement = Arrangement.spacedBy(ToyaSpacing.md)
             ) {
                 item(key = "settings_identity", contentType = "settings_section") { identitySection() }
                 item(key = "settings_operations", contentType = "settings_section") { operationsSection() }

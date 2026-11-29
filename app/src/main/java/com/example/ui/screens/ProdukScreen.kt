@@ -48,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -81,12 +82,14 @@ import com.example.ui.components.ToyaSectionBanner
 import com.example.ui.components.bringIntoViewOnFocus
 import com.example.ui.components.rememberIsImeVisible
 import com.example.ui.theme.ToyaBreakpoint
+import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaFieldDefaults
 import com.example.ui.theme.ToyaIconSize
 import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
+import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
 import com.example.util.FormatUtils
 import com.example.viewmodel.ToyaScreen
@@ -119,8 +122,14 @@ fun ProdukScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .testTag("produk_screen")
+            .testTag("produk_screen"),
+        contentAlignment = Alignment.TopCenter
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = ToyaBreakpoint.contentMaxWidth)
+        ) {
         SkeletonCrossfadeContainer(
             isLoading = !isInitialDataLoaded && displayList.isEmpty(),
             skeletonContent = {
@@ -144,16 +153,15 @@ fun ProdukScreen(
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(columns),
                     modifier = Modifier
-                        .fillMaxHeight()
-                        .widthIn(max = ToyaBreakpoint.contentMaxWidth),
+                        .fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = ToyaSpacing.pageHorizontal,
                         end = ToyaSpacing.pageHorizontal,
-                        top = 10.dp,
+                        top = ToyaSpacing.pageTop,
                         bottom = ToyaSpacing.listBottomWithFab
                     ),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
+                    verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         ToyaSectionBanner(
@@ -186,19 +194,33 @@ fun ProdukScreen(
                         }
                     } else {
                         items(displayList, key = { it.syncId }, contentType = { "produk_card" }) { produk ->
+                            val cardShape = RoundedCornerShape(ToyaCardDefaults.cornerRadius)
                             Surface(
-                                shape = RoundedCornerShape(ToyaRadius.bentoCard),
+                                shape = cardShape,
                                 color = toyaColors.surfaceContainerLowest,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                shadowElevation = 0.dp,
+                                border = BorderStroke(
+                                    ToyaCardDefaults.borderWidth,
+                                    MaterialTheme.colorScheme.outlineVariant
+                                ),
+                                shadowElevation = ToyaCardDefaults.elevation,
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .clip(cardShape)
+                                    .pressClickEffect(
+                                        pressedScale = 0.985f,
+                                        onClick = { editingProduk = produk }
+                                    )
                                     .testTag("produk_item_${produk.id}")
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        .padding(
+                                            start = ToyaCardDefaults.contentPaddingHorizontal,
+                                            end = 8.dp,
+                                            top = ToyaCardDefaults.contentPaddingVertical,
+                                            bottom = ToyaCardDefaults.contentPaddingVertical
+                                        ),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -207,9 +229,9 @@ fun ProdukScreen(
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         ToyaIconBadge(
-                                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                                            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                                            size = ToyaIconSize.badgeMd,
+                                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                                            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
+                                            size = ToyaIconSize.badgeLg,
                                             cornerRadius = ToyaRadius.md
                                         ) {
                                             ProdukCategoryIcon(
@@ -219,7 +241,10 @@ fun ProdukScreen(
                                             )
                                         }
                                         Spacer(modifier = Modifier.width(12.dp))
-                                        Column(modifier = Modifier.weight(1f)) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
                                             Text(
                                                 text = produk.nama_produk,
                                                 style = MaterialTheme.typography.titleMedium,
@@ -228,33 +253,47 @@ fun ProdukScreen(
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
-                                            Spacer(modifier = Modifier.height(2.dp))
                                             ToyaAdaptiveCurrencyText(
                                                 amount = produk.harga,
                                                 style = MaterialTheme.typography.titleSmall.copy(
                                                     fontFamily = ToyaNumericFontFamily
                                                 ),
                                                 fontWeight = FontWeight.ExtraBold,
-                                                color = MaterialTheme.colorScheme.onSurface,
+                                                color = MaterialTheme.colorScheme.primary,
                                                 minFontSize = 12.sp,
                                                 modifier = Modifier.fillMaxWidth()
                                             )
                                         }
                                     }
 
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
                                         IconButton(
                                             onClick = { editingProduk = produk },
                                             modifier = Modifier
                                                 .size(ToyaSize.touchTarget)
                                                 .testTag("btn_edit_produk_${produk.id}")
                                         ) {
-                                            Icon(
-                                                imageVector = IconixtoIcons.Linear.Edit,
-                                                contentDescription = stringResource(R.string.cd_edit_product),
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(20.dp)
-                                            )
+                                            Surface(
+                                                shape = RoundedCornerShape(ToyaRadius.sm),
+                                                color = toyaColors.surfaceContainerLow,
+                                                border = BorderStroke(
+                                                    ToyaCardDefaults.borderWidth,
+                                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                                                ),
+                                                modifier = Modifier.size(36.dp)
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    Icon(
+                                                        imageVector = IconixtoIcons.Linear.Edit,
+                                                        contentDescription = stringResource(R.string.cd_edit_product),
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(ToyaIconSize.sm)
+                                                    )
+                                                }
+                                            }
                                         }
                                         IconButton(
                                             onClick = { produkToDelete = produk },
@@ -262,12 +301,26 @@ fun ProdukScreen(
                                                 .size(ToyaSize.touchTarget)
                                                 .testTag("btn_delete_produk_${produk.id}")
                                         ) {
-                                            Icon(
-                                                imageVector = IconixtoIcons.Linear.Delete,
-                                                contentDescription = stringResource(R.string.cd_delete_product),
-                                                tint = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.size(20.dp)
-                                            )
+                                            Surface(
+                                                shape = RoundedCornerShape(ToyaRadius.sm),
+                                                color = MaterialTheme.colorScheme.errorContainer.copy(
+                                                    alpha = if (toyaColors.isDark) 0.65f else 0.55f
+                                                ),
+                                                border = BorderStroke(
+                                                    ToyaCardDefaults.borderWidth,
+                                                    MaterialTheme.colorScheme.error.copy(alpha = 0.24f)
+                                                ),
+                                                modifier = Modifier.size(36.dp)
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    Icon(
+                                                        imageVector = IconixtoIcons.Linear.Delete,
+                                                        contentDescription = stringResource(R.string.cd_delete_product),
+                                                        tint = MaterialTheme.colorScheme.error,
+                                                        modifier = Modifier.size(ToyaIconSize.sm)
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -292,6 +345,7 @@ fun ProdukScreen(
                 contentDescription = stringResource(R.string.cd_add_product),
                 modifier = Modifier.testTag("fab_add_produk")
             )
+        }
         }
     }
 

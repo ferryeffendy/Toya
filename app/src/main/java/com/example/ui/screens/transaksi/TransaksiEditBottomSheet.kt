@@ -51,6 +51,7 @@ import com.example.ui.theme.toyaColors
 import com.example.util.FormatUtils
 import com.example.util.KaryawanScopeHelper
 import com.example.util.KomisiCalculator
+import com.example.util.PaymentMethodHelper
 import com.example.viewmodel.TransaksiViewModel
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -74,9 +75,8 @@ internal fun TransaksiEditBottomSheet(
     var editMetode by rememberSaveable(detail) { mutableStateOf(detail.transaksi.metode_bayar) }
     var editStatus by rememberSaveable(detail) { mutableStateOf(detail.transaksi.status) }
     var editUangMuka by rememberSaveable(detail) { mutableStateOf(if (detail.transaksi.uangMuka > 0L) detail.transaksi.uangMuka.toString() else "") }
-    val lockedEditKurirId = if (isKaryawan && activeKaryawan != null) activeKaryawan.id else null
-    var editKurirId by rememberSaveable(detail, lockedEditKurirId) {
-        mutableStateOf(lockedEditKurirId ?: detail.transaksi.id_kurir)
+    var editKurirId by rememberSaveable(detail, isKaryawan) {
+        mutableStateOf(detail.transaksi.id_kurir)
     }
     var editProdukId by rememberSaveable(detail) { mutableStateOf(detail.transaksi.id_produk) }
 
@@ -84,7 +84,8 @@ internal fun TransaksiEditBottomSheet(
     val parsedHarga = editHarga.toDoubleOrNull() ?: 0.0
     val previewTotalHarga = parsedJumlah * parsedHarga
     val previewTotalLong = floor(previewTotalHarga).toLong().coerceAtLeast(0L)
-    val isEditBayarSebagian = editMetode.equals("Bayar Sebagian", ignoreCase = true)
+    val isEditBayarSebagian = PaymentMethodHelper.isPartialPayment(editMetode)
+    val editDpChannel = PaymentMethodHelper.extractChannel(editMetode)
     val parsedEditDp = editUangMuka.toLongOrNull() ?: 0L
     val isValidEdit = parsedJumlah > 0 && parsedHarga > 0.0 &&
         (!isEditBayarSebagian || (parsedEditDp > 0L && parsedEditDp <= previewTotalLong))
@@ -112,8 +113,8 @@ internal fun TransaksiEditBottomSheet(
                     else -> editStatus
                 }
                 val finalMetode = when {
-                    isFullPaidByDp -> "Cash"
-                    isEditBayarSebagian -> "Bayar Sebagian"
+                    isFullPaidByDp -> editDpChannel
+                    isEditBayarSebagian -> PaymentMethodHelper.formatPartialStorageValue(editDpChannel)
                     finalStatus.equals("Kasbon", ignoreCase = true) -> "-"
                     else -> editMetode.ifBlank { "Cash" }
                 }
@@ -338,7 +339,9 @@ internal fun TransaksiEditBottomSheet(
                             color = toyaColors.onPastelCardMuted
                         )
                         Text(
-                            text = FormatUtils.formatRupiah(editKomisiBreakdown.totalKomisi),
+                            text = FormatUtils.formatRupiah(
+                                editKomisiBreakdown.totalKomisi.coerceIn(0.0, previewTotalHarga.coerceAtLeast(0.0))
+                            ),
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = ToyaNumericFontFamily,
                                 fontFeatureSettings = "tnum"
@@ -408,7 +411,7 @@ internal fun TransaksiEditBottomSheet(
                 label = stringResource(R.string.tx_payment_partial_kasbon),
                 selected = isEditBayarSebagian,
                 onClick = {
-                    editMetode = "Bayar Sebagian"
+                    editMetode = PaymentMethodHelper.formatPartialStorageValue(editDpChannel)
                     editStatus = "Kasbon"
                 },
                 selectedContainerColor = toyaColors.warningContainer,
@@ -456,6 +459,34 @@ internal fun TransaksiEditBottomSheet(
         }
 
         if (isEditBayarSebagian) {
+            Text(
+                text = stringResource(R.string.tx_dp_method_label),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val dpChannels = listOf(
+                    PaymentMethodHelper.METHOD_CASH to stringResource(R.string.payment_method_tunai),
+                    PaymentMethodHelper.METHOD_QRIS to stringResource(R.string.tx_method_qris),
+                    PaymentMethodHelper.METHOD_TRANSFER to stringResource(R.string.tx_method_transfer)
+                )
+                dpChannels.forEach { (rawChannel, label) ->
+                    ToyaFilterPill(
+                        label = label,
+                        selected = editDpChannel.equals(rawChannel, ignoreCase = true),
+                        onClick = {
+                            editMetode = PaymentMethodHelper.formatPartialStorageValue(rawChannel)
+                        },
+                        centerContent = true,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("chip_edit_tx_dp_method_${rawChannel.lowercase()}")
+                    )
+                }
+            }
             val label25 = stringResource(R.string.tx_dp_preset_25)
             val label50 = stringResource(R.string.tx_dp_preset_50)
             val label10k = stringResource(R.string.tx_dp_preset_10k)

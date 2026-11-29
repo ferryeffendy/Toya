@@ -161,6 +161,7 @@ fun PelangganDetailContent(
     onClearContacted: (Int) -> Unit = {},
     depotName: String? = null,
     initialTabIndex: Int = 0,
+    isEmbeddedPane: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -231,7 +232,7 @@ fun PelangganDetailContent(
     Scaffold(
         modifier = modifier
             .fillMaxSize()
-            .imePadding()
+            .then(if (isEmbeddedPane) Modifier else Modifier.imePadding())
             .testTag("pelanggan_detail_screen"),
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -239,14 +240,16 @@ fun PelangganDetailContent(
             PelangganDetailTopBar(
                 customerName = pelanggan.nama,
                 onBack = onBack,
-                onEdit = onEdit
+                onEdit = onEdit,
+                isEmbeddedPane = isEmbeddedPane
             )
         },
         bottomBar = {
             PelangganDetailBottomActionBar(
                 hasDebt = hasDebt,
                 onPesanGalon = onPesanGalon,
-                onBayarKasbon = onBayarKasbon
+                onBayarKasbon = onBayarKasbon,
+                isEmbeddedPane = isEmbeddedPane
             )
         }
     ) { innerPadding ->

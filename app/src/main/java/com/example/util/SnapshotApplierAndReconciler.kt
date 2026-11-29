@@ -83,6 +83,15 @@ internal class SnapshotApplierAndReconciler(
                     reconcileMissingCloudRecords(snapshotsByCollection, pendingMap, activeRole)
                 }
 
+                val kasbonRelatedChanged = reconcileHardDeletes ||
+                    !snapshotsByCollection[SyncCollections.PELANGGAN].isNullOrEmpty() ||
+                    !snapshotsByCollection[SyncCollections.TRANSAKSI].isNullOrEmpty() ||
+                    !snapshotsByCollection[SyncCollections.KASBON_LOGS].isNullOrEmpty()
+                if (kasbonRelatedChanged) {
+                    val allPelangganIds = db.pelangganDao().getAllOnce().mapTo(HashSet()) { it.id }
+                    refreshDerivedPelangganKasbon(allPelangganIds, pendingMap)
+                }
+
                 if (activeRole == DepotRole.OWNER &&
                     seedDefaultPerawatanIfEmpty &&
                     snapshotsByCollection[SyncCollections.PERAWATAN_JADWAL].isNullOrEmpty() &&
@@ -151,9 +160,32 @@ internal class SnapshotApplierAndReconciler(
                 } else {
                     emptyMap()
                 }
+                val trackKasbonRefresh = colName == SyncCollections.PELANGGAN ||
+                    colName == SyncCollections.TRANSAKSI ||
+                    colName == SyncCollections.KASBON_LOGS
+                val affectedPelangganIds = if (trackKasbonRefresh) HashSet<Int>() else null
                 changes.forEach { change ->
                     val doc = change.document
                     val pending = pendingMap["$colName:${doc.id}"]
+                    if (affectedPelangganIds != null) {
+                        when (colName) {
+                            SyncCollections.PELANGGAN -> {
+                                db.pelangganDao().getBySyncId(doc.id)?.id?.let { affectedPelangganIds.add(it) }
+                            }
+                            SyncCollections.TRANSAKSI -> {
+                                db.transaksiDao().getBySyncId(doc.id)?.id_pelanggan?.let { affectedPelangganIds.add(it) }
+                                doc.getString("pelangganSyncId")?.let { psid ->
+                                    pelangganSyncToId[psid]?.let { affectedPelangganIds.add(it) }
+                                }
+                            }
+                            SyncCollections.KASBON_LOGS -> {
+                                db.kasbonLogDao().getBySyncId(doc.id)?.id_pelanggan?.let { affectedPelangganIds.add(it) }
+                                doc.getString("pelangganSyncId")?.let { psid ->
+                                    pelangganSyncToId[psid]?.let { affectedPelangganIds.add(it) }
+                                }
+                            }
+                        }
+                    }
                     if (change.type == DocumentChange.Type.REMOVED) {
                         if (pending != null && pending.operation == SyncOperations.UPSERT) {
                             return@forEach
@@ -166,19 +198,34 @@ internal class SnapshotApplierAndReconciler(
                         when (colName) {
                             SyncCollections.PRODUK -> documentMapper.applyProdukDoc(doc, pending)
                             SyncCollections.KURIR -> documentMapper.applyKurirDoc(doc, pending)
-                            SyncCollections.PELANGGAN -> documentMapper.applyPelangganDoc(doc, kurirSyncToId, pending)
-                            SyncCollections.TRANSAKSI -> documentMapper.applyTransaksiDoc(
-                                doc = doc,
-                                pelangganSyncToId = pelangganSyncToId,
-                                kurirSyncToId = kurirSyncToId,
-                                produkSyncToId = produkSyncToId,
-                                pending = pending
-                            )
-                            SyncCollections.KASBON_LOGS -> documentMapper.applyKasbonLogDoc(
-                                doc = doc,
-                                pelangganSyncToId = pelangganSyncToId,
-                                pending = pending
-                            )
+                            SyncCollections.PELANGGAN -> {
+                                documentMapper.applyPelangganDoc(doc, kurirSyncToId, pending)
+                                affectedPelangganIds?.let { set ->
+                                    db.pelangganDao().getBySyncId(doc.id)?.id?.let { set.add(it) }
+                                }
+                            }
+                            SyncCollections.TRANSAKSI -> {
+                                documentMapper.applyTransaksiDoc(
+                                    doc = doc,
+                                    pelangganSyncToId = pelangganSyncToId,
+                                    kurirSyncToId = kurirSyncToId,
+                                    produkSyncToId = produkSyncToId,
+                                    pending = pending
+                                )
+                                affectedPelangganIds?.let { set ->
+                                    db.transaksiDao().getBySyncId(doc.id)?.id_pelanggan?.let { set.add(it) }
+                                }
+                            }
+                            SyncCollections.KASBON_LOGS -> {
+                                documentMapper.applyKasbonLogDoc(
+                                    doc = doc,
+                                    pelangganSyncToId = pelangganSyncToId,
+                                    pending = pending
+                                )
+                                affectedPelangganIds?.let { set ->
+                                    db.kasbonLogDao().getBySyncId(doc.id)?.id_pelanggan?.let { set.add(it) }
+                                }
+                            }
                             SyncCollections.PENGELUARAN -> {
                                 if (activeRole == DepotRole.OWNER) documentMapper.applyPengeluaranDoc(doc, pending)
                             }
@@ -191,6 +238,56 @@ internal class SnapshotApplierAndReconciler(
                         }
                     }
                 }
+                if (!affectedPelangganIds.isNullOrEmpty()) {
+                    refreshDerivedPelangganKasbon(affectedPelangganIds, pendingMap)
+                }
+            }
+        }
+    }
+
+    /**
+     * Memperbarui saldo `pelanggan.sisa_kasbon` lokal dari nota kasbon aktif ketika terjadi
+     * drift lintas perangkat (LWW) tanpa mengubah `updatedAt` maupun memicu antrean sync baru.
+     */
+    private suspend fun refreshDerivedPelangganKasbon(
+        affectedPelangganIds: Set<Int>,
+        pendingMap: Map<String, PendingSyncEntity>
+    ) {
+        for (pelangganId in affectedPelangganIds) {
+            val pelanggan = db.pelangganDao().getById(pelangganId) ?: continue
+            if (KaryawanScopeHelper.isSoftDeletedPelanggan(pelanggan)) continue
+            if (pendingMap.containsKey("${SyncCollections.PELANGGAN}:${pelanggan.syncId}")) continue
+
+            val activeTxs = db.transaksiDao().getByPelangganOnce(pelangganId)
+                .filter { !KaryawanScopeHelper.isDeletedTransaksi(it) }
+            val custLogs = db.kasbonLogDao().getByPelangganIdOnce(pelangganId)
+
+            val unpaidTotal = activeTxs
+                .filter { it.status.equals("Kasbon", ignoreCase = true) }
+                .sumOf {
+                    val rem = it.remainingKasbonAmount()
+                    if (rem.isFinite() && rem > 0.0) rem else 0.0
+                }
+            val hasSettledNote = activeTxs.any {
+                it.status.equals("Lunas", ignoreCase = true) &&
+                    it.tanggalBayar != null &&
+                    it.tanggalBayar != it.tanggal
+            }
+            val hasLogs = custLogs.any { it.jumlah_bayar.isFinite() && it.jumlah_bayar > 0.0 }
+            val unallocatedLegacyPaid = KasbonReconcileHelper.computeUnallocatedLegacyLogTotal(custLogs)
+
+            val isCorrupted = !pelanggan.sisa_kasbon.isFinite() ||
+                pelanggan.sisa_kasbon < -KasbonReconcileHelper.KASBON_EPSILON
+            val recorded = if (pelanggan.sisa_kasbon.isFinite()) pelanggan.sisa_kasbon.coerceAtLeast(0.0) else 0.0
+
+            val shouldRefreshToUnpaid = isCorrupted ||
+                (unpaidTotal > recorded + KasbonReconcileHelper.KASBON_EPSILON &&
+                    unallocatedLegacyPaid <= KasbonReconcileHelper.KASBON_EPSILON) ||
+                (recorded > unpaidTotal + KasbonReconcileHelper.KASBON_EPSILON &&
+                    (hasSettledNote || hasLogs || unpaidTotal > KasbonReconcileHelper.KASBON_EPSILON))
+
+            if (shouldRefreshToUnpaid) {
+                db.pelangganDao().update(pelanggan.copy(sisa_kasbon = unpaidTotal))
             }
         }
     }

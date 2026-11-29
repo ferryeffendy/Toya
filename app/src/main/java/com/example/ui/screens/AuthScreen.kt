@@ -178,27 +178,79 @@ fun AuthScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
-                        color = MaterialTheme.toyaColors.surfaceContainerLowest,
-                        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
-                        shadowElevation = ToyaCardDefaults.elevation,
-                        modifier = Modifier.size(if (isExpanded) 88.dp else 80.dp)
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.padding(12.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.logo_santoya),
-                                contentDescription = stringResource(R.string.auth_logo_cd),
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.fillMaxSize()
+                    val bannerHeight = if (isExpanded) 164.dp else 138.dp
+                    val badgeSize = if (isExpanded) 82.dp else 74.dp
+                    val bannerScrimBrush = remember(isDarkTheme, toyaColors.oceanHeroEnd) {
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                toyaColors.oceanHeroEnd.copy(alpha = if (isDarkTheme) 0.56f else 0.28f)
                             )
+                        )
+                    }
+
+                    Box(
+                        contentAlignment = Alignment.TopCenter,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 360.dp)
+                            .height(bannerHeight + badgeSize / 2)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(ToyaRadius.xxl),
+                            color = toyaColors.oceanHeroStart,
+                            border = BorderStroke(
+                                ToyaCardDefaults.borderWidth,
+                                MaterialTheme.colorScheme.primary.copy(alpha = if (isDarkTheme) 0.42f else 0.24f)
+                            ),
+                            shadowElevation = ToyaCardDefaults.heroElevation,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(bannerHeight)
+                                .testTag("auth_hero_banner")
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.img_auth_hero),
+                                    contentDescription = stringResource(R.string.auth_hero_banner_cd),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(bannerScrimBrush)
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
+                            color = toyaColors.surfaceContainerLowest,
+                            border = BorderStroke(
+                                2.dp,
+                                MaterialTheme.colorScheme.background
+                            ),
+                            shadowElevation = ToyaCardDefaults.heroElevation,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .size(badgeSize)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(11.dp)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.logo_santoya),
+                                    contentDescription = stringResource(R.string.auth_logo_cd),
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
                         text = stringResource(R.string.auth_title),

@@ -9,10 +9,12 @@ import com.example.util.FormatUtils
 import com.example.util.KaryawanScopeHelper
 import com.example.util.KasbonPaymentBreakdown
 import com.example.util.KasbonReconcileHelper
+import com.example.util.PaymentMethodHelper
 import com.example.util.PelangganAuditHelper
 import com.example.util.SyncCollections
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 internal class PelangganKasbonRepositoryDelegate(
     private val db: AppDatabase,
@@ -205,9 +207,14 @@ internal class PelangganKasbonRepositoryDelegate(
                 val newNoteSisa = (noteRemaining - allocatedNow).coerceAtLeast(0L)
                 val newNoteDp = (txTotalLong - newNoteSisa).coerceAtLeast(0L)
                 remainingPayment = 0L
+                val preservedPartialMetode = if (PaymentMethodHelper.isPartialPayment(tx.metode_bayar)) {
+                    PaymentMethodHelper.formatPartialStorageValue(tx.metode_bayar)
+                } else {
+                    PaymentMethodHelper.PARTIAL_PREFIX
+                }
                 val partialTx = tx.copy(
                     status = "Kasbon",
-                    metode_bayar = "Bayar Sebagian",
+                    metode_bayar = preservedPartialMetode,
                     uangMuka = newNoteDp,
                     sisaKasbon = newNoteSisa,
                     tanggalBayar = null,
@@ -257,28 +264,47 @@ internal class PelangganKasbonRepositoryDelegate(
                     RepositorySyncSupport.enqueueUpsert(db, SyncCollections.PELANGGAN, updatedPelanggan.syncId, now)
                     reconciledCustomers++
                 } else if (unpaidTotal > targetKasbon + KasbonReconcileHelper.KASBON_EPSILON && custUnpaid.isNotEmpty()) {
-                    val alreadyPaidAmount = RepositorySyncSupport.safeRupiahToLong(unpaidTotal - targetKasbon)
-                    if (alreadyPaidAmount > 0L) {
-                        val latestPaymentMethod = allLogsByCustomer[pelanggan.id]
-                            ?.filter { it.jumlah_bayar.isFinite() && it.jumlah_bayar > 0.0 }
-                            ?.maxByOrNull { it.tanggal }
+                    val customerLogs = allLogsByCustomer[pelanggan.id].orEmpty()
+                    val unallocatedLegacyPaid = KasbonReconcileHelper.computeUnallocatedLegacyLogTotal(customerLogs)
+                    val verifiedSettleDouble = minOf(unpaidTotal - targetKasbon, unallocatedLegacyPaid).coerceAtLeast(0.0)
+                    val verifiedSettleLong = RepositorySyncSupport.safeRupiahToLong(verifiedSettleDouble)
+                    val now = RepositorySyncSupport.monotonicNow(
+                        pelanggan.updatedAt,
+                        custUnpaid.maxOfOrNull { it.updatedAt } ?: 0L
+                    )
+                    var customerChanged = false
+                    var actualSettledDouble = 0.0
+                    if (verifiedSettleLong > 0L) {
+                        val latestPaymentMethod = customerLogs
+                            .filter { it.jumlah_bayar.isFinite() && it.jumlah_bayar > 0.0 }
+                            .maxByOrNull { it.tanggal }
                             ?.metode_bayar
                             ?.takeIf { it.isNotBlank() && !it.equals("Kasbon", ignoreCase = true) }
                             ?: "Cash"
-                        val now = RepositorySyncSupport.monotonicNow(
-                            pelanggan.updatedAt,
-                            custUnpaid.maxOfOrNull { it.updatedAt } ?: 0L
-                        )
-
-                        val settledIds = allocatePaymentToUnpaidNotesFifo(
+                        val settledAllocations = allocatePaymentToUnpaidNotesFifo(
                             unpaidNotes = custUnpaid,
-                            amountToSettle = alreadyPaidAmount,
+                            amountToSettle = verifiedSettleLong,
                             metodeBayar = latestPaymentMethod,
                             now = now
                         )
-                        if (settledIds.isNotEmpty()) {
-                            reconciledCustomers++
+                        if (settledAllocations.isNotEmpty()) {
+                            actualSettledDouble = settledAllocations.sumOf { it.third.toDouble() }
+                            customerChanged = true
                         }
+                    }
+                    val remainingUnpaidAfter = (unpaidTotal - actualSettledDouble).coerceAtLeast(0.0)
+                    if (abs(remainingUnpaidAfter - targetKasbon) > KasbonReconcileHelper.KASBON_EPSILON) {
+                        val pelangganNow = RepositorySyncSupport.monotonicNow(now, pelanggan.updatedAt)
+                        val updatedPelanggan = pelanggan.copy(
+                            sisa_kasbon = remainingUnpaidAfter,
+                            updatedAt = pelangganNow
+                        )
+                        db.pelangganDao().update(updatedPelanggan)
+                        RepositorySyncSupport.enqueueUpsert(db, SyncCollections.PELANGGAN, updatedPelanggan.syncId, pelangganNow)
+                        customerChanged = true
+                    }
+                    if (customerChanged) {
+                        reconciledCustomers++
                     }
                 } else if (targetKasbon > unpaidTotal + KasbonReconcileHelper.KASBON_EPSILON) {
                     val hasKasbonPaymentHistory = allLogsByCustomer[pelanggan.id].orEmpty().any {
@@ -325,6 +351,8 @@ internal class PelangganKasbonRepositoryDelegate(
                 pelanggan.updatedAt,
                 unpaidNotes.maxOfOrNull { it.updatedAt } ?: 0L
             )
+            val customerLogs = db.kasbonLogDao().getByPelangganIdOnce(pelangganId)
+            val unallocatedLegacyPaid = KasbonReconcileHelper.computeUnallocatedLegacyLogTotal(customerLogs)
             val unpaidTotal = unpaidNotes.sumOf { it.remainingKasbonAmount() }
 
             val safePelangganKasbon = if (pelanggan.sisa_kasbon.isFinite()) {
@@ -332,10 +360,16 @@ internal class PelangganKasbonRepositoryDelegate(
             } else {
                 0.0
             }
-            val currentKasbon = if (safePelangganKasbon > 0.0) {
-                safePelangganKasbon
+            val verifiedPriorDiscrepancy = if (unpaidTotal > safePelangganKasbon + KasbonReconcileHelper.KASBON_EPSILON) {
+                minOf(unpaidTotal - safePelangganKasbon, unallocatedLegacyPaid).coerceAtLeast(0.0)
             } else {
-                unpaidTotal.coerceAtLeast(0.0)
+                0.0
+            }
+            val effectiveUnpaidAfterLegacy = (unpaidTotal - verifiedPriorDiscrepancy).coerceAtLeast(0.0)
+            val currentKasbon = if (unpaidTotal > KasbonReconcileHelper.KASBON_EPSILON) {
+                maxOf(safePelangganKasbon, effectiveUnpaidAfterLegacy)
+            } else {
+                safePelangganKasbon
             }
             if (currentKasbon <= 0.0) return@withTransaction
             val breakdown = PelangganAuditHelper.calculateKasbonPaymentBreakdown(
@@ -351,7 +385,7 @@ internal class PelangganKasbonRepositoryDelegate(
                 breakdown.remainingAfterPay
             }
 
-            val priorDiscrepancy = RepositorySyncSupport.safeRupiahToLong(unpaidTotal - currentKasbon)
+            val priorDiscrepancy = RepositorySyncSupport.safeRupiahToLong(verifiedPriorDiscrepancy)
             val totalToAllocateOnNotes = priorDiscrepancy + RepositorySyncSupport.safeRupiahToLong(effectiveBayar)
             val noteAllocations = allocatePaymentToUnpaidNotesFifo(
                 unpaidNotes = unpaidNotes,

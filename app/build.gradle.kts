@@ -65,6 +65,9 @@ android {
   sourceSets {
     getByName("debug").assets.directories.add("$projectDir/schemas")
   }
+  androidResources {
+    ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!*apk.zip:!*.apk"
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
@@ -73,6 +76,10 @@ android {
 
 ksp {
   arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+composeCompiler {
+  stabilityConfigurationFiles.add(layout.projectDirectory.file("compose_compiler_config.conf"))
 }
 
 dependencies {

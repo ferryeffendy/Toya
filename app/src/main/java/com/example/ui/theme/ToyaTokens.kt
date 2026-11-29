@@ -20,9 +20,11 @@ enum class ToyaWidthClass {
 object ToyaBreakpoint {
     val compactMax = 600.dp
     val mediumMax = 720.dp
+    val listDetailMin = 840.dp
     val shortHeightMax = 520.dp
     val sheetMaxWidth = 600.dp
     val contentMaxWidth = 1080.dp
+    val splitPaneMaxWidth = 1280.dp
     val formCardMaxWidth = 880.dp
 }
 
@@ -48,20 +50,31 @@ object ToyaSpacing {
     /** Margin kiri-kanan standar halaman operasional kasir (16dp). */
     val pageHorizontal = 16.dp
 
-    /** Jarak standar antar-kartu vertikal di layar operasional. */
-    val cardGap = 10.dp
+    /** Jarak atas standar dari app bar/tab bar ke kartu pertama (12dp). */
+    val pageTop = 12.dp
 
-    /** Jarak standar antar-elemen di dalam kartu. */
+    /** Jarak standar antar-kartu vertikal di layar operasional (12dp). */
+    val cardGap = 12.dp
+
+    /** Jarak standar antar-kolom di grid adaptif tablet/HP (12dp). */
+    val gridGap = 12.dp
+
+    /** Jarak standar antar-elemen di dalam kartu (8dp). */
     val itemGap = 8.dp
 
-    /** Jarak rapat antar-baris atau label-nilai. */
+    /** Jarak rapat antar-baris atau label-nilai (6dp). */
     val compactGap = 6.dp
 
-    /** Jarak bawah daftar standar. */
-    val listBottom = 135.dp
+    /**
+     * Jarak napas bawah daftar tanpa FAB (24dp).
+     * ToyaAppShell Scaffold sudah memotong tinggi FloatingBottomNav & system nav bar via innerPadding.
+     */
+    val listBottom = 24.dp
 
-    /** Jarak aman di bawah daftar agar baris terbawah tidak tertutup tombol mengambang / kapsul navigasi bawah. */
-    val listBottomWithFab = 135.dp
+    /**
+     * Jarak aman bawah daftar pada layar yang memiliki FAB (56dp FAB + 16dp margin + 16dp napas = 88dp).
+     */
+    val listBottomWithFab = 88.dp
 }
 
 /**
@@ -99,17 +112,21 @@ object ToyaBorder {
  */
 object ToyaElevation {
     val none = 0.dp
-    val subtle = 2.dp
+    val subtle = 3.dp
     val floating = 6.dp
 }
 
 /**
- * Token terpadu untuk kartu permukaan solid Santoya RO.
+ * Token terpadu untuk kartu permukaan solid Santoya RO dengan 3 tingkat kedalaman:
+ * - Hero card: elevasi ambien halus ([heroElevation]) + garis aksen/border berwarna
+ * - Standard card: datar ([elevation]) + border 1dp
+ * - Recessed tile: permukaan `surfaceContainerLow` tanpa elevasi
  */
 object ToyaCardDefaults {
     val cornerRadius = ToyaRadius.card
     val borderWidth = ToyaBorder.thin
     val elevation = ToyaElevation.none
+    val heroElevation = ToyaElevation.subtle
     val contentPaddingHorizontal = 14.dp
     val contentPaddingVertical = 12.dp
     val compactPaddingHorizontal = 12.dp

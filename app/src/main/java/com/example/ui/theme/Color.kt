@@ -17,10 +17,10 @@ val OnPrimaryLight = Color(0xFFFFFFFF)           // Putih bersih kontras tinggi
 val PrimaryContainerLight = Color(0xFFE3F0FC)    // Sorotan biru air sangat lembut & bersih
 val OnPrimaryContainerLight = Color(0xFF0A4180)  // Teks aksen biru air tegas (>9.5:1)
 
-val SecondaryLight = Color(0xFF1668C4)           // Biru air untuk elemen air (TDS, debit, ikon) (5.51:1 di atas putih, 4.97:1 di atas #EEF4FA)
+val SecondaryLight = Color(0xFF0E7490)           // Biru toska air (TDS, debit, ikon air — 5.36:1 di atas putih, 4.86:1 di atas #EEF4FA)
 val OnSecondaryLight = Color(0xFFFFFFFF)
-val SecondaryContainerLight = Color(0xFFE1EFFC)  // Latar lembut biru air
-val OnSecondaryContainerLight = Color(0xFF0E4984)
+val SecondaryContainerLight = Color(0xFFDBF4FA)  // Latar lembut biru toska air
+val OnSecondaryContainerLight = Color(0xFF0A4D60)
 
 val TertiaryLight = Color(0xFF2F7A34)            // Hijau daun segar untuk Lunas & mesin sehat (5.31:1 di atas putih, 4.79:1 di atas #EEF4FA)
 val OnTertiaryLight = Color(0xFFFFFFFF)
@@ -59,10 +59,10 @@ val OnPrimaryDark = Color(0xFF06203B)            // Teks gelap pekat kontras tin
 val PrimaryContainerDark = Color(0xFF163659)     // Sorotan pil aktif mode gelap
 val OnPrimaryContainerDark = Color(0xFFD6ECFF)
 
-val SecondaryDark = Color(0xFF3A93E8)            // Biru air untuk TDS & elemen air
-val OnSecondaryDark = Color(0xFF061B33)
-val SecondaryContainerDark = Color(0xFF12304F)
-val OnSecondaryContainerDark = Color(0xFFBFE2FF)
+val SecondaryDark = Color(0xFF2CC8D8)            // Biru toska bercahaya untuk TDS & elemen air mode gelap
+val OnSecondaryDark = Color(0xFF032A30)
+val SecondaryContainerDark = Color(0xFF0D3842)
+val OnSecondaryContainerDark = Color(0xFFBAEBF2)
 
 val TertiaryDark = Color(0xFF2DD4BF)             // Hijau toska cerah mode gelap
 val OnTertiaryDark = Color(0xFF042F2E)
@@ -96,18 +96,30 @@ val StitchSurfaceContainerHighDark = Color(0xFF25405E)     // Track progres
 val StitchSurfaceContainerHighestDark = Color(0xFF345478)
 
 // Dedicated Pure Azure & Toska Accent & Hero Tokens
-val AquaCyan = Color(0xFF1668C4)                           // Biru air (TDS bar, debit, ikon air, 5.51:1 di atas putih, 4.97:1 di atas #EEF4FA)
+val AquaCyan = Color(0xFF0E7490)                           // Biru toska air (TDS bar, debit, ikon air — 5.36:1 di atas putih)
 val AquaSuccessFillLight = Color(0xFF2F7A34)               // Isi hijau daun bar rejeksi membran (Light)
 val AquaSuccessFillDark = Color(0xFF2DD4BF)                // Isi hijau toska bar rejeksi membran (Dark)
 val AquaProgressTrackLight = Color(0xFFDCE9F7)             // Track progres lembut (Light)
 val AquaProgressTrackDark = Color(0xFF1E3650)              // Track progres lembut (Dark)
 
+// Dedicated High-Contrast Snackbar & Hero Card Surface Tokens
+val SnackbarSurfaceLight = Color(0xFF132236)               // Slate-navy pekat kontras tinggi di Mode Terang
+val OnSnackbarSurfaceLight = Color(0xFFF4F8FD)             // Teks putih lembut (>14:1)
+val SnackbarActionLight = Color(0xFF7CC4FF)                // Aksi biru langit cerah di atas snackbar gelap
+val SnackbarSurfaceDark = Color(0xFF1B324C)                // Slate-azure terangkat di Mode Gelap (tanpa silau putih)
+val OnSnackbarSurfaceDark = Color(0xFFF1F6FC)              // Teks putih lembut (>11:1)
+val SnackbarActionDark = Color(0xFF7CC4FF)                 // Aksi biru langit cerah di Mode Gelap
+val HeroCardSurfaceLight = Color(0xFFFFFFFF)               // Permukaan hero putih murni dengan aksen atas biru-toska
+val HeroCardSurfaceDark = Color(0xFF162A42)                // Permukaan hero sedikit lebih terang dari kartu standar (#122133)
+
 val AquaOceanHeroStartLight = Color(0xFF1668C4)            // Gradien merek biru air (WaveHeader & CTA utama)
 val AquaOceanHeroEndLight = Color(0xFF0F4FA1)
-val AquaOceanHeroStartDark = Color(0xFF165DA8)
-val AquaOceanHeroEndDark = Color(0xFF0F4480)
-val AquaOceanWaveBack = Color(0x3DFFFFFF)                  // Lapisan ombak putih halus di atas WaveHeader gradien
-val AquaOceanWaveFront = Color(0x28FFFFFF)                 // Lapisan ombak putih lembut di atas WaveHeader gradien
+val AquaOceanHeroStartDark = Color(0xFF12467F)             // Gradien biru malam yang lebih tenang di Mode Gelap
+val AquaOceanHeroEndDark = Color(0xFF0B2E59)
+val AquaOceanWaveBack = Color(0x3DFFFFFF)                  // Lapisan ombak putih halus di atas WaveHeader gradien (Light)
+val AquaOceanWaveFront = Color(0x28FFFFFF)                 // Lapisan ombak putih lembut di atas WaveHeader gradien (Light)
+val AquaOceanWaveBackDark = Color(0x1E7CC4FF)              // Lapisan ombak biru langit lembut rendah silau (Dark)
+val AquaOceanWaveFrontDark = Color(0x145CB0FF)             // Lapisan ombak biru azure transparan halus (Dark)
 
 // Structural Token Mappings (Preserved public symbols for 100% compatibility)
 val FinWiseHeaderLight = StitchHeaderStartLight
@@ -130,8 +142,8 @@ val FinWiseHeaderDark = StitchHeaderStartDark
 val FinWiseHeaderPanelDark = StitchSurfaceContainerLowestDark
 val FinWiseSheetDark = Color(0xFF122133)
 val FinWiseSoftInputDark = Color(0xFF172A40)
-val FinWiseDockDark = Color(0xFF0F1C2C)
-val DockConsoleBorderDark = Color(0xFF1E354E)
+val FinWiseDockDark = Color(0xFF102033)
+val DockConsoleBorderDark = Color(0xFF284668)
 val DockConsoleActiveKeyDark = Color(0xFF163659)
 val DockConsoleActiveContentDark = Color(0xFF5CB0FF)
 val DockConsoleMutedContentDark = Color(0xFF9DB3C9)

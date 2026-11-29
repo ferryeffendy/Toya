@@ -173,8 +173,13 @@ object KaryawanScopeHelper {
 
         val origCode = when {
             transaksi.status.equals("Kasbon", ignoreCase = true) &&
-                transaksi.metode_bayar.equals("Bayar Sebagian", ignoreCase = true) -> {
-                "DP:${transaksi.uangMuka.coerceAtLeast(0L)}"
+                PaymentMethodHelper.isPartialPayment(transaksi.metode_bayar) -> {
+                val dpTag = when (PaymentMethodHelper.extractChannel(transaksi.metode_bayar)) {
+                    PaymentMethodHelper.METHOD_QRIS -> "DPQ"
+                    PaymentMethodHelper.METHOD_TRANSFER -> "DPT"
+                    else -> "DP"
+                }
+                "$dpTag:${transaksi.uangMuka.coerceAtLeast(0L)}"
             }
             transaksi.status.equals("Kasbon", ignoreCase = true) -> "K"
             transaksi.metode_bayar.equals("Transfer", ignoreCase = true) -> "T"
@@ -215,12 +220,17 @@ object KaryawanScopeHelper {
                 uangMuka = 0L,
                 sisaKasbon = totalLong
             )
-            origCode.startsWith("DP:") -> {
-                val dp = origCode.removePrefix("DP:").toLongOrNull()?.coerceIn(0L, totalLong) ?: 0L
+            origCode.startsWith("DP:") || origCode.startsWith("DPQ:") || origCode.startsWith("DPT:") -> {
+                val dpChannel = when {
+                    origCode.startsWith("DPQ:") -> PaymentMethodHelper.METHOD_QRIS
+                    origCode.startsWith("DPT:") -> PaymentMethodHelper.METHOD_TRANSFER
+                    else -> PaymentMethodHelper.METHOD_CASH
+                }
+                val dp = origCode.substringAfter(":").toLongOrNull()?.coerceIn(0L, totalLong) ?: 0L
                 val sisa = (totalLong - dp).coerceAtLeast(0L)
                 RestoredTransaksiPayment(
                     status = "Kasbon",
-                    metodeBayar = if (dp > 0L) "Bayar Sebagian" else "-",
+                    metodeBayar = if (dp > 0L) PaymentMethodHelper.formatPartialStorageValue(dpChannel) else "-",
                     uangMuka = dp,
                     sisaKasbon = sisa
                 )

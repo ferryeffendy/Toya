@@ -80,11 +80,6 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Calendar
 
-private enum class LaporanSectionTab {
-    RINGKASAN,
-    ANALITIK,
-    RINCIAN
-}
 
 /**
  * Layar Laporan Keuangan pemilik depot TOYA bertema Pure Azure & Leaf dengan struktur
@@ -322,11 +317,11 @@ fun LaporanScreen(
                 contentPadding = PaddingValues(
                     start = ToyaSpacing.pageHorizontal,
                     end = ToyaSpacing.pageHorizontal,
-                    top = ToyaSpacing.sm,
+                    top = ToyaSpacing.pageTop,
                     bottom = ToyaSpacing.listBottom
                 ),
-                horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
+                verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
             ) {
                 // 1. Bar Filter Periode Laporan (Ringkas Above-the-Fold)
                 item(key = "laporan_period_filter", span = { GridItemSpan(maxLineSpan) }) {
@@ -412,160 +407,65 @@ fun LaporanScreen(
 
                     when (activeSectionTab) {
                         LaporanSectionTab.RINGKASAN -> {
-                            // Bento Grid & Rincian Beban/Kasbon
-                            item(
-                                key = "laporan_financial_overview",
-                                span = { GridItemSpan(if (isWide) 1 else maxLineSpan) }
-                            ) {
-                                LaporanFinancialOverviewSection(
-                                    summary = summary,
-                                    monthlyComparison = activeState.monthlyComparison,
-                                    showMonthlyComparison = showMonthlyComparison,
-                                    profitColor = profitColor,
-                                    lossColor = lossColor
-                                )
-                            }
-
-                            // Rekonsiliasi Tunai/Transfer & Proporsi Kategori Pengeluaran
-                            item(
-                                key = "laporan_payment_reconciliation",
-                                span = { GridItemSpan(if (isWide) 1 else maxLineSpan) }
-                            ) {
-                                LaporanPaymentReconciliationCard(
-                                    summary = summary,
-                                    profitColor = profitColor,
-                                    lossColor = lossColor
-                                )
-                            }
-
-                            // Proyeksi Akhir Bulan (Mode Bulanan)
-                            if (hasProjectionCard) {
-                                item(
-                                    key = "laporan_monthly_projection",
-                                    span = { GridItemSpan(if (isWide) 1 else maxLineSpan) }
-                                ) {
-                                    LaporanMonthlyProjectionCard(
-                                        monthlyProjection = activeState.monthlyProjection,
-                                        currentDay = currentDay,
-                                        daysInMonth = daysInMonth,
-                                        profitColor = profitColor,
-                                        lossColor = lossColor
+                            laporanRingkasanSectionItems(
+                                isWide = isWide,
+                                activeState = activeState,
+                                showMonthlyComparison = showMonthlyComparison,
+                                hasProjectionCard = hasProjectionCard,
+                                currentDay = currentDay,
+                                daysInMonth = daysInMonth,
+                                profitColor = profitColor,
+                                lossColor = lossColor,
+                                isSummaryMode = isSummaryMode,
+                                onSummaryModeChange = { isSummaryMode = it },
+                                onExportPdf = {
+                                    if (!isKaryawan && depotProfile.isOwnerRole() && !depotProfile.hasConfiguredDepotName()) {
+                                        showQuickFillForPdf = true
+                                    } else {
+                                        launchPdfExport(depotProfile, activeState)
+                                    }
+                                },
+                                onExportCsv = {
+                                    laporanViewModel.exportLaporanCsv(
+                                        context = context,
+                                        state = activeState,
+                                        effectiveTransaksiList = effectiveTransaksiList,
+                                        effectivePengeluaranList = effectivePengeluaranList,
+                                        allKasbonLogs = allKasbonLogs,
+                                        allPelanggan = allPelanggan,
+                                        startTime = startTime,
+                                        endTime = endTime,
+                                        periodRangeLabel = periodRangeLabel
                                     )
-                                }
-                            }
-
-                            // Panel Ekspor PDF, Excel/CSV, & Bagikan Ringkasan Teks
-                            item(
-                                key = "laporan_export_panel",
-                                span = { GridItemSpan(if (isWide && hasProjectionCard) 1 else maxLineSpan) }
-                            ) {
-                                LaporanExportCard(
-                                    isSummaryMode = isSummaryMode,
-                                    onSummaryModeChange = { isSummaryMode = it },
-                                    onExportPdf = {
-                                        if (!isKaryawan && depotProfile.isOwnerRole() && !depotProfile.hasConfiguredDepotName()) {
-                                            showQuickFillForPdf = true
-                                        } else {
-                                            launchPdfExport(depotProfile, activeState)
-                                        }
-                                    },
-                                    onExportCsv = {
-                                        laporanViewModel.exportLaporanCsv(
-                                            context = context,
-                                            state = activeState,
-                                            effectiveTransaksiList = effectiveTransaksiList,
-                                            effectivePengeluaranList = effectivePengeluaranList,
-                                            allKasbonLogs = allKasbonLogs,
-                                            allPelanggan = allPelanggan,
-                                            startTime = startTime,
-                                            endTime = endTime,
-                                            periodRangeLabel = periodRangeLabel
-                                        )
-                                    },
-                                    onShareSummaryText = { shareSummaryAsText(activeState) }
-                                )
-                            }
+                                },
+                                onShareSummaryText = { shareSummaryAsText(activeState) }
+                            )
                         }
 
                         LaporanSectionTab.ANALITIK -> {
-                            // Grafik Tren Arus Kas Harian/Bulanan
-                            if (hasTrendCard) {
-                                item(
-                                    key = "laporan_trend_chart",
-                                    span = { GridItemSpan(if (isWide && hasProductCard) 1 else maxLineSpan) }
-                                ) {
-                                    LaporanTrendChartCard(
-                                        trendPoints = summary.trendPoints,
-                                        isMonthly = summary.isMonthlyTrendGranularity,
-                                        profitColor = profitColor,
-                                        lossColor = lossColor
-                                    )
+                            laporanAnalitikSectionItems(
+                                isWide = isWide,
+                                activeState = activeState,
+                                hasTrendCard = hasTrendCard,
+                                hasProductCard = hasProductCard,
+                                hasAgingCard = hasAgingCard,
+                                profitColor = profitColor,
+                                lossColor = lossColor,
+                                rankingTabIndex = rankingTabIndex,
+                                onSelectRankingTab = { tab ->
+                                    rankingTabIndex = tab
+                                    showAllRanking = false
+                                },
+                                rankingSortMode = rankingSortMode,
+                                onSelectSortMode = { rankingSortMode = it },
+                                showAllRanking = showAllRanking,
+                                onToggleShowAllRanking = { showAllRanking = !showAllRanking },
+                                onTapFilterTransactions = { query -> tapFilterTransactions(query) },
+                                onOpenKasbonCustomers = {
+                                    pelangganViewModel.setPelangganTab(1)
+                                    viewModel.navigateTo(ToyaScreen.PELANGGAN)
                                 }
-                            }
-
-                            // Volume & Omzet per Produk (Tap-to-Filter ke Tab Rincian -> Transaksi)
-                            if (hasProductCard) {
-                                item(
-                                    key = "laporan_product_breakdown",
-                                    span = { GridItemSpan(if (isWide && hasTrendCard) 1 else maxLineSpan) }
-                                ) {
-                                    LaporanProductBreakdownCard(
-                                        products = summary.productBreakdown,
-                                        onProductClick = { product -> tapFilterTransactions(product.namaProduk) }
-                                    )
-                                }
-                            }
-
-                            // Kesehatan Umur Piutang Kasbon Aktif
-                            if (hasAgingCard) {
-                                item(
-                                    key = "laporan_kasbon_aging",
-                                    span = { GridItemSpan(if (isWide) 1 else maxLineSpan) }
-                                ) {
-                                    LaporanAgingCard(
-                                        agingSummary = activeState.kasbonAgingSummary,
-                                        onOpenKasbonCustomers = {
-                                            pelangganViewModel.setPelangganTab(1)
-                                            viewModel.navigateTo(ToyaScreen.PELANGGAN)
-                                        }
-                                    )
-                                }
-                            }
-
-                            // Peringkat Penjualan per Wilayah & Kurir (Tap-to-Filter ke Tab Rincian -> Transaksi)
-                            val hasRankingEntries = activeState.rankedDesaEntries.isNotEmpty() || activeState.rankedKurirEntries.isNotEmpty()
-                            if (hasRankingEntries) {
-                                item(
-                                    key = "laporan_sales_ranking",
-                                    span = { GridItemSpan(if (isWide && hasAgingCard) 1 else maxLineSpan) }
-                                ) {
-                                    LaporanSalesRankingCard(
-                                        rankingTabIndex = rankingTabIndex,
-                                        onSelectRankingTab = { tab ->
-                                            rankingTabIndex = tab
-                                            showAllRanking = false
-                                        },
-                                        rankingSortMode = rankingSortMode,
-                                        onSelectSortMode = { rankingSortMode = it },
-                                        showAllRanking = showAllRanking,
-                                        onToggleShowAll = { showAllRanking = !showAllRanking },
-                                        rankedDesaEntries = activeState.rankedDesaEntries,
-                                        rankedKurirEntries = activeState.rankedKurirEntries,
-                                        onEntryClick = { entry -> tapFilterTransactions(entry.title) }
-                                    )
-                                }
-                            }
-
-                            if (!hasTrendCard && !hasProductCard && !hasAgingCard && !hasRankingEntries) {
-                                item(key = "laporan_analitik_empty", span = { GridItemSpan(maxLineSpan) }) {
-                                    ToyaEmptyState(
-                                        emptyType = ToyaEmptyType.LAPORAN,
-                                        compact = true,
-                                        title = stringResource(R.string.laporan_analitik_empty_title),
-                                        subtitle = stringResource(R.string.laporan_analitik_empty_subtitle)
-                                    )
-                                }
-                            }
+                            )
                         }
 
                         LaporanSectionTab.RINCIAN -> {
@@ -643,36 +543,31 @@ fun LaporanScreen(
         }
     }
 
-    if (showDateRangePicker) {
-        ToyaDateRangePickerDialog(
-            initialStartMillis = customStartMillis,
-            initialEndMillis = customEndMillis,
-            onRangeSelected = { pickedStart, pickedEnd ->
-                customStartMillis = FormatUtils.getStartOfDay(minOf(pickedStart, pickedEnd))
-                customEndMillis = FormatUtils.getEndOfDay(maxOf(pickedStart, pickedEnd))
-                isCustomDateRange = true
-                showAllDetails = false
-                showDateRangePicker = false
-            },
-            onDismiss = { showDateRangePicker = false }
-        )
-    }
-
-    val currentState = computedState
-    if (showQuickFillForPdf && currentState != null) {
-        DepotQuickFillDialog(
-            initialProfile = depotProfile,
-            onDismiss = { showQuickFillForPdf = false },
-            onSaveAndContinue = { name, addr, phone ->
-                showQuickFillForPdf = false
-                viewModel.quickSaveDepotProfile(name, addr, phone) { updated ->
-                    launchPdfExport(updated, currentState)
-                }
-            },
-            onSkip = {
-                showQuickFillForPdf = false
-                launchPdfExport(depotProfile, currentState)
+    LaporanScreenDialogsHost(
+        showDateRangePicker = showDateRangePicker,
+        customStartMillis = customStartMillis,
+        customEndMillis = customEndMillis,
+        onDateRangeApplied = { resolvedStart, resolvedEnd ->
+            customStartMillis = resolvedStart
+            customEndMillis = resolvedEnd
+            isCustomDateRange = true
+            showAllDetails = false
+            showDateRangePicker = false
+        },
+        onDismissDateRangePicker = { showDateRangePicker = false },
+        showQuickFillForPdf = showQuickFillForPdf,
+        computedState = computedState,
+        depotProfile = depotProfile,
+        onDismissQuickFill = { showQuickFillForPdf = false },
+        onSaveQuickFillAndExport = { name, addr, phone, currentState ->
+            showQuickFillForPdf = false
+            viewModel.quickSaveDepotProfile(name, addr, phone) { updated ->
+                launchPdfExport(updated, currentState)
             }
-        )
-    }
+        },
+        onSkipQuickFillAndExport = { profile, currentState ->
+            showQuickFillForPdf = false
+            launchPdfExport(profile, currentState)
+        }
+    )
 }

@@ -1,0 +1,317 @@
+<resources>
+    <!-- TOYA x FinWise UI Redesign Strings -->
+    <string name="dashboard_default_brand_header">SANTOYA</string>
+    <string name="pengeluaran_quick_add_title">Catat Biaya Cepat</string>
+    <string name="pengeluaran_quick_add_full_form">Form Lengkap &gt;</string>
+    <string name="pengeluaran_quick_add_nominal_hint">Rp Nominal</string>
+    <string name="pengeluaran_quick_add_note_hint">Catatan (opsional)</string>
+    <string name="currency_rp_prefix">Rp </string>
+    <string name="kurir_total_deliveries_fmt">Total Antar: %1$s Galon (%2$dx)</string>
+    <string name="kurir_total_commission_fmt">Komisi: %1$s</string>
+    <string name="kurir_google_email_fmt">Email Google: %1$s</string>
+
+    <!-- UI Audit Localization Strings (Waves 2–4) -->
+    <string name="pengeluaran_cat_listrik_air">Listrik &amp; Air</string>
+    <string name="pengeluaran_cat_filter_membran">Filter &amp; Membran</string>
+    <string name="pengeluaran_cat_operasional">Operasional</string>
+    <string name="pengeluaran_cat_tisu_segel">Tisu &amp; Segel</string>
+    <string name="pengeluaran_cat_bensin_transport">Bensin &amp; Transport</string>
+    <string name="pengeluaran_cat_perawatan">Perawatan</string>
+    <string name="pengeluaran_date_range_fmt">%1$s – %2$s</string>
+    <string name="pengeluaran_template_segel_galon">Segel Galon</string>
+    <string name="pengeluaran_template_tisu_galon">Tisu Galon</string>
+    <string name="pengeluaran_template_token_listrik">Token Listrik Pompa</string>
+    <string name="pengeluaran_template_bensin_antar">Bensin Antar Galon</string>
+    <string name="pengeluaran_template_ganti_sedimen">Ganti Filter Sedimen</string>
+    <string name="pengeluaran_template_konsumsi_staff">Konsumsi / Makan Karyawan</string>
+
+    <string name="tx_form_today_date_fmt">Hari Ini • %1$s</string>
+    <string name="tx_dp_preset_25" formatted="false">25%</string>
+    <string name="tx_dp_preset_50" formatted="false">50%</string>
+    <string name="tx_dp_preset_10k">10rb</string>
+    <string name="tx_dp_preset_20k">20rb</string>
+    <string name="tx_dp_preset_amount_fmt">%1$s (%2$s)</string>
+    <string name="tx_search_galon_suffix">%1$d galon</string>
+    <string name="tx_search_unpaid_kasbon">belum dibayar kasbon</string>
+    <string name="tx_filter_count_fmt">%1$s (%2$d)</string>
+
+    <string name="laporan_expense_category_row_fmt">%1$s (%2$dx)</string>
+    <string name="laporan_trend_selected_header_fmt">%1$s • %2$d Galon</string>
+    <string name="laporan_axis_million_suffix">jt</string>
+    <string name="laporan_axis_thousand_suffix">rb</string>
+
+    <string name="ro_ppm_value_fmt">%1$d ppm</string>
+    <string name="ro_gpd_value_fmt">%1$s GPD</string>
+    <string name="ro_suggestion_meta_fmt">%1$s • %2$s • Maks. TDS %3$s ppm</string>
+    <string name="ro_spec_chlorine_limit_fmt">&lt; %1$s ppm</string>
+    <string name="ro_calc_btn_open_catalog_compared">Katalog (%1$d/2)</string>
+    <string name="ro_calc_spec_btn_compared_count_fmt">Diperbandingkan (%1$d/2)</string>
+    <string name="ro_catalog_chip_gpd_19l_fmt">%1$s GPD (~%2$s/19L)</string>
+    <string name="ro_catalog_chip_tds_fmt">TDS ≤ %1$s ppm</string>
+    <string name="ro_catalog_chip_rej_fmt">Rej. %1$s%%</string>
+    <string name="ro_catalog_chip_spacer_fmt">Spacer %1$d mil</string>
+    <string name="ro_custom_psi_hint_fmt">%1$d PSI</string>
+    <string name="ro_custom_max_tds_hint_fmt">Aplikasi maks. %1$s ppm</string>
+
+    <string name="depot_profile_preview_sample_item">1x Galon RO</string>
+    <string name="depot_profile_preview_sample_price">Rp 6.000</string>
+    <string name="perawatan_tile_schedule_title">Jadwal Servis</string>
+    <string name="perawatan_tile_tds_title">Kualitas TDS RO</string>
+    <string name="msg_no_wa_or_dialer_app">WhatsApp atau aplikasi telepon tidak ditemukan di perangkat ini.</string>
+    <string name="msg_no_dialer_app">Aplikasi telepon tidak ditemukan di perangkat ini.</string>
+    <string name="tx_special_price_badge">Harga Khusus: %1$s</string>
+    <string name="tx_normal_price_badge">Harga Normal: %1$s</string>
+    <string name="tx_dp_section_title">Bayar DP / Sebagian</string>
+    <string name="tx_dp_preset_50_label">DP 50%</string>
+    <string name="tx_dp_preset_10k_label">DP 10rb</string>
+    <string name="laporan_gross_revenue_label">Omzet Kotor</string>
+    <string name="laporan_total_expense_label">Total Biaya</string>
+    <string name="laporan_sold_gallon_label">Galon Terjual</string>
+    <string name="laporan_gallon_short_fmt">%1$s gln</string>
+    <string name="laporan_btn_send_wa">Kirim WA</string>
+    <string name="laporan_btn_print_receipt">Cetak Struk</string>
+
+    <!-- Aqua Clean UI Overhaul -->
+    <string name="nav_bar_perawatan">Perawatan</string>
+    <string name="dashboard_water_status_normal">Layak WHO</string>
+    <string name="dashboard_water_status_pure">RO Murni</string>
+    <string name="dashboard_water_status_check">Perlu Cek</string>
+    <string name="dashboard_water_status_unmeasured">Belum diukur</string>
+    <string name="dashboard_water_tds_value_fmt">%1$s ppm</string>
+    <string name="dashboard_water_tds_empty">-- ppm</string>
+
+    <!-- Modern Bento Dashboard & 7-Day Trend -->
+    <string name="dashboard_hero_cta_cd">Catat penjualan baru sekarang</string>
+    <string name="dashboard_quick_ops_produk_short">%1$d item</string>
+    <string name="dashboard_quick_ops_kurir_short">%1$d aktif</string>
+
+    <!-- Single-Screen Bento Dashboard & Horizontal TDS Meter Bar -->
+    <string name="dashboard_bento_summary_title">Ringkasan Hari Ini</string>
+    <string name="dashboard_summary_owner_cd">Ringkasan hari ini, buka laporan keuangan hari ini</string>
+    <string name="dashboard_summary_staff_cd">Ringkasan kerja hari ini, buka riwayat transaksi hari ini</string>
+    <string name="dashboard_bento_galon_margin_pill">%1$d galon • %2$s</string>
+    <string name="dashboard_bento_galon_orders_pill">%1$d galon • %2$d nota</string>
+    <string name="dashboard_bento_trend_up_pill">↑ +%1$d%% 7h</string>
+    <string name="dashboard_bento_trend_down_pill">↓ %1$d%% 7h</string>
+    <string name="dashboard_bento_trend_flat_pill">Stabil 7h</string>
+    <string name="dashboard_bento_kasir_title">Kasir Penjualan</string>
+    <string name="dashboard_bento_kasir_subtitle_today">%1$d transaksi hari ini</string>
+    <string name="dashboard_bento_kasir_month_proj_badge">%1$s gln/bln</string>
+    <string name="dashboard_bento_kasir_cta_new_receipt">Catat Nota Baru</string>
+    <string name="dashboard_bento_piutang_title">Piutang Aktif</string>
+    <string name="dashboard_bento_piutang_customers_sub">%1$d pelanggan kasbon</string>
+    <string name="dashboard_bento_piutang_clear_sub">Semua nota lunas</string>
+    <string name="dashboard_bento_jadwal_title">Jadwal Isi Ulang</string>
+    <string name="dashboard_bento_jadwal_count_value">%1$d Pelanggan</string>
+    <string name="dashboard_bento_jadwal_uncontacted_sub">%1$d belum dihubungi • ~%2$d gln</string>
+    <string name="dashboard_bento_jadwal_all_contacted_sub">Semua sudah dihubungi</string>
+    <string name="dashboard_bento_jadwal_empty_sub">Jadwal hari ini aman</string>
+    <string name="dashboard_bento_jadwal_cd">Buka jadwal isi ulang pelanggan hari ini</string>
+    <string name="dashboard_tds_bar_title">TDS Meter Air RO</string>
+    <string name="dashboard_tds_bar_quick_btn">Catat TDS</string>
+    <string name="dashboard_tds_bar_quick_btn_cd">Catat pengukuran TDS cepat</string>
+    <string name="dashboard_tds_bar_open_cd">Buka kalkulator kesehatan membran RO</string>
+    <string name="dashboard_tds_bar_scale_0">0 ppm</string>
+    <string name="dashboard_tds_bar_scale_10">50 (RO Murni)</string>
+    <string name="dashboard_tds_bar_scale_50">300 (Layak WHO)</string>
+    <string name="dashboard_tds_bar_scale_100">300+</string>
+    <string name="dashboard_tds_bar_who_standard_tag">Standar WHO</string>
+    <string name="dashboard_tds_bar_meta_baku_rej">Baku %1$s ppm • Rejeksi %2$s%%</string>
+    <string name="dashboard_tds_bar_meta_baku_only">Baku %1$s ppm</string>
+    <string name="dashboard_tds_bar_meta_unmeasured">Ketuk Catat TDS untuk pantau kemurnian air</string>
+    <string name="dashboard_ops_section_title">Operasional Depot</string>
+    <string name="dashboard_ops_rawat_ro_title">Rawat RO</string>
+    <string name="dashboard_ops_rawat_ro_due_sub">%1$d jadwal</string>
+    <string name="dashboard_ops_rawat_ro_overdue_sub">%1$d telat</string>
+    <string name="dashboard_ops_rawat_ro_safe_sub">Aman</string>
+    <string name="dashboard_quick_tds_dialog_title">Catat TDS Air RO</string>
+    <string name="dashboard_quick_tds_dialog_subtitle">Perbarui pembacaan TDS harian &amp; simpan ke riwayat</string>
+    <string name="dashboard_quick_tds_open_full_calc">Buka Kalkulator Membran Lengkap →</string>
+    <string name="dashboard_quick_tds_saved_snackbar">TDS Air RO (%1$s ppm) berhasil diperbarui</string>
+    <string name="dashboard_quick_tds_preview_rejection_fmt">Rejeksi %1$s%%</string>
+
+    <!-- Compact Ranking Filter & Summary Redesign -->
+    <string name="crm_ranking_period_bulan_ini_short">Bln Ini</string>
+    <string name="crm_ranking_period_30_hari_short">30 Hr</string>
+    <string name="crm_ranking_filter_sheet_title">Filter &amp; Urutkan Peringkat</string>
+    <string name="crm_ranking_filter_sheet_subtitle">Fokuskan peringkat berdasarkan periode, segmen loyalitas, dan kurir</string>
+    <string name="crm_ranking_section_period">Periode Waktu</string>
+    <string name="crm_ranking_section_segment">Segmen Loyalitas</string>
+    <string name="crm_ranking_summary_metrics_compact">%1$d Plg • %2$d Gln • %3$s</string>
+    <string name="crm_ranking_summary_top3_galon_short">Top 3: %1$d%% gln</string>
+    <string name="crm_ranking_summary_top3_omzet_short">Top 3: %1$d%% omzet</string>
+    <string name="crm_ranking_order_galon_meta">%1$dx Pesan • %2$d Gln</string>
+
+    <!-- Full-Screen Pelanggan Detail (3-Tab UX Redesign) -->
+    <string name="pelanggan_detail_title">Detail Pelanggan</string>
+    <string name="pelanggan_detail_back_cd">Kembali dari detail pelanggan</string>
+    <string name="pelanggan_detail_tab_ringkasan">Ringkasan</string>
+    <string name="pelanggan_detail_tab_kasbon">Kasbon</string>
+    <string name="pelanggan_detail_tab_riwayat">Riwayat</string>
+    <string name="pelanggan_detail_section_info">Info Pelanggan</string>
+    <string name="pelanggan_detail_section_quick_actions">Aksi Cepat</string>
+    <string name="pelanggan_detail_label_phone">Nomor HP</string>
+    <string name="pelanggan_detail_label_address">Alamat</string>
+    <string name="pelanggan_detail_no_address">Alamat belum diisi</string>
+    <string name="pelanggan_detail_label_price">Harga Galon</string>
+    <string name="pelanggan_detail_price_normal">Harga normal produk</string>
+    <string name="pelanggan_detail_label_kurir">Kurir Langganan</string>
+    <string name="pelanggan_detail_no_kurir">Belum ditentukan</string>
+    <string name="pelanggan_detail_btn_create_tx">Buat Transaksi</string>
+    <string name="pelanggan_detail_kasbon_card_title">Saldo Piutang Kasbon</string>
+    <string name="pelanggan_detail_kasbon_zero_subtitle">Tidak ada tagihan kasbon aktif saat ini.</string>
+    <string name="pelanggan_detail_kasbon_record_btn">Catat Transaksi Kasbon</string>
+    <string name="pelanggan_detail_kasbon_print_btn">Cetak Tagihan</string>
+    <string name="pelanggan_detail_kasbon_share_btn">Kirim Tagihan</string>
+    <string name="pelanggan_detail_kasbon_logs_title">Riwayat Pembayaran Kasbon</string>
+    <string name="pelanggan_detail_rhythm_title">Ritme &amp; Volume Pembelian</string>
+    <string name="pelanggan_detail_rhythm_total_galon">Total Galon</string>
+    <string name="pelanggan_detail_rhythm_total_tx">Total Pesan</string>
+    <string name="pelanggan_detail_rhythm_avg_galon">Rata-rata</string>
+    <string name="pelanggan_detail_rhythm_cycle">Siklus Pesan</string>
+    <string name="pelanggan_detail_rhythm_cycle_unknown">Belum terpola</string>
+    <string name="pelanggan_detail_rhythm_avg_unknown">-</string>
+    <string name="pelanggan_detail_rhythm_galon_value">%1$d gln</string>
+    <string name="pelanggan_detail_rhythm_tx_value">%1$dx</string>
+    <string name="pelanggan_detail_rhythm_avg_value">±%1$d gln</string>
+    <string name="pelanggan_detail_riwayat_list_title">Daftar Transaksi</string>
+
+    <!-- Laporan Pure Azure & Leaf Sub-Tab Redesign -->
+    <string name="laporan_section_ringkasan">Ringkasan</string>
+    <string name="laporan_section_analitik">Analitik</string>
+    <string name="laporan_section_rincian">Rincian</string>
+    <string name="laporan_hero_quick_share_cd">Bagikan ringkasan laporan</string>
+    <string name="laporan_analitik_empty_title">Belum ada analitik di periode ini</string>
+    <string name="laporan_analitik_empty_subtitle">Catat transaksi atau penjualan produk untuk melihat grafik tren dan peringkat.</string>
+
+    <!-- Pengeluaran Pure Azure & Leaf Redesign -->
+    <string name="pengeluaran_hero_avg_label">Rata-rata / Catatan</string>
+    <string name="pengeluaran_hero_top_cat_label">Kategori Terbesar</string>
+    <string name="pengeluaran_hero_top_cat_fmt">%1$s (%2$s)</string>
+    <string name="pengeluaran_hero_empty_hint">Belum ada catatan pada filter ini</string>
+    <string name="pengeluaran_quick_add_collapse_cd">Ciutkan catat cepat</string>
+    <string name="pengeluaran_quick_add_expand_cd">Perluas catat cepat</string>
+    <string name="pengeluaran_quick_add_collapsed_hint">Ketuk panah untuk catat pengeluaran cepat</string>
+    <string name="pengeluaran_quick_add_full_form_label">Form Lengkap</string>
+
+    <!-- Kurir Metric Micro-Labels & Appearance / Dark Mode Settings -->
+    <string name="kurir_metric_deliveries_label">Total Antar</string>
+    <string name="kurir_metric_commission_label">Total Komisi</string>
+    <string name="kurir_metric_deliveries_value_fmt">%1$s Galon (%2$dx)</string>
+    <string name="settings_section_appearance">Tampilan Aplikasi</string>
+    <string name="settings_theme_title">Mode Tema</string>
+    <string name="settings_theme_subtitle">Pilih tampilan terang, gelap, atau ikuti pengaturan perangkat</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Terang</string>
+    <string name="settings_theme_dark">Gelap</string>
+
+    <!-- Bluetooth Thermal Print -->
+    <string name="bluetooth_target_printer_not_found">Printer terpilih belum terhubung. Cek Bluetooth atau pilih ulang printer.</string>
+
+    <!-- ViewModel Progress & Sync Messages -->
+    <string name="msg_adding_produk">Menambahkan produk...</string>
+    <string name="msg_updating_produk">Memperbarui produk...</string>
+    <string name="msg_deleting_produk">Menghapus produk...</string>
+    <string name="msg_adding_kurir">Menambahkan kurir...</string>
+    <string name="msg_updating_kurir">Memperbarui data kurir...</string>
+    <string name="msg_deleting_kurir">Menghapus kurir...</string>
+    <string name="msg_importing_backup">Mengimpor data cadangan...</string>
+    <string name="msg_wiping_local">Menghapus data lokal...</string>
+    <string name="msg_owner_only_generic">Menu ini hanya dapat diakses oleh Pemilik Depot.</string>
+    <string name="sync_push_progress">Menyimpan data online...</string>
+    <string name="sync_pull_progress">Mengambil cadangan online...</string>
+    <string name="sync_push_success_snackbar">Data online tersimpan (%1$d pelanggan, %2$d nota)</string>
+    <string name="sync_pull_success_snackbar">Cadangan online diterapkan (%1$d pelanggan, %2$d nota)</string>
+
+    <!-- Quick TDS Log Notes -->
+    <string name="msg_saving_tds_note">Menyimpan catatan TDS...</string>
+    <string name="ro_tds_rejection_note_fmt">Rejeksi TDS: %1$s%% (Baku %2$s ppm -> Jadi %3$s ppm)</string>
+    <string name="ro_tds_ro_only_note_fmt">Cek TDS Air RO: %1$s ppm</string>
+    <string name="ro_tds_default_schedule_name">Cek TDS Air RO</string>
+
+    <!-- Kebijakan Privasi & Penghapusan Akun (Google Play Data Safety Compliance) -->
+    <string name="settings_about_btn_privacy_policy">Kebijakan Privasi &amp; Keamanan Data</string>
+    <string name="settings_about_btn_delete_account">Hapus Akun &amp; Data Cloud</string>
+    <string name="auth_privacy_policy_link">Kebijakan Privasi &amp; Keamanan Data</string>
+    <string name="privacy_policy_dialog_title">Kebijakan Privasi &amp; Keamanan Data</string>
+    <string name="privacy_policy_web_url" translatable="false">https://toya-pos.web.app/privacy</string>
+    <string name="account_deletion_web_url" translatable="false">https://toya-pos.web.app/delete-account</string>
+    <string name="privacy_policy_btn_open_web">Buka Kebijakan Privasi (Web)</string>
+    <string name="privacy_policy_btn_open_delete_web">Halaman Permintaan Hapus Akun (Web)</string>
+    <string name="privacy_policy_section_summary_title">1. Prinsip Penyimpanan Offline-First</string>
+    <string name="privacy_policy_section_summary_body">TOYA menyimpan data transaksi, pelanggan, produk, kurir, pengeluaran, dan jadwal perawatan mesin RO secara lokal di perangkat Anda (database SQLite/Room) agar operasional depot tetap berjalan tanpa sinyal internet.</string>
+    <string name="privacy_policy_section_cloud_title">2. Sinkronisasi Cloud &amp; Autentikasi Google</string>
+    <string name="privacy_policy_section_cloud_body">Saat Anda masuk dengan Akun Google, nama tampilan, alamat email, profil depot, serta data operasional depot disinkronkan secara terenkripsi (HTTPS/TLS) ke Google Cloud Firestore pada ruang lingkup depot Anda (depots/{depotId}). Data ini hanya dapat diakses oleh Pemilik Depot dan akun karyawan/kurir aktif yang didaftarkan oleh Pemilik.</string>
+    <string name="privacy_policy_section_permissions_title">3. Izin Perangkat (Bluetooth &amp; Kontak)</string>
+    <string name="privacy_policy_section_permissions_body">• Bluetooth: Hanya digunakan saat Anda mencetak struk atau tagihan ke printer termal Bluetooth.\n• Kontak (Pemilih Sistem): Hanya membaca nama dan nomor telepon satu kontak yang Anda pilih secara eksplisit saat menambah pelanggan.</string>
+    <string name="privacy_policy_section_crashlytics_title">4. Laporan Gangguan &amp; Diagnostik (Firebase Crashlytics)</string>
+    <string name="privacy_policy_section_crashlytics_body">Aplikasi menggunakan Google Firebase Crashlytics untuk mengumpulkan log kesalahan teknis (crash stack trace), model perangkat, versi Android, dan Firebase Installation ID secara otomatis saat terjadi gangguan agar stabilitas aplikasi dapat diperbaiki. Aplikasi tidak mengumpulkan ID iklan (Advertising ID) maupun melacak aktivitas lintas aplikasi.</string>
+    <string name="privacy_policy_section_retention_title">5. Masa Simpan (Retensi) &amp; Pemroses Data</string>
+    <string name="privacy_policy_section_retention_body">• Data Lokal (Room): Tersimpan di perangkat selama aplikasi terpasang atau hingga Anda keluar akun/menghapus data aplikasi.\n• Data Cloud (Google Cloud Firestore &amp; Firebase Auth): Disimpan selama akun aktif dan dihapus permanen segera saat Anda menjalankan fitur Hapus Akun.\n• Log Crashlytics: Disimpan maksimal 90 hari sesuai kebijakan retensi standar Google Firebase.\n• Pemroses Data: Google LLC (Firebase Authentication, Cloud Firestore, Firebase Crashlytics).</string>
+    <string name="privacy_policy_section_deletion_title">6. Hak Penghapusan Akun &amp; Data (In-App &amp; Web)</string>
+    <string name="privacy_policy_section_deletion_body">Anda dapat menghapus akun beserta seluruh data profil, tautan staf, dan data depot di Cloud maupun lokal kapan saja melalui menu Pengaturan → Tentang Aplikasi → Hapus Akun &amp; Data Cloud, atau melalui tautan web penghapusan akun resmi di bawah ini. Kami tidak pernah menjual atau membagikan data usaha Anda kepada pihak ketiga.</string>
+    <string name="delete_account_dialog_title">Hapus Akun &amp; Seluruh Data?</string>
+    <string name="delete_account_dialog_msg">Tindakan ini bersifat permanen dan tidak dapat dibatalkan:\n\n• Menghapus profil pengguna (users) serta dokumen dan seluruh subkoleksi depot Anda di Cloud Firestore.\n• Menghapus atau memutus tautan akses karyawan/kurir (staff_links) yang terkait.\n• Menghapus seluruh data lokal (pelanggan, transaksi, kasbon, laporan) di perangkat ini setelah penghapusan cloud berhasil.\n• Menghapus akun masuk Firebase Auth dan mengeluarkan sesi Anda (dapat meminta login ulang Google bila sesi sudah lama).\n\nJika penghapusan cloud gagal karena gangguan jaringan, proses dibatalkan dan data lokal Anda tetap aman.</string>
+    <string name="delete_account_confirm_btn">Ya, Hapus Permanen</string>
+    <string name="delete_account_progress_msg">Menghapus akun dan data cloud...</string>
+    <string name="delete_account_success_msg">Akun dan seluruh data berhasil dihapus.</string>
+    <string name="delete_account_reauth_required_msg">Data cloud dan lokal telah dihapus, serta sesi telah dikeluarkan. Silakan konfirmasi login Google untuk menuntaskan penghapusan kredensial login.</string>
+    <string name="delete_account_error_msg">Gagal menghapus data akun di cloud. Data lokal tidak dihapus; periksa koneksi internet Anda lalu coba lagi.</string>
+
+    <!-- Redesign Menu Perawatan: Urgensi, Gauge Visual, Expandable Card & Wizard RO/CIP -->
+    <string name="perawatan_group_urgent_title">Perlu Tindakan</string>
+    <string name="perawatan_group_safe_title">Jadwal Aman</string>
+    <string name="perawatan_group_count_badge">%1$d item</string>
+    <string name="perawatan_card_expand_cd">Buka rincian jadwal %1$s</string>
+    <string name="perawatan_card_collapse_cd">Tutup rincian jadwal %1$s</string>
+    <string name="perawatan_card_next_short">Jadwal %1$s</string>
+    <string name="perawatan_card_last_done_label">Servis Terakhir</string>
+    <string name="perawatan_card_history_label">Riwayat Servis</string>
+    <string name="perawatan_card_btn_edit_short">Ubah</string>
+    <string name="perawatan_card_btn_delete_short">Hapus</string>
+    <string name="perawatan_health_score_suffix">/100</string>
+    <string name="perawatan_health_metric_schedule">Jadwal %1$d%%</string>
+    <string name="perawatan_health_metric_water">Air %1$d%%</string>
+    <string name="perawatan_history_top_component_label">Komponen Terbesar</string>
+    <string name="perawatan_history_avg_label">Rata-rata / Servis</string>
+    <string name="perawatan_wizard_step_prev">Kembali</string>
+    <string name="perawatan_wizard_step_next">Lanjut</string>
+    <string name="perawatan_wizard_step_change">Ubah</string>
+    <string name="ro_wizard_step_1">Membran</string>
+    <string name="ro_wizard_step_2">Ukur</string>
+    <string name="ro_wizard_step_3">Hasil</string>
+    <string name="ro_wizard_next_to_measure">Lanjut ke Ukur TDS</string>
+    <string name="ro_wizard_active_spec_chip">%1$s • %2$s GPD</string>
+    <string name="ro_wizard_empty_result_title">Belum Ada Hasil Diagnosis</string>
+    <string name="ro_wizard_empty_result_subtitle">Masukkan TDS air baku dan air jadi pada langkah Ukur, lalu ketuk Hitung Diagnosis.</string>
+    <string name="ro_wizard_empty_result_cta">Isi Data Ukur</string>
+    <string name="ro_wizard_gauge_rejection_caption">Rejeksi</string>
+    <string name="cip_wizard_step_1">Housing</string>
+    <string name="cip_wizard_step_2">Kimia</string>
+    <string name="cip_wizard_step_3">Resep</string>
+    <string name="cip_wizard_next_to_chemical">Lanjut Pilih Kimia</string>
+    <string name="cip_wizard_vessel_summary_chip">%1$s • %2$s L air</string>
+    <string name="cip_wizard_empty_result_title">Belum Ada Resep Takaran</string>
+    <string name="cip_wizard_empty_result_subtitle">Tentukan ukuran housing dan jenis bahan kimia, lalu ketuk Hitung Takaran CIP.</string>
+    <string name="cip_wizard_empty_result_cta">Pilih Kimia &amp; Hitung</string>
+
+    <!-- Polish UI 10/10: Ringkasan Status Checkout POS & Hero Auth -->
+    <string name="pos_checkout_pill_lunas_fmt">%1$s • Lunas</string>
+    <string name="pos_checkout_pill_kasbon">Kasbon</string>
+    <string name="pos_checkout_pill_kasbon_dp_fmt">DP • Sisa %1$s</string>
+    <string name="auth_hero_banner_cd">Ilustrasi gelombang air murni Santoya RO</string>
+
+    <!-- Layout 10/10: Canonical List-Detail Pelanggan -->
+    <string name="pelanggan_list_detail_empty_title">Pilih Pelanggan</string>
+    <string name="pelanggan_list_detail_empty_subtitle">Ketuk salah satu pelanggan di daftar sebelah kiri untuk melihat ringkasan, catatan kasbon, dan riwayat pembelian secara langsung.</string>
+    <string name="pelanggan_detail_close_pane_cd">Tutup panel detail pelanggan</string>
+
+    <!-- Aksesibilitas TalkBack 10/10 -->
+    <string name="a11y_state_selected">Dipilih</string>
+    <string name="a11y_state_not_selected">Tidak dipilih</string>
+    <string name="a11y_tab_badge_fmt">%1$s, %2$d item</string>
+    <string name="a11y_step_completed">Selesai</string>
+    <string name="a11y_step_error">Perlu diperiksa</string>
+    <string name="a11y_step_active">Langkah aktif</string>
+    <string name="a11y_step_pending">Belum dibuka</string>
+</resources>

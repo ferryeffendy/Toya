@@ -120,6 +120,7 @@ fun WaveHeader(
     onSignOutClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     isCompact: Boolean = false,
+    maxContentWidth: androidx.compose.ui.unit.Dp = ToyaBreakpoint.sheetMaxWidth,
     dateText: String = "",
     hasMaintenanceReminder: Boolean = false,
     onIdentityClick: (() -> Unit)? = null,
@@ -192,8 +193,18 @@ fun WaveHeader(
 
     val toyaColors = MaterialTheme.toyaColors
     val heroTextColor = toyaColors.onHero
-    val heroSubtitleColor = com.example.ui.theme.HeroOnSurfaceMuted
-    val cardBorderColor = heroTextColor.copy(alpha = 0.22f)
+    val heroSubtitleColor = toyaColors.onHeroMuted
+    val darkPrimaryAccent = MaterialTheme.colorScheme.primary
+    val cardBorderColor = if (toyaColors.isDark) {
+        darkPrimaryAccent.copy(alpha = 0.34f)
+    } else {
+        heroTextColor.copy(alpha = 0.24f)
+    }
+    val glowTintColor = if (toyaColors.isDark) darkPrimaryAccent else heroTextColor
+    val primaryGlowBaseAlpha = if (toyaColors.isDark) 0.10f else 0.14f
+    val primaryGlowSwingAlpha = if (toyaColors.isDark) 0.04f else 0.07f
+    val secondaryGlowBaseAlpha = if (toyaColors.isDark) 0.05f else 0.06f
+    val secondaryGlowSwingAlpha = if (toyaColors.isDark) 0.03f else 0.04f
     val capsuleShape = RoundedCornerShape(com.example.ui.theme.ToyaCardDefaults.cornerRadius)
     val headerBrush = remember(toyaColors.oceanHeroStart, toyaColors.oceanHeroEnd) {
         Brush.linearGradient(
@@ -225,9 +236,9 @@ fun WaveHeader(
             shape = capsuleShape,
             color = toyaColors.oceanHeroStart,
             border = BorderStroke(com.example.ui.theme.ToyaCardDefaults.borderWidth, cardBorderColor),
-            shadowElevation = com.example.ui.theme.ToyaCardDefaults.elevation,
+            shadowElevation = com.example.ui.theme.ToyaCardDefaults.heroElevation,
             modifier = Modifier
-                .widthIn(max = ToyaBreakpoint.sheetMaxWidth)
+                .widthIn(max = maxContentWidth)
                 .fillMaxWidth()
                 .testTag("dashboard_wave_header")
         ) {
@@ -251,8 +262,8 @@ fun WaveHeader(
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    heroTextColor.copy(alpha = 0.14f + 0.07f * glow),
-                                    heroTextColor.copy(alpha = 0f)
+                                    glowTintColor.copy(alpha = primaryGlowBaseAlpha + primaryGlowSwingAlpha * glow),
+                                    glowTintColor.copy(alpha = 0f)
                                 ),
                                 center = primaryGlowCenter,
                                 radius = h * 1.45f
@@ -268,8 +279,8 @@ fun WaveHeader(
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    heroTextColor.copy(alpha = 0.06f + 0.04f * glow),
-                                    heroTextColor.copy(alpha = 0f)
+                                    glowTintColor.copy(alpha = secondaryGlowBaseAlpha + secondaryGlowSwingAlpha * glow),
+                                    glowTintColor.copy(alpha = 0f)
                                 ),
                                 center = secondaryGlowCenter,
                                 radius = h * 1.15f

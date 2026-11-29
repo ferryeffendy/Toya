@@ -246,11 +246,11 @@ internal fun PelangganKasbonTab(
                     contentPadding = PaddingValues(
                         start = ToyaSpacing.pageHorizontal,
                         end = ToyaSpacing.pageHorizontal,
-                        top = 4.dp,
+                        top = ToyaSpacing.xs,
                         bottom = ToyaSpacing.listBottomWithFab
                     ),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
+                    verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
                 ) {
                     item(key = "kasbon_summary_banner", span = { GridItemSpan(maxLineSpan) }) {
                         Surface(

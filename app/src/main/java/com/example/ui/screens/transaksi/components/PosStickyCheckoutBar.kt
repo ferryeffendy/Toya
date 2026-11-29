@@ -1,6 +1,7 @@
 package com.example.ui.screens.transaksi.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -8,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +41,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,12 +60,15 @@ import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
 import com.example.ui.theme.toyaColors
+import com.example.util.FormatUtils
+import com.example.util.PaymentMethodHelper
 
 /**
  * Sticky Bottom Bar POS (Stateless) yang selalu berada di area jangkauan ibu jari
  * tanpa perlu menggulir formulir jauh.
  *
- * Menampilkan total nominal dengan angka tabular ([ToyaNumericFontFamily])
+ * Menampilkan total nominal dengan angka tabular ([ToyaNumericFontFamily]),
+ * pil konfirmasi metode & status pembayaran (Lunas / Kasbon / DP),
  * serta tombol utama Simpan dengan tinggi sentuh minimal 48.dp ([ToyaSize.touchTarget]).
  * Membaca jumlah & total lewat lambda agar hanya bar ini yang ikut rekomposisi saat angka berubah.
  */
@@ -69,14 +78,17 @@ fun PosStickyCheckoutBar(
     totalHargaProvider: () -> Double,
     isBusyAction: Boolean,
     onSaveClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    metodeBayar: String = "Cash",
+    status: String = "Lunas",
+    uangMuka: Long = 0L
 ) {
     val toyaColors = MaterialTheme.toyaColors
     val borderColor = MaterialTheme.colorScheme.outlineVariant
 
     Surface(
         color = toyaColors.sheetSurface,
-        shadowElevation = 0.dp,
+        shadowElevation = ToyaElevation.floating,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -85,7 +97,7 @@ fun PosStickyCheckoutBar(
         ) {
             HorizontalDivider(
                 thickness = ToyaBorder.thin,
-                color = borderColor
+                color = borderColor.copy(alpha = 0.72f)
             )
 
             Row(
@@ -96,10 +108,13 @@ fun PosStickyCheckoutBar(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Scope angka total & jumlah galon terisolasi
+                // Scope angka total, jumlah galon & pil konfirmasi status bayar terisolasi
                 PosCheckoutTotalSummary(
                     jumlahProvider = jumlahProvider,
                     totalHargaProvider = totalHargaProvider,
+                    metodeBayar = metodeBayar,
+                    status = status,
+                    uangMuka = uangMuka,
                     modifier = Modifier.weight(1f, fill = false)
                 )
 
@@ -181,19 +196,86 @@ fun PosStickyCheckoutBar(
 private fun PosCheckoutTotalSummary(
     jumlahProvider: () -> Int,
     totalHargaProvider: () -> Double,
+    metodeBayar: String,
+    status: String,
+    uangMuka: Long,
     modifier: Modifier = Modifier
 ) {
+    val toyaColors = MaterialTheme.toyaColors
     val jumlah = jumlahProvider()
     val totalHarga = totalHargaProvider()
+    val isKasbon = status.equals("Kasbon", ignoreCase = true) ||
+        PaymentMethodHelper.isPartialPayment(metodeBayar)
+    val hasValidDp = isKasbon && uangMuka > 0L && uangMuka.toDouble() < totalHarga
+    val sisaKasbon = (totalHarga - uangMuka.toDouble()).coerceAtLeast(0.0)
 
-    Column(modifier = modifier) {
-        Text(
-            text = stringResource(R.string.tx_total_summary_galon, jumlah),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+    val methodShortLabel = when {
+        metodeBayar.equals("QRIS", ignoreCase = true) -> stringResource(R.string.tx_method_qris)
+        metodeBayar.equals("Transfer", ignoreCase = true) -> stringResource(R.string.tx_method_transfer)
+        else -> stringResource(R.string.payment_method_tunai)
+    }
+    val statusPillText = when {
+        hasValidDp -> stringResource(
+            R.string.pos_checkout_pill_kasbon_dp_fmt,
+            FormatUtils.formatRupiah(sisaKasbon)
         )
+        isKasbon -> stringResource(R.string.pos_checkout_pill_kasbon)
+        else -> stringResource(R.string.pos_checkout_pill_lunas_fmt, methodShortLabel)
+    }
+
+    val pillBg by animateColorAsState(
+        targetValue = if (isKasbon) toyaColors.warningContainer else toyaColors.successContainer,
+        animationSpec = tween(180),
+        label = "pos_checkout_pill_bg"
+    )
+    val pillFg by animateColorAsState(
+        targetValue = if (isKasbon) toyaColors.onWarningContainer else toyaColors.onSuccessContainer,
+        animationSpec = tween(180),
+        label = "pos_checkout_pill_fg"
+    )
+    val pillBorder by animateColorAsState(
+        targetValue = if (isKasbon) toyaColors.warning.copy(alpha = 0.36f) else toyaColors.success.copy(alpha = 0.28f),
+        animationSpec = tween(180),
+        label = "pos_checkout_pill_border"
+    )
+
+    Column(
+        modifier = modifier
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .testTag("pos_checkout_summary"),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.tx_total_summary_galon, jumlah),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            Surface(
+                shape = RoundedCornerShape(ToyaRadius.pill),
+                color = pillBg,
+                border = BorderStroke(1.dp, pillBorder),
+                modifier = Modifier
+                    .semantics(mergeDescendants = true) {}
+                    .testTag("pos_checkout_status_pill")
+            ) {
+                Text(
+                    text = statusPillText,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = pillFg,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                )
+            }
+        }
         AnimatedContent(
             targetState = totalHarga,
             transitionSpec = {

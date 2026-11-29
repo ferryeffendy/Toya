@@ -7,11 +7,18 @@ import com.example.data.entity.PerawatanItem
 import com.example.data.entity.PerawatanLog
 import com.example.util.PerawatanScheduler
 import com.example.util.SyncCollections
+import java.util.concurrent.ConcurrentHashMap
 
 internal class PerawatanRepositoryDelegate(
     private val db: AppDatabase,
     private val notifyLocalMutation: () -> Unit
 ) {
+    /**
+     * Snapshot sesi sementara untuk menautkan kembali biaya pada [PerawatanLog] apabila pemilik
+     * membatalkan (Undo) penghapusan pengeluaran perawatan dari layar Pengeluaran.
+     */
+    private val deletedLinkedLogSnapshots = ConcurrentHashMap<String, List<Pair<String, Double>>>()
+
     // --- Pengeluaran ---
     suspend fun insertPengeluaran(pengeluaran: Pengeluaran): Long {
         val now = System.currentTimeMillis()
@@ -26,12 +33,28 @@ internal class PerawatanRepositoryDelegate(
     }
 
     suspend fun updatePengeluaran(pengeluaran: Pengeluaran) {
+        val cleanNominal = if (pengeluaran.nominal.isFinite()) pengeluaran.nominal.coerceAtLeast(0.0) else 0.0
         db.withTransaction {
             val existing = db.pengeluaranDao().getById(pengeluaran.id)
-            val now = RepositorySyncSupport.monotonicNow(pengeluaran.updatedAt, existing?.updatedAt ?: 0L)
-            val entity = pengeluaran.copy(updatedAt = now)
+                ?: db.pengeluaranDao().getBySyncId(pengeluaran.syncId)
+            val linkedLogs = db.perawatanLogDao().getByPengeluaranSyncId(pengeluaran.syncId)
+            val maxLinkedTs = linkedLogs.maxOfOrNull { it.updatedAt } ?: 0L
+            val now = RepositorySyncSupport.monotonicNow(
+                pengeluaran.updatedAt,
+                existing?.updatedAt ?: 0L,
+                maxLinkedTs
+            )
+            val entity = pengeluaran.copy(nominal = cleanNominal, updatedAt = now)
             db.pengeluaranDao().update(entity)
             RepositorySyncSupport.enqueueUpsert(db, SyncCollections.PENGELUARAN, entity.syncId, now)
+
+            for (log in linkedLogs) {
+                if (log.biaya != cleanNominal) {
+                    val updatedLog = log.copy(biaya = cleanNominal, updatedAt = now)
+                    db.perawatanLogDao().update(updatedLog)
+                    RepositorySyncSupport.enqueueUpsert(db, SyncCollections.PERAWATAN_LOG, updatedLog.syncId, now)
+                }
+            }
         }
         notifyLocalMutation()
     }
@@ -39,25 +62,68 @@ internal class PerawatanRepositoryDelegate(
     suspend fun deletePengeluaran(pengeluaran: Pengeluaran) {
         db.withTransaction {
             val existing = db.pengeluaranDao().getById(pengeluaran.id)
-            val now = RepositorySyncSupport.monotonicNow(pengeluaran.updatedAt, existing?.updatedAt ?: 0L)
-            db.pengeluaranDao().delete(pengeluaran)
-            RepositorySyncSupport.enqueueDelete(db, SyncCollections.PENGELUARAN, pengeluaran.syncId, now)
+                ?: db.pengeluaranDao().getBySyncId(pengeluaran.syncId)
+            val targetSyncId = existing?.syncId ?: pengeluaran.syncId
+            val linkedLogs = db.perawatanLogDao().getByPengeluaranSyncId(targetSyncId)
+            val maxLinkedTs = linkedLogs.maxOfOrNull { it.updatedAt } ?: 0L
+            val now = RepositorySyncSupport.monotonicNow(
+                pengeluaran.updatedAt,
+                existing?.updatedAt ?: 0L,
+                maxLinkedTs
+            )
+            if (linkedLogs.isNotEmpty()) {
+                if (deletedLinkedLogSnapshots.size > 32) {
+                    deletedLinkedLogSnapshots.clear()
+                }
+                deletedLinkedLogSnapshots[targetSyncId] = linkedLogs.map { it.syncId to it.biaya }
+                for (log in linkedLogs) {
+                    val unlinkedLog = log.copy(
+                        biaya = 0.0,
+                        pengeluaranSyncId = null,
+                        updatedAt = now
+                    )
+                    db.perawatanLogDao().update(unlinkedLog)
+                    RepositorySyncSupport.enqueueUpsert(db, SyncCollections.PERAWATAN_LOG, unlinkedLog.syncId, now)
+                }
+            }
+            db.pengeluaranDao().delete(existing ?: pengeluaran)
+            RepositorySyncSupport.enqueueDelete(db, SyncCollections.PENGELUARAN, targetSyncId, now)
         }
         notifyLocalMutation()
     }
 
     suspend fun restorePengeluaran(pengeluaran: Pengeluaran) {
+        val cleanNominal = if (pengeluaran.nominal.isFinite()) pengeluaran.nominal.coerceAtLeast(0.0) else 0.0
         db.withTransaction {
             val existing = db.pengeluaranDao().getBySyncId(pengeluaran.syncId)
             val pending = db.pendingSyncDao().getByKey(SyncCollections.PENGELUARAN, pengeluaran.syncId)
+            val linkedSnapshot = deletedLinkedLogSnapshots.remove(pengeluaran.syncId).orEmpty()
+            val candidateLogs = linkedSnapshot.mapNotNull { (logSyncId, prevBiaya) ->
+                db.perawatanLogDao().getBySyncId(logSyncId)?.let { it to prevBiaya }
+            }
+            val maxLogTs = candidateLogs.maxOfOrNull { it.first.updatedAt } ?: 0L
             val now = RepositorySyncSupport.monotonicNow(
                 pengeluaran.updatedAt,
                 existing?.updatedAt ?: 0L,
-                pending?.updatedAt ?: 0L
+                pending?.updatedAt ?: 0L,
+                maxLogTs
             )
-            val entity = pengeluaran.copy(updatedAt = now)
+            val entity = pengeluaran.copy(nominal = cleanNominal, updatedAt = now)
             db.pengeluaranDao().insert(entity)
             RepositorySyncSupport.enqueueUpsert(db, SyncCollections.PENGELUARAN, entity.syncId, now)
+
+            for ((log, prevBiaya) in candidateLogs) {
+                if (log.pengeluaranSyncId == null) {
+                    val restoredBiaya = if (cleanNominal > 0.0) cleanNominal else prevBiaya.coerceAtLeast(0.0)
+                    val relinkedLog = log.copy(
+                        biaya = restoredBiaya,
+                        pengeluaranSyncId = entity.syncId,
+                        updatedAt = now
+                    )
+                    db.perawatanLogDao().update(relinkedLog)
+                    RepositorySyncSupport.enqueueUpsert(db, SyncCollections.PERAWATAN_LOG, relinkedLog.syncId, now)
+                }
+            }
         }
         notifyLocalMutation()
     }
@@ -96,10 +162,21 @@ internal class PerawatanRepositoryDelegate(
         )
         db.withTransaction {
             val existing = db.perawatanDao().getById(item.id)
+                ?: db.perawatanDao().getBySyncId(item.syncId)
             val now = RepositorySyncSupport.monotonicNow(item.updatedAt, existing?.updatedAt ?: 0L)
+            val effectiveDue = if (existing != null &&
+                existing.intervalHari != safeInterval &&
+                item.jadwalBerikutnya == existing.jadwalBerikutnya &&
+                item.terakhirSelesai != null
+            ) {
+                PerawatanScheduler.calculateNextDueDateMillis(item.terakhirSelesai, safeInterval)
+            } else {
+                item.jadwalBerikutnya.coerceAtLeast(0L)
+            }
             val entity = item.copy(
                 nama = item.nama.trim().take(PerawatanScheduler.MAX_SCHEDULE_NAME_LENGTH),
                 intervalHari = safeInterval,
+                jadwalBerikutnya = effectiveDue,
                 updatedAt = now
             )
             db.perawatanDao().update(entity)
@@ -164,21 +241,24 @@ internal class PerawatanRepositoryDelegate(
                     ?: db.perawatanDao().getBySyncId(item.syncId)
                     ?: continue
                 val now = RepositorySyncSupport.monotonicNow(item.updatedAt, latest.updatedAt)
-                val nextDue = PerawatanScheduler.calculateNextDueDateMillis(
-                    completionDateMillis = tanggalSelesai,
-                    intervalHari = latest.intervalHari
-                )
-                val updatedItem = latest.copy(
-                    terakhirSelesai = tanggalSelesai,
-                    jadwalBerikutnya = nextDue,
-                    updatedAt = now
-                )
-                db.perawatanDao().update(updatedItem)
-                RepositorySyncSupport.enqueueUpsert(db, SyncCollections.PERAWATAN_JADWAL, updatedItem.syncId, now)
+                val shouldAdvanceSchedule = latest.terakhirSelesai == null || tanggalSelesai >= latest.terakhirSelesai
+                if (shouldAdvanceSchedule) {
+                    val nextDue = PerawatanScheduler.calculateNextDueDateMillis(
+                        completionDateMillis = tanggalSelesai,
+                        intervalHari = latest.intervalHari
+                    )
+                    val updatedItem = latest.copy(
+                        terakhirSelesai = tanggalSelesai,
+                        jadwalBerikutnya = nextDue,
+                        updatedAt = now
+                    )
+                    db.perawatanDao().update(updatedItem)
+                    RepositorySyncSupport.enqueueUpsert(db, SyncCollections.PERAWATAN_JADWAL, updatedItem.syncId, now)
+                }
 
                 val log = PerawatanLog(
-                    perawatanSyncId = updatedItem.syncId,
-                    namaPerawatan = updatedItem.nama,
+                    perawatanSyncId = latest.syncId,
+                    namaPerawatan = latest.nama,
                     tanggalSelesai = tanggalSelesai,
                     biaya = 0.0,
                     catatan = cleanCatatan,
@@ -220,10 +300,7 @@ internal class PerawatanRepositoryDelegate(
                 ?: return@withTransaction
             val now = RepositorySyncSupport.monotonicNow(item.updatedAt, latest.updatedAt)
 
-            val nextDue = PerawatanScheduler.calculateNextDueDateMillis(
-                completionDateMillis = tanggalSelesai,
-                intervalHari = latest.intervalHari
-            )
+            val shouldAdvanceSchedule = latest.terakhirSelesai == null || tanggalSelesai >= latest.terakhirSelesai
 
             var pengeluaranSyncId: String? = null
             if (cleanBiaya > 0.0) {
@@ -239,17 +316,23 @@ internal class PerawatanRepositoryDelegate(
                 pengeluaranSyncId = expense.syncId
             }
 
-            val updatedItem = latest.copy(
-                terakhirSelesai = tanggalSelesai,
-                jadwalBerikutnya = nextDue,
-                updatedAt = now
-            )
-            db.perawatanDao().update(updatedItem)
-            RepositorySyncSupport.enqueueUpsert(db, SyncCollections.PERAWATAN_JADWAL, updatedItem.syncId, now)
+            if (shouldAdvanceSchedule) {
+                val nextDue = PerawatanScheduler.calculateNextDueDateMillis(
+                    completionDateMillis = tanggalSelesai,
+                    intervalHari = latest.intervalHari
+                )
+                val updatedItem = latest.copy(
+                    terakhirSelesai = tanggalSelesai,
+                    jadwalBerikutnya = nextDue,
+                    updatedAt = now
+                )
+                db.perawatanDao().update(updatedItem)
+                RepositorySyncSupport.enqueueUpsert(db, SyncCollections.PERAWATAN_JADWAL, updatedItem.syncId, now)
+            }
 
             val log = PerawatanLog(
-                perawatanSyncId = updatedItem.syncId,
-                namaPerawatan = updatedItem.nama,
+                perawatanSyncId = latest.syncId,
+                namaPerawatan = latest.nama,
                 tanggalSelesai = tanggalSelesai,
                 biaya = cleanBiaya,
                 catatan = cleanCatatan,
@@ -474,7 +557,7 @@ internal class PerawatanRepositoryDelegate(
                 pengeluaranSyncId = expense.syncId
             }
 
-            if (linkedItem != null) {
+            if (linkedItem != null && (linkedItem.terakhirSelesai == null || tanggalSelesai >= linkedItem.terakhirSelesai)) {
                 val nextDue = PerawatanScheduler.calculateNextDueDateMillis(
                     completionDateMillis = tanggalSelesai,
                     intervalHari = linkedItem.intervalHari

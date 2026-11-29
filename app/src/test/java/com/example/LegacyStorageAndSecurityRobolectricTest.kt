@@ -15,7 +15,7 @@ import java.util.UUID
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
-class ExampleRobolectricTest {
+class LegacyStorageAndSecurityRobolectricTest {
 
   @Test
   fun `read string from context`() {

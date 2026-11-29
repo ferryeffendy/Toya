@@ -2,7 +2,9 @@ package com.example.ui.screens.settings
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +27,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -37,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -56,7 +60,6 @@ import com.example.data.repository.ToyaThemeMode
 import com.example.ui.components.HydroCourierWaveIcon
 import com.example.ui.components.HydroGalonIcon
 import com.example.ui.components.HydroMaintenanceWrenchIcon
-import com.example.ui.theme.HeroGlowEmeraldSoft
 import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaIconSize
 import com.example.ui.theme.ToyaRadius
@@ -106,6 +109,12 @@ fun SettingsIdentityHeroCard(
         profile.avatarInitials()
     }
 
+    val heroGradientBrush = remember(toyaColors.oceanHeroStart, toyaColors.oceanHeroEnd) {
+        Brush.linearGradient(
+            colors = listOf(toyaColors.oceanHeroStart, toyaColors.oceanHeroEnd)
+        )
+    }
+
     Card(
         onClick = onEditDepotProfile,
         shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
@@ -121,7 +130,7 @@ fun SettingsIdentityHeroCard(
         } else {
             BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
         },
-        elevation = CardDefaults.cardElevation(defaultElevation = ToyaCardDefaults.elevation),
+        elevation = CardDefaults.cardElevation(defaultElevation = ToyaCardDefaults.heroElevation),
         modifier = modifier
             .fillMaxWidth()
             .testTag("card_depot_profile")
@@ -131,7 +140,13 @@ fun SettingsIdentityHeroCard(
         val secondaryTextColor = if (hasConfiguredDepot) heroOnSurface.copy(alpha = 0.88f) else MaterialTheme.colorScheme.onSurface
         val mutedTextColor = if (hasConfiguredDepot) heroOnSurface.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
 
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (hasConfiguredDepot) Modifier.background(heroGradientBrush) else Modifier
+                )
+        ) {
             if (hasConfiguredDepot) {
                 Canvas(modifier = Modifier.matchParentSize()) {
                     val w = size.width
@@ -311,7 +326,7 @@ fun SettingsIdentityHeroCard(
                                 modifier = Modifier
                                     .size(6.dp)
                                     .background(
-                                        color = if (hasConfiguredDepot && !isOfflineMode) HeroGlowEmeraldSoft else badgeColor,
+                                        color = if (hasConfiguredDepot && !isOfflineMode) toyaColors.heroEmeraldDot else badgeColor,
                                         shape = CircleShape
                                     )
                             )
@@ -613,226 +628,4 @@ fun SettingsIdentityHeroCard(
     }
 }
 
-@Composable
-fun SettingsOperationsCard(
-    produkCount: Int,
-    kurirCount: Int,
-    perawatanTotalCount: Int,
-    perawatanDueCount: Int,
-    onOpenProduk: () -> Unit,
-    onOpenKurir: () -> Unit,
-    onOpenPerawatan: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        shape = RoundedCornerShape(ToyaRadius.bentoCard),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.toyaColors.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            SettingsMenuRow(
-                title = stringResource(R.string.settings_menu_produk_title),
-                subtitle = stringResource(R.string.settings_menu_produk_subtitle, produkCount),
-                iconColor = MaterialTheme.toyaColors.success,
-                iconContainerColor = MaterialTheme.toyaColors.successContainer,
-                iconContentColor = MaterialTheme.toyaColors.onSuccessContainer,
-                onClick = onOpenProduk,
-                modifier = Modifier.testTag("settings_nav_produk_button"),
-                iconContent = {
-                    HydroGalonIcon(
-                        tint = MaterialTheme.toyaColors.onSuccessContainer,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            )
 
-            SettingsMenuRow(
-                title = stringResource(R.string.settings_menu_kurir_title),
-                subtitle = stringResource(R.string.settings_menu_kurir_subtitle, kurirCount),
-                iconColor = MaterialTheme.colorScheme.primary,
-                iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                onClick = onOpenKurir,
-                modifier = Modifier.testTag("settings_nav_kurir_button"),
-                iconContent = {
-                    HydroCourierWaveIcon(
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            )
-
-            SettingsMenuRow(
-                title = stringResource(R.string.settings_menu_perawatan_title),
-                subtitle = if (perawatanDueCount > 0) {
-                    stringResource(
-                        R.string.settings_menu_perawatan_subtitle_alert,
-                        perawatanTotalCount,
-                        perawatanDueCount
-                    )
-                } else {
-                    stringResource(
-                        R.string.settings_menu_perawatan_subtitle_normal,
-                        perawatanTotalCount
-                    )
-                },
-                iconColor = MaterialTheme.toyaColors.warning,
-                iconContainerColor = MaterialTheme.toyaColors.warningContainer,
-                iconContentColor = MaterialTheme.toyaColors.onWarningContainer,
-                badgeCount = perawatanDueCount,
-                onClick = onOpenPerawatan,
-                modifier = Modifier.testTag("settings_nav_perawatan_button"),
-                iconContent = {
-                    HydroMaintenanceWrenchIcon(
-                        tint = MaterialTheme.toyaColors.onWarningContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            )
-        }
-    }
-}
-
-@Composable
-fun SettingsAppearanceCard(
-    selectedMode: ToyaThemeMode,
-    onSelectMode: (ToyaThemeMode) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val toyaColors = MaterialTheme.toyaColors
-    Card(
-        shape = RoundedCornerShape(ToyaRadius.bentoCard),
-        colors = CardDefaults.cardColors(containerColor = toyaColors.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("card_settings_appearance")
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = IconixtoIcons.Linear.Palette,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.settings_theme_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_theme_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(ToyaRadius.lg),
-                color = toyaColors.surfaceContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    val options = listOf(
-                        Triple(
-                            ToyaThemeMode.SYSTEM,
-                            stringResource(R.string.settings_theme_system),
-                            Pair(IconixtoIcons.Linear.PhoneAndroid, "btn_theme_mode_system")
-                        ),
-                        Triple(
-                            ToyaThemeMode.LIGHT,
-                            stringResource(R.string.settings_theme_light),
-                            Pair(IconixtoIcons.Linear.LightMode, "btn_theme_mode_light")
-                        ),
-                        Triple(
-                            ToyaThemeMode.DARK,
-                            stringResource(R.string.settings_theme_dark),
-                            Pair(IconixtoIcons.Linear.DarkMode, "btn_theme_mode_dark")
-                        )
-                    )
-                    options.forEach { (mode, label, iconAndTag) ->
-                        val isSelected = selectedMode == mode
-                        Surface(
-                            onClick = { onSelectMode(mode) },
-                            shape = RoundedCornerShape(ToyaRadius.md),
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = ToyaSize.touchTarget)
-                                .semantics {
-                                    role = Role.RadioButton
-                                    selected = isSelected
-                                }
-                                .testTag(iconAndTag.second)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = iconAndTag.first,
-                                    contentDescription = null,
-                                    tint = if (isSelected) {
-                                        MaterialTheme.colorScheme.onPrimary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) {
-                                        MaterialTheme.colorScheme.onPrimary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}

@@ -198,7 +198,7 @@ fun CatatPenjualanTab(
                     ) {
                         Column(
                             modifier = Modifier.weight(1.1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
                         ) {
                             PosCustomerSelectorSection(
                                 searchQuery = searchQuery,
@@ -250,7 +250,7 @@ fun CatatPenjualanTab(
 
                         Column(
                             modifier = Modifier.weight(0.9f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
                         ) {
                             PosPaymentOptionsSection(
                                 tanggal = tanggal,
@@ -284,7 +284,7 @@ fun CatatPenjualanTab(
                                 bottom = 16.dp
                             ),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
                     ) {
                         PosCustomerSelectorSection(
                             searchQuery = searchQuery,
@@ -358,7 +358,10 @@ fun CatatPenjualanTab(
                 jumlahProvider = jumlahProvider,
                 totalHargaProvider = totalHargaProvider,
                 isBusyAction = isBusyAction,
-                onSaveClick = performSaveAndReset
+                onSaveClick = performSaveAndReset,
+                metodeBayar = metodeBayar,
+                status = status,
+                uangMuka = uangMuka
             )
         }
     }

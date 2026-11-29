@@ -2,6 +2,7 @@ package com.example.ui.navigation
 
 import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -70,6 +71,16 @@ fun AppNavigation(
 
     val restrictedForKaryawan = isKaryawan && currentScreen.ownerOnly
 
+    val primaryTabRoutes = remember {
+        setOf(
+            ToyaScreen.DASHBOARD.name,
+            ToyaScreen.TRANSAKSI.name,
+            ToyaScreen.PELANGGAN.name,
+            ToyaScreen.PENGELUARAN.name,
+            ToyaScreen.LAPORAN.name
+        )
+    }
+
     LaunchedEffect(currentScreen, isKaryawan) {
         if (restrictedForKaryawan) {
             viewModel.navigateTo(ToyaScreen.DASHBOARD)
@@ -77,14 +88,17 @@ fun AppNavigation(
         }
         val currentRoute = navController.currentBackStackEntry?.destination?.route
         if (currentRoute != null && currentRoute != currentScreen.name) {
-            if (currentScreen == ToyaScreen.DASHBOARD) {
+            val isTargetPrimary = currentScreen.name in primaryTabRoutes
+            val isCurrentPrimary = currentRoute in primaryTabRoutes
+            if (currentScreen == ToyaScreen.DASHBOARD && !isCurrentPrimary) {
                 navController.popBackStack(ToyaScreen.DASHBOARD.name, inclusive = false)
             } else {
                 navController.navigate(currentScreen.name) {
                     popUpTo(ToyaScreen.DASHBOARD.name) {
-                        saveState = false
+                        saveState = isCurrentPrimary
                     }
                     launchSingleTop = true
+                    restoreState = isTargetPrimary
                 }
             }
         }
@@ -112,32 +126,56 @@ fun AppNavigation(
         startDestination = ToyaScreen.DASHBOARD.name,
         modifier = modifier,
         enterTransition = {
-            fadeIn(animationSpec = tween(durationMillis = 220, easing = androidx.compose.animation.core.FastOutSlowInEasing)) +
-                slideInHorizontally(
-                    initialOffsetX = { (it * 0.03f).toInt() },
-                    animationSpec = tween(durationMillis = 220, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-                )
+            val isPrimaryTabSwitch = initialState.destination.route in primaryTabRoutes &&
+                targetState.destination.route in primaryTabRoutes
+            if (isPrimaryTabSwitch) {
+                fadeIn(animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing))
+            } else {
+                fadeIn(animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)) +
+                    slideInHorizontally(
+                        initialOffsetX = { (it * 0.06f).toInt() },
+                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                    )
+            }
         },
         exitTransition = {
-            fadeOut(animationSpec = tween(durationMillis = 160, easing = androidx.compose.animation.core.FastOutSlowInEasing)) +
-                slideOutHorizontally(
-                    targetOffsetX = { -(it * 0.03f).toInt() },
-                    animationSpec = tween(durationMillis = 160, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-                )
+            val isPrimaryTabSwitch = initialState.destination.route in primaryTabRoutes &&
+                targetState.destination.route in primaryTabRoutes
+            if (isPrimaryTabSwitch) {
+                fadeOut(animationSpec = tween(durationMillis = 130, easing = FastOutSlowInEasing))
+            } else {
+                fadeOut(animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)) +
+                    slideOutHorizontally(
+                        targetOffsetX = { -(it * 0.04f).toInt() },
+                        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)
+                    )
+            }
         },
         popEnterTransition = {
-            fadeIn(animationSpec = tween(durationMillis = 220, easing = androidx.compose.animation.core.FastOutSlowInEasing)) +
-                slideInHorizontally(
-                    initialOffsetX = { -(it * 0.03f).toInt() },
-                    animationSpec = tween(durationMillis = 220, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-                )
+            val isPrimaryTabSwitch = initialState.destination.route in primaryTabRoutes &&
+                targetState.destination.route in primaryTabRoutes
+            if (isPrimaryTabSwitch) {
+                fadeIn(animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing))
+            } else {
+                fadeIn(animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)) +
+                    slideInHorizontally(
+                        initialOffsetX = { -(it * 0.05f).toInt() },
+                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                    )
+            }
         },
         popExitTransition = {
-            fadeOut(animationSpec = tween(durationMillis = 160, easing = androidx.compose.animation.core.FastOutSlowInEasing)) +
-                slideOutHorizontally(
-                    targetOffsetX = { (it * 0.03f).toInt() },
-                    animationSpec = tween(durationMillis = 160, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-                )
+            val isPrimaryTabSwitch = initialState.destination.route in primaryTabRoutes &&
+                targetState.destination.route in primaryTabRoutes
+            if (isPrimaryTabSwitch) {
+                fadeOut(animationSpec = tween(durationMillis = 130, easing = FastOutSlowInEasing))
+            } else {
+                fadeOut(animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)) +
+                    slideOutHorizontally(
+                        targetOffsetX = { (it * 0.06f).toInt() },
+                        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)
+                    )
+            }
         }
     ) {
         composable(ToyaScreen.DASHBOARD.name) {

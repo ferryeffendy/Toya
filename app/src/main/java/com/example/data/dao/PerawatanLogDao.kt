@@ -26,6 +26,9 @@ interface PerawatanLogDao {
     @Query("SELECT * FROM perawatan_log WHERE perawatanSyncId = :perawatanSyncId ORDER BY tanggalSelesai DESC, id DESC")
     suspend fun getByPerawatanSyncId(perawatanSyncId: String): List<PerawatanLog>
 
+    @Query("SELECT * FROM perawatan_log WHERE pengeluaranSyncId = :pengeluaranSyncId")
+    suspend fun getByPengeluaranSyncId(pengeluaranSyncId: String): List<PerawatanLog>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(log: PerawatanLog): Long
 

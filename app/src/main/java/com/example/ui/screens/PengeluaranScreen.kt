@@ -249,24 +249,31 @@ fun PengeluaranScreen(
     }
 
     val toyaColors = MaterialTheme.toyaColors
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .testTag("pengeluaran_screen"),
         contentAlignment = Alignment.TopCenter
     ) {
-        Column(
+        val isShortHeight = maxHeight < ToyaBreakpoint.shortHeightMax
+        val isCompactHeader = isImeVisible || isShortHeight
+
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = ToyaBreakpoint.contentMaxWidth)
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
                 .imePadding()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp, bottom = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(top = if (isCompactHeader) 4.dp else 6.dp, bottom = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isCompactHeader) 2.dp else 4.dp)
             ) {
                 Surface(
                     shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
@@ -280,8 +287,11 @@ fun PengeluaranScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                            .padding(
+                                horizontal = 12.dp,
+                                vertical = if (isCompactHeader) 6.dp else 10.dp
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(if (isCompactHeader) 4.dp else 6.dp)
                     ) {
                         ToyaSearchBar(
                             query = searchQuery,
@@ -291,40 +301,52 @@ fun PengeluaranScreen(
                             resultCount = if (searchQuery.isNotBlank()) periodAndSearchFilteredList.size else null
                         )
 
-                        PengeluaranDateFilterRow(
-                            selectedFilter = selectedDateFilter,
-                            customStartMillis = customStartMillis,
-                            customEndMillis = customEndMillis,
-                            onSelectFilter = { filter ->
-                                focusManager.clearFocus()
-                                keyboardController?.hide()
-                                if (filter == PengeluaranDateFilter.RENTANG) {
+                        AnimatedVisibility(
+                            visible = !isImeVisible,
+                            enter = fadeIn(tween(150)) + expandVertically(),
+                            exit = fadeOut(tween(120)) + shrinkVertically()
+                        ) {
+                            PengeluaranDateFilterRow(
+                                selectedFilter = selectedDateFilter,
+                                customStartMillis = customStartMillis,
+                                customEndMillis = customEndMillis,
+                                onSelectFilter = { filter ->
+                                    focusManager.clearFocus()
+                                    keyboardController?.hide()
+                                    if (filter == PengeluaranDateFilter.RENTANG) {
+                                        openCustomDateRangePicker()
+                                    } else {
+                                        selectedDateFilter = filter
+                                    }
+                                },
+                                onOpenCustomRangePicker = {
+                                    focusManager.clearFocus()
+                                    keyboardController?.hide()
                                     openCustomDateRangePicker()
-                                } else {
-                                    selectedDateFilter = filter
+                                },
+                                onResetCustomRange = {
+                                    selectedDateFilter = PengeluaranDateFilter.SEMUA
                                 }
-                            },
-                            onOpenCustomRangePicker = {
-                                focusManager.clearFocus()
-                                keyboardController?.hide()
-                                openCustomDateRangePicker()
-                            },
-                            onResetCustomRange = {
-                                selectedDateFilter = PengeluaranDateFilter.SEMUA
-                            }
-                        )
+                            )
+                        }
                     }
                 }
 
-                PengeluaranCategoryFilterRow(
-                    selectedCategory = selectedCategoryFilter,
-                    categoryCounts = categoryCounts,
-                    onSelectCategory = { cat ->
-                        focusManager.clearFocus()
-                        keyboardController?.hide()
-                        selectedCategoryFilter = cat
-                    }
-                )
+                AnimatedVisibility(
+                    visible = !isImeVisible,
+                    enter = fadeIn(tween(150)) + expandVertically(),
+                    exit = fadeOut(tween(120)) + shrinkVertically()
+                ) {
+                    PengeluaranCategoryFilterRow(
+                        selectedCategory = selectedCategoryFilter,
+                        categoryCounts = categoryCounts,
+                        onSelectCategory = { cat ->
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                            selectedCategoryFilter = cat
+                        }
+                    )
+                }
             }
 
             SkeletonCrossfadeContainer(
@@ -368,8 +390,8 @@ fun PengeluaranScreen(
                             top = ToyaSpacing.xs,
                             bottom = ToyaSpacing.listBottomWithFab
                         ),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(ToyaSpacing.sm)
+                        horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
+                        verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
                     ) {
                         // 1. Kartu Hero Ringkasan Pengeluaran (Putih Pure Azure + Gelombang Lembut)
                         item(span = { GridItemSpan(maxLineSpan) }, key = "hero_summary") {
@@ -383,348 +405,32 @@ fun PengeluaranScreen(
 
                         // 2. Form Catat Biaya Cepat (Ringkas, Satu Tangan, Dapat Diciutkan)
                         item(span = { GridItemSpan(maxLineSpan) }, key = "quick_expense_form") {
-                            Surface(
-                                shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
-                                color = toyaColors.surfaceContainerLowest,
-                                border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
-                                shadowElevation = ToyaCardDefaults.elevation,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("card_quick_add_pengeluaran")
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            ToyaIconBadge(
-                                                containerColor = toyaColors.pastelBlueCard,
-                                                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                                                size = 34.dp,
-                                                cornerRadius = ToyaRadius.sm
-                                            ) {
-                                                Icon(
-                                                    imageVector = IconixtoIcons.Linear.Edit,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
-                                            Spacer(modifier = Modifier.width(10.dp))
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = stringResource(R.string.pengeluaran_quick_add_title),
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                if (!isQuickAddExpanded) {
-                                                    Text(
-                                                        text = stringResource(R.string.pengeluaran_quick_add_collapsed_hint),
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
-                                            }
-                                        }
-
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .heightIn(min = ToyaSize.touchTarget)
-                                                    .clip(RoundedCornerShape(ToyaRadius.pill))
-                                                    .clickable(role = Role.Button) {
-                                                        editingPengeluaran = null
-                                                        showFormSheet = true
-                                                    }
-                                                    .testTag("btn_pengeluaran_open_full_form"),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Surface(
-                                                    shape = RoundedCornerShape(ToyaRadius.pill),
-                                                    color = toyaColors.pastelBlueCard,
-                                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
-                                                ) {
-                                                    Row(
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = IconixtoIcons.Linear.Add,
-                                                            contentDescription = null,
-                                                            tint = MaterialTheme.colorScheme.primary,
-                                                            modifier = Modifier.size(14.dp)
-                                                        )
-                                                        Text(
-                                                            text = stringResource(R.string.pengeluaran_quick_add_full_form_label),
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = MaterialTheme.colorScheme.primary,
-                                                            maxLines = 1,
-                                                            softWrap = false
-                                                        )
-                                                    }
-                                                }
-                                            }
-
-                                            IconButton(
-                                                onClick = { isQuickAddExpanded = !isQuickAddExpanded },
-                                                modifier = Modifier
-                                                    .size(ToyaSize.touchTarget)
-                                                    .testTag("btn_toggle_quick_add_pengeluaran")
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(32.dp)
-                                                        .clip(CircleShape)
-                                                        .background(toyaColors.surfaceContainerLow),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Icon(
-                                                        imageVector = if (isQuickAddExpanded) {
-                                                            IconixtoIcons.Linear.KeyboardArrowUp
-                                                        } else {
-                                                            IconixtoIcons.Linear.KeyboardArrowDown
-                                                        },
-                                                        contentDescription = stringResource(
-                                                            if (isQuickAddExpanded) {
-                                                                R.string.pengeluaran_quick_add_collapse_cd
-                                                            } else {
-                                                                R.string.pengeluaran_quick_add_expand_cd
-                                                            }
-                                                        ),
-                                                        tint = MaterialTheme.colorScheme.primary,
-                                                        modifier = Modifier.size(18.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    AnimatedVisibility(
-                                        visible = isQuickAddExpanded,
-                                        enter = fadeIn(tween(180)) + expandVertically(tween(220)),
-                                        exit = fadeOut(tween(150)) + shrinkVertically(tween(180))
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            // Pilihan Kategori Cepat (1 Ketuk)
-                                            LazyRow(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                items(PengeluaranHelper.CANONICAL_CATEGORIES, key = { it }) { kat ->
-                                                    val isSelected = quickKategori.equals(kat, ignoreCase = true)
-                                                    val katColor = resolvePengeluaranCategoryColor(kat)
-                                                    val katContainer = resolvePengeluaranCategoryContainerColor(kat)
-                                                    val katOnContainer = resolvePengeluaranCategoryOnContainerColor(kat)
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .heightIn(min = ToyaSize.touchTarget)
-                                                            .clip(RoundedCornerShape(ToyaRadius.pill))
-                                                            .semantics {
-                                                                selected = isSelected
-                                                            }
-                                                            .clickable(role = Role.RadioButton) {
-                                                                quickKategori = kat
-                                                                quickErrorMessage = null
-                                                            },
-                                                        contentAlignment = Alignment.Center
-                                                    ) {
-                                                        Surface(
-                                                            shape = RoundedCornerShape(ToyaRadius.pill),
-                                                            color = if (isSelected) {
-                                                                katContainer
-                                                            } else {
-                                                                toyaColors.surfaceContainerLow
-                                                            },
-                                                            border = BorderStroke(
-                                                                1.dp,
-                                                                if (isSelected) {
-                                                                    katColor.copy(alpha = 0.45f)
-                                                                } else {
-                                                                    MaterialTheme.colorScheme.outlineVariant
-                                                                }
-                                                            ),
-                                                            modifier = Modifier.heightIn(min = 34.dp)
-                                                        ) {
-                                                            Row(
-                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                                            ) {
-                                                                PengeluaranCategoryIcon(
-                                                                    kategori = kat,
-                                                                    tint = if (isSelected) katOnContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                    modifier = Modifier.size(14.dp)
-                                                                )
-                                                                Spacer(modifier = Modifier.width(5.dp))
-                                                                Text(
-                                                                    text = localizedExpenseCategoryLabel(kat),
-                                                                    style = MaterialTheme.typography.labelSmall,
-                                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                                    color = if (isSelected) katOnContainer else MaterialTheme.colorScheme.onSurface
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            // Baris Input Nominal + Catatan Singkat + Tombol Simpan (Adaptif layar sempit / font besar)
-                                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                                                val stackQuickInputs = maxWidth < 360.dp || LocalDensity.current.fontScale >= 1.15f
-                                                val nominalField: @Composable (Modifier) -> Unit = { fieldMod ->
-                                                    OutlinedTextField(
-                                                        value = quickNominalStr,
-                                                        onValueChange = { raw ->
-                                                            quickNominalStr = PengeluaranThousandsFormatter.sanitizeDigitInput(raw)
-                                                            quickErrorMessage = null
-                                                        },
-                                                        placeholder = {
-                                                            Text(
-                                                                text = stringResource(R.string.pengeluaran_quick_add_nominal_hint),
-                                                                style = MaterialTheme.typography.bodySmall,
-                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis
-                                                            )
-                                                        },
-                                                        visualTransformation = thousandsTransformation,
-                                                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                                            fontFamily = ToyaNumericFontFamily,
-                                                            fontFeatureSettings = "tnum",
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = MaterialTheme.colorScheme.onSurface
-                                                        ),
-                                                        singleLine = true,
-                                                        keyboardOptions = KeyboardOptions(
-                                                            keyboardType = KeyboardType.Number,
-                                                            imeAction = ImeAction.Next
-                                                        ),
-                                                        shape = RoundedCornerShape(ToyaRadius.sm),
-                                                        colors = ToyaFieldDefaults.softOutlinedColors(
-                                                            focusedContainerColor = toyaColors.surfaceContainerLowest,
-                                                            unfocusedContainerColor = toyaColors.surfaceContainerLow,
-                                                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                                                        ),
-                                                        modifier = fieldMod.testTag("input_quick_nominal_pengeluaran")
-                                                    )
-                                                }
-                                                val noteField: @Composable (Modifier) -> Unit = { fieldMod ->
-                                                    OutlinedTextField(
-                                                        value = quickNamaItem,
-                                                        onValueChange = {
-                                                            quickNamaItem = it
-                                                            quickErrorMessage = null
-                                                        },
-                                                        placeholder = {
-                                                            Text(
-                                                                text = stringResource(R.string.pengeluaran_quick_add_note_hint),
-                                                                style = MaterialTheme.typography.bodySmall,
-                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis
-                                                            )
-                                                        },
-                                                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                                            color = MaterialTheme.colorScheme.onSurface
-                                                        ),
-                                                        singleLine = true,
-                                                        keyboardOptions = KeyboardOptions(
-                                                            imeAction = ImeAction.Done
-                                                        ),
-                                                        keyboardActions = KeyboardActions(
-                                                            onDone = { submitQuickExpense() }
-                                                        ),
-                                                        shape = RoundedCornerShape(ToyaRadius.sm),
-                                                        colors = ToyaFieldDefaults.softOutlinedColors(
-                                                            focusedContainerColor = toyaColors.surfaceContainerLowest,
-                                                            unfocusedContainerColor = toyaColors.surfaceContainerLow,
-                                                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                                                        ),
-                                                        modifier = fieldMod.testTag("input_quick_note_pengeluaran")
-                                                    )
-                                                }
-                                                val saveButton: @Composable () -> Unit = {
-                                                    Button(
-                                                        onClick = { submitQuickExpense() },
-                                                        shape = RoundedCornerShape(ToyaRadius.sm),
-                                                        colors = ButtonDefaults.buttonColors(
-                                                            containerColor = MaterialTheme.colorScheme.primary,
-                                                            contentColor = MaterialTheme.colorScheme.onPrimary
-                                                        ),
-                                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                                                        modifier = Modifier
-                                                            .heightIn(min = ToyaSize.touchTarget)
-                                                            .testTag("btn_quick_save_pengeluaran")
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = IconixtoIcons.Linear.Check,
-                                                            contentDescription = stringResource(R.string.action_save),
-                                                            modifier = Modifier.size(18.dp)
-                                                        )
-                                                    }
-                                                }
-
-                                                if (stackQuickInputs) {
-                                                    Column(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        Row(
-                                                            modifier = Modifier.fillMaxWidth(),
-                                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                            verticalAlignment = Alignment.CenterVertically
-                                                        ) {
-                                                            nominalField(Modifier.weight(1f))
-                                                            saveButton()
-                                                        }
-                                                        noteField(Modifier.fillMaxWidth())
-                                                    }
-                                                } else {
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
-                                                        nominalField(Modifier.weight(0.95f))
-                                                        noteField(Modifier.weight(1.1f))
-                                                        saveButton()
-                                                    }
-                                                }
-                                            }
-
-                                            if (quickErrorMessage != null) {
-                                                Text(
-                                                    text = quickErrorMessage.orEmpty(),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = toyaColors.danger
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            PengeluaranQuickAddCard(
+                                isQuickAddExpanded = isQuickAddExpanded,
+                                onToggleExpanded = { isQuickAddExpanded = !isQuickAddExpanded },
+                                onOpenFullForm = {
+                                    editingPengeluaran = null
+                                    showFormSheet = true
+                                },
+                                quickKategori = quickKategori,
+                                onSelectQuickKategori = { kat ->
+                                    quickKategori = kat
+                                    quickErrorMessage = null
+                                },
+                                quickNominalStr = quickNominalStr,
+                                onQuickNominalChange = { sanitized ->
+                                    quickNominalStr = sanitized
+                                    quickErrorMessage = null
+                                },
+                                quickNamaItem = quickNamaItem,
+                                onQuickNamaItemChange = {
+                                    quickNamaItem = it
+                                    quickErrorMessage = null
+                                },
+                                quickErrorMessage = quickErrorMessage,
+                                thousandsTransformation = thousandsTransformation,
+                                onSubmitQuickExpense = { submitQuickExpense() }
+                            )
                         }
 
                         // 3. Kartu Proporsi Kategori
@@ -838,6 +544,7 @@ fun PengeluaranScreen(
                 modifier = Modifier.testTag("tambah_pengeluaran_fab")
             )
         }
+        }
     }
 
     if (showFormSheet) {
@@ -896,392 +603,5 @@ fun PengeluaranScreen(
                 itemToDelete = null
             }
         )
-    }
-}
-
-private enum class PengeluaranDateFilter(@androidx.annotation.StringRes val labelRes: Int) {
-    SEMUA(R.string.filter_all),
-    HARI_INI(R.string.tx_filter_today),
-    MINGGU_INI(R.string.laporan_period_weekly),
-    BULAN_INI(R.string.crm_ranking_period_bulan_ini),
-    RENTANG(R.string.pengeluaran_filter_custom)
-}
-
-@Composable
-private fun PengeluaranDateFilterRow(
-    selectedFilter: PengeluaranDateFilter,
-    customStartMillis: Long,
-    customEndMillis: Long,
-    onSelectFilter: (PengeluaranDateFilter) -> Unit,
-    onOpenCustomRangePicker: () -> Unit,
-    onResetCustomRange: () -> Unit
-) {
-    val density = LocalDensity.current
-    val textMeasurer = rememberTextMeasurer()
-    val baseLabelStyle = MaterialTheme.typography.labelMedium
-    val toyaColors = MaterialTheme.toyaColors
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val availableWidth = maxWidth
-            val availableWidthPx = with(density) { availableWidth.toPx() }
-            val gap = when {
-                availableWidth < 340.dp -> 3.dp
-                availableWidth < 400.dp -> 5.dp
-                else -> 6.dp
-            }
-            val innerHorizontal = when {
-                availableWidth < 340.dp -> 4.dp
-                availableWidth < 400.dp -> 6.dp
-                else -> 8.dp
-            }
-            val baseFontSize = 12.sp
-            val weights = remember {
-                PengeluaranDateFilter.entries.map { option ->
-                    when (option) {
-                        PengeluaranDateFilter.SEMUA -> 0.88f
-                        PengeluaranDateFilter.HARI_INI -> 0.96f
-                        PengeluaranDateFilter.MINGGU_INI -> 1.14f
-                        PengeluaranDateFilter.BULAN_INI -> 1.04f
-                        PengeluaranDateFilter.RENTANG -> 1.15f
-                    }
-                }
-            }
-            val totalWeight = remember { weights.sum() }
-            val totalGapsPx = with(density) { gap.toPx() * (PengeluaranDateFilter.entries.size - 1) }
-            val usableTrackPx = (availableWidthPx - totalGapsPx).coerceAtLeast(0f)
-            val innerPadPx = with(density) { (innerHorizontal * 2).toPx() }
-            val iconExtraPx = with(density) {
-                (if (availableWidth < 360.dp) 12.dp else 13.dp).toPx() + 3.dp.toPx()
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(gap),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                PengeluaranDateFilter.entries.forEachIndexed { idx, option ->
-                    val isSelected = selectedFilter == option
-                    val itemWeight = weights[idx]
-                    val labelText = stringResource(option.labelRes)
-
-                    val containerColor by animateColorAsState(
-                        targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            toyaColors.surfaceContainerLow
-                        },
-                        animationSpec = tween(160),
-                        label = "exp_date_bg"
-                    )
-                    val contentColor by animateColorAsState(
-                        targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        animationSpec = tween(160),
-                        label = "exp_date_fg"
-                    )
-
-                    val slotWidthPx = usableTrackPx * (itemWeight / totalWeight)
-                    val decorPx = innerPadPx + if (option == PengeluaranDateFilter.RENTANG) iconExtraPx else 0f
-                    val labelBudgetPx = (slotWidthPx - decorPx).toInt().coerceAtLeast(0)
-                    val initialFont = baseFontSize.value.coerceAtLeast(12f).sp
-                    val labelFontSize = remember(labelText, labelBudgetPx, initialFont, baseLabelStyle) {
-                        if (labelBudgetPx <= 0) {
-                            initialFont
-                        } else {
-                            var candidate = initialFont.value
-                            var step = 0
-                            while (candidate > 12f && step < 4) {
-                                val measured = textMeasurer.measure(
-                                    text = labelText,
-                                    style = baseLabelStyle.copy(
-                                        fontSize = candidate.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    constraints = Constraints(maxWidth = Int.MAX_VALUE)
-                                )
-                                if (measured.size.width <= labelBudgetPx) break
-                                candidate = (candidate - 0.5f).coerceAtLeast(12f)
-                                step++
-                            }
-                            candidate.sp
-                        }
-                    }
-
-                    val shape = RoundedCornerShape(ToyaRadius.pill)
-                    Box(
-                        modifier = Modifier
-                            .weight(itemWeight)
-                            .heightIn(min = ToyaSize.touchTarget)
-                            .clip(shape)
-                            .semantics {
-                                this.selected = isSelected
-                            }
-                            .clickable(role = Role.RadioButton) { onSelectFilter(option) }
-                            .testTag("filter_date_${option.name.lowercase()}"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Surface(
-                            shape = shape,
-                            color = containerColor,
-                            border = if (isSelected) {
-                                null
-                            } else {
-                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 36.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = innerHorizontal, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                if (option == PengeluaranDateFilter.RENTANG) {
-                                    Icon(
-                                        imageVector = IconixtoIcons.Linear.DateRange,
-                                        contentDescription = null,
-                                        tint = contentColor,
-                                        modifier = Modifier.size(if (availableWidth < 360.dp) 12.dp else 13.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(3.dp))
-                                }
-                                Text(
-                                    text = labelText,
-                                    style = baseLabelStyle.copy(
-                                        fontSize = labelFontSize,
-                                        lineHeight = (labelFontSize.value + 2f).sp
-                                    ),
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = contentColor,
-                                    maxLines = 2,
-                                    softWrap = true,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        AnimatedVisibility(visible = selectedFilter == PengeluaranDateFilter.RENTANG) {
-            val startStr = FormatUtils.formatDateUi(customStartMillis)
-            val endStr = FormatUtils.formatDateUi(customEndMillis)
-            val rangeLabel = if (startStr == endStr) startStr else stringResource(R.string.pengeluaran_date_range_fmt, startStr, endStr)
-
-            Surface(
-                shape = RoundedCornerShape(ToyaRadius.lg),
-                color = toyaColors.pastelBlueCard,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = ToyaSize.touchTarget)
-                    .clip(RoundedCornerShape(ToyaRadius.lg))
-                    .clickable(role = Role.Button) { onOpenCustomRangePicker() }
-                    .testTag("banner_pengeluaran_custom_range")
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = IconixtoIcons.Linear.CalendarToday,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.pengeluaran_range_banner, rangeLabel),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = toyaColors.onPastelCard,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .heightIn(min = ToyaSize.touchTarget)
-                            .clip(RoundedCornerShape(ToyaRadius.pill))
-                            .clickable(role = Role.Button) { onResetCustomRange() }
-                            .testTag("btn_pengeluaran_reset_custom_range"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(ToyaRadius.pill),
-                            color = toyaColors.surfaceContainerLowest,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = IconixtoIcons.Linear.Clear,
-                                    contentDescription = stringResource(R.string.pengeluaran_reset_date_cd),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    text = stringResource(R.string.action_reset),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PengeluaranCategoryFilterRow(
-    selectedCategory: String,
-    categoryCounts: Map<String, Int>,
-    onSelectCategory: (String) -> Unit
-) {
-    val filterCategories = remember { listOf("Semua") + PengeluaranHelper.CANONICAL_CATEGORIES }
-
-    @Composable
-    fun resolveCategoryAccent(category: String): Color {
-        return if (category.equals("Semua", ignoreCase = true)) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            resolvePengeluaranCategoryColor(category)
-        }
-    }
-
-    LazyRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("pengeluaran_category_filter_row"),
-        contentPadding = PaddingValues(horizontal = ToyaSpacing.pageHorizontal),
-        horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        items(filterCategories, key = { it }) { cat ->
-            val isSelected = selectedCategory == cat
-            val count = categoryCounts[cat] ?: 0
-            val accentColor = resolveCategoryAccent(cat)
-            val isAll = cat == "Semua"
-            val catContainer = if (isAll) MaterialTheme.colorScheme.primary else resolvePengeluaranCategoryContainerColor(cat)
-            val catOnContainer = if (isAll) MaterialTheme.colorScheme.onPrimary else resolvePengeluaranCategoryOnContainerColor(cat)
-
-            val toyaColors = MaterialTheme.toyaColors
-            val containerColor by animateColorAsState(
-                targetValue = if (isSelected) catContainer else toyaColors.surfaceContainerLow,
-                animationSpec = tween(160),
-                label = "cat_pill_bg"
-            )
-            val contentColor by animateColorAsState(
-                targetValue = if (isSelected) catOnContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                animationSpec = tween(160),
-                label = "cat_pill_fg"
-            )
-
-            val shape = RoundedCornerShape(ToyaRadius.pill)
-            val pillTag = remember(cat) {
-                "filter_category_" + cat.lowercase()
-                    .replace("&", "")
-                    .trim()
-                    .replace(Regex("\\s+"), "_")
-            }
-
-            Box(
-                modifier = Modifier
-                    .heightIn(min = ToyaSize.touchTarget)
-                    .clip(shape)
-                    .semantics {
-                        this.selected = isSelected
-                    }
-                    .clickable(role = Role.RadioButton) { onSelectCategory(cat) }
-                    .testTag(pillTag),
-                contentAlignment = Alignment.Center
-            ) {
-                Surface(
-                    shape = shape,
-                    color = if (isSelected) containerColor else toyaColors.surfaceContainerLowest,
-                    border = BorderStroke(
-                        1.dp,
-                        when {
-                            isSelected && isAll -> MaterialTheme.colorScheme.primary
-                            isSelected -> accentColor.copy(alpha = 0.36f)
-                            else -> MaterialTheme.colorScheme.outlineVariant
-                        }
-                    ),
-                    modifier = Modifier.heightIn(min = 36.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        if (isAll) {
-                            HydroExpenseFlowIcon(
-                                tint = contentColor,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        } else {
-                            PengeluaranCategoryIcon(
-                                kategori = cat,
-                                tint = contentColor,
-                                modifier = Modifier.size(15.dp)
-                            )
-                        }
-                        Text(
-                            text = localizedExpenseCategoryLabel(cat),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = contentColor,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                        if (count > 0) {
-                            Surface(
-                                shape = RoundedCornerShape(ToyaRadius.pill),
-                                color = when {
-                                    isSelected && isAll -> MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f)
-                                    isSelected -> accentColor.copy(alpha = 0.2f)
-                                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)
-                                }
-                            ) {
-                                Text(
-                                    text = count.toString(),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isSelected) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 }

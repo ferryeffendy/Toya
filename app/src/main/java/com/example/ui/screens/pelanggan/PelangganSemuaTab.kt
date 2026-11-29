@@ -2,6 +2,12 @@ package com.example.ui.screens.pelanggan
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -41,6 +47,7 @@ import com.example.ui.components.PelangganSemuaFilterSheet
 import com.example.ui.components.PelangganSortOptionUi
 import com.example.ui.components.PelangganSortRow
 import com.example.ui.components.SkeletonCrossfadeContainer
+import com.example.ui.components.rememberIsImeVisible
 import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaSpacing
 import com.example.util.CrmFollowUpHelper
@@ -179,6 +186,8 @@ internal fun PelangganSemuaTab(
         focusManager.clearFocus()
     }
 
+    val isImeVisible = rememberIsImeVisible()
+
     Column(modifier = Modifier.fillMaxSize()) {
         CompactPelangganSearchBar(
             query = searchQuery,
@@ -188,36 +197,42 @@ internal fun PelangganSemuaTab(
             resultCount = if (searchQuery.isNotBlank() || activeFilterCount > 0) filtered.size else null
         )
 
-        PelangganFilterSortBarContainer {
-            PelangganSortRow(
-                leadingContent = {
-                    PelangganFilterTriggerChip(
-                        activeCount = activeFilterCount,
-                        onClick = { showFilterSheet = true },
-                        testTag = "btn_open_filter_semua"
-                    )
-                },
-                options = listOf(
-                    PelangganSortOptionUi(
-                        label = stringResource(R.string.pelanggan_semua_sort_nama),
-                        selected = selectedSort == SemuaPelangganSort.NAMA_AZ,
-                        testTag = "sort_semua_nama",
-                        onClick = { selectedSortName = SemuaPelangganSort.NAMA_AZ.name }
-                    ),
-                    PelangganSortOptionUi(
-                        label = stringResource(R.string.pelanggan_semua_sort_kasbon),
-                        selected = selectedSort == SemuaPelangganSort.KASBON_TERTINGGI,
-                        testTag = "sort_semua_kasbon",
-                        onClick = { selectedSortName = SemuaPelangganSort.KASBON_TERTINGGI.name }
-                    ),
-                    PelangganSortOptionUi(
-                        label = stringResource(R.string.pelanggan_semua_sort_terbaru),
-                        selected = selectedSort == SemuaPelangganSort.TERBARU,
-                        testTag = "sort_semua_terbaru",
-                        onClick = { selectedSortName = SemuaPelangganSort.TERBARU.name }
+        AnimatedVisibility(
+            visible = !isImeVisible,
+            enter = fadeIn(tween(150)) + expandVertically(),
+            exit = fadeOut(tween(120)) + shrinkVertically()
+        ) {
+            PelangganFilterSortBarContainer {
+                PelangganSortRow(
+                    leadingContent = {
+                        PelangganFilterTriggerChip(
+                            activeCount = activeFilterCount,
+                            onClick = { showFilterSheet = true },
+                            testTag = "btn_open_filter_semua"
+                        )
+                    },
+                    options = listOf(
+                        PelangganSortOptionUi(
+                            label = stringResource(R.string.pelanggan_semua_sort_nama),
+                            selected = selectedSort == SemuaPelangganSort.NAMA_AZ,
+                            testTag = "sort_semua_nama",
+                            onClick = { selectedSortName = SemuaPelangganSort.NAMA_AZ.name }
+                        ),
+                        PelangganSortOptionUi(
+                            label = stringResource(R.string.pelanggan_semua_sort_kasbon),
+                            selected = selectedSort == SemuaPelangganSort.KASBON_TERTINGGI,
+                            testTag = "sort_semua_kasbon",
+                            onClick = { selectedSortName = SemuaPelangganSort.KASBON_TERTINGGI.name }
+                        ),
+                        PelangganSortOptionUi(
+                            label = stringResource(R.string.pelanggan_semua_sort_terbaru),
+                            selected = selectedSort == SemuaPelangganSort.TERBARU,
+                            testTag = "sort_semua_terbaru",
+                            onClick = { selectedSortName = SemuaPelangganSort.TERBARU.name }
+                        )
                     )
                 )
-            )
+            }
         }
 
         val chipCatKasbon = stringResource(R.string.pelanggan_filter_cat_kasbon)
@@ -325,11 +340,11 @@ internal fun PelangganSemuaTab(
                         contentPadding = PaddingValues(
                             start = ToyaSpacing.pageHorizontal,
                             end = ToyaSpacing.pageHorizontal,
-                            top = 2.dp,
+                            top = ToyaSpacing.xs,
                             bottom = ToyaSpacing.listBottomWithFab
                         ),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
+                        verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
                     ) {
                         items(filtered, key = { it.pelanggan.syncId }, contentType = { "pelanggan_card" }) { item ->
                             val isSoftDeleted = KaryawanScopeHelper.isSoftDeletedPelanggan(item.pelanggan)

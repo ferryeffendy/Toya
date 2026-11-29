@@ -1,6 +1,9 @@
 package com.example.ui.screens.transaksi.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +35,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -55,8 +61,10 @@ import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
+import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
 import com.example.util.FormatUtils
+import com.example.util.PaymentMethodHelper
 import kotlin.math.roundToLong
 
 /**
@@ -87,13 +95,19 @@ fun PosPaymentOptionsSection(
     modifier: Modifier = Modifier
 ) {
     val toyaColors = MaterialTheme.toyaColors
+    val haptic = LocalHapticFeedback.current
     val borderColor = MaterialTheme.colorScheme.outlineVariant
     val cardBg = toyaColors.surfaceContainerLowest
     var showCourierDropdown by remember { mutableStateOf(false) }
+    val courierChevronRotation by animateFloatAsState(
+        targetValue = if (showCourierDropdown) 180f else 0f,
+        animationSpec = tween(180),
+        label = "pos_courier_chevron_rotation"
+    )
 
     val isKasbon = status.equals("Kasbon", ignoreCase = true)
     val isLunas = status.equals("Lunas", ignoreCase = true)
-    val isBayarSebagian = metodeBayar.equals("Bayar Sebagian", ignoreCase = true)
+    val isBayarSebagian = PaymentMethodHelper.isPartialPayment(metodeBayar)
 
     Surface(
         shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
@@ -223,10 +237,12 @@ fun PosPaymentOptionsSection(
                             }
                             if (!isKaryawan) {
                                 Icon(
-                                    imageVector = IconixtoIcons.Linear.ArrowForwardIos,
+                                    imageVector = IconixtoIcons.Linear.ExpandMore,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(10.dp)
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .rotate(courierChevronRotation)
                                 )
                             }
                         }
@@ -270,12 +286,31 @@ fun PosPaymentOptionsSection(
                 )
                 paymentMethods.forEach { (rawMethod, label) ->
                     val isSelected = !isBayarSebagian && metodeBayar.equals(rawMethod, ignoreCase = true)
+                    val chipBg by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else toyaColors.surfaceContainerLow,
+                        animationSpec = tween(160),
+                        label = "pos_method_bg_$rawMethod"
+                    )
+                    val chipBorder by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else borderColor,
+                        animationSpec = tween(160),
+                        label = "pos_method_border_$rawMethod"
+                    )
+                    val chipFg by animateColorAsState(
+                        targetValue = if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        animationSpec = tween(160),
+                        label = "pos_method_fg_$rawMethod"
+                    )
                     Surface(
                         shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else toyaColors.surfaceContainerLow,
+                        color = chipBg,
                         border = BorderStroke(
-                            1.dp,
-                            if (isSelected) MaterialTheme.colorScheme.primary else borderColor
+                            if (isSelected) 1.5.dp else 1.dp,
+                            chipBorder
                         ),
                         shadowElevation = 0.dp,
                         modifier = Modifier
@@ -283,7 +318,11 @@ fun PosPaymentOptionsSection(
                             .heightIn(min = ToyaSize.touchTarget)
                             .clip(RoundedCornerShape(ToyaRadius.pill))
                             .semantics { selected = isSelected }
-                            .clickable(role = Role.RadioButton) {
+                            .pressClickEffect(
+                                pressedScale = 0.96f,
+                                role = Role.RadioButton
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSelectMetodeBayar(rawMethod)
                                 if (isKasbon) {
                                     onSelectStatus("Lunas")
@@ -299,11 +338,7 @@ fun PosPaymentOptionsSection(
                                 text = label,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
+                                color = chipFg,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -318,12 +353,27 @@ fun PosPaymentOptionsSection(
                 horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.itemGap)
             ) {
                 val isLunasSelected = isLunas && !isBayarSebagian
+                val lunasBg by animateColorAsState(
+                    targetValue = if (isLunasSelected) toyaColors.success else toyaColors.surfaceContainerLow,
+                    animationSpec = tween(180),
+                    label = "pos_status_lunas_bg"
+                )
+                val lunasBorder by animateColorAsState(
+                    targetValue = if (isLunasSelected) toyaColors.success else borderColor,
+                    animationSpec = tween(180),
+                    label = "pos_status_lunas_border"
+                )
+                val lunasFg by animateColorAsState(
+                    targetValue = if (isLunasSelected) toyaColors.onSuccess else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = tween(180),
+                    label = "pos_status_lunas_fg"
+                )
                 Surface(
                     shape = RoundedCornerShape(ToyaRadius.pill),
-                    color = if (isLunasSelected) toyaColors.success else toyaColors.surfaceContainerLow,
+                    color = lunasBg,
                     border = BorderStroke(
-                        ToyaCardDefaults.borderWidth,
-                        if (isLunasSelected) toyaColors.success else borderColor
+                        if (isLunasSelected) 1.5.dp else ToyaCardDefaults.borderWidth,
+                        lunasBorder
                     ),
                     shadowElevation = ToyaCardDefaults.elevation,
                     modifier = Modifier
@@ -331,7 +381,13 @@ fun PosPaymentOptionsSection(
                         .heightIn(min = ToyaSize.touchTarget)
                         .clip(RoundedCornerShape(ToyaRadius.pill))
                         .semantics { selected = isLunasSelected }
-                        .clickable(role = Role.RadioButton) { onSelectStatus("Lunas") }
+                        .pressClickEffect(
+                            pressedScale = 0.96f,
+                            role = Role.RadioButton
+                        ) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelectStatus("Lunas")
+                        }
                         .testTag("chip_status_lunas")
                 ) {
                     Row(
@@ -345,11 +401,7 @@ fun PosPaymentOptionsSection(
                         Icon(
                             imageVector = IconixtoIcons.Linear.CheckCircle,
                             contentDescription = null,
-                            tint = if (isLunasSelected) {
-                                toyaColors.onSuccess
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            tint = lunasFg,
                             modifier = Modifier.size(ToyaIconSize.md)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -357,11 +409,7 @@ fun PosPaymentOptionsSection(
                             text = stringResource(R.string.tx_status_lunas_btn),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isLunasSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isLunasSelected) {
-                                toyaColors.onSuccess
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            color = lunasFg,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -369,12 +417,27 @@ fun PosPaymentOptionsSection(
                 }
 
                 val isKasbonSelected = isKasbon || isBayarSebagian
+                val kasbonBg by animateColorAsState(
+                    targetValue = if (isKasbonSelected) toyaColors.warning else toyaColors.surfaceContainerLow,
+                    animationSpec = tween(180),
+                    label = "pos_status_kasbon_bg"
+                )
+                val kasbonBorder by animateColorAsState(
+                    targetValue = if (isKasbonSelected) toyaColors.warning else borderColor,
+                    animationSpec = tween(180),
+                    label = "pos_status_kasbon_border"
+                )
+                val kasbonFg by animateColorAsState(
+                    targetValue = if (isKasbonSelected) toyaColors.onWarning else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = tween(180),
+                    label = "pos_status_kasbon_fg"
+                )
                 Surface(
                     shape = RoundedCornerShape(ToyaRadius.pill),
-                    color = if (isKasbonSelected) toyaColors.warning else toyaColors.surfaceContainerLow,
+                    color = kasbonBg,
                     border = BorderStroke(
-                        ToyaCardDefaults.borderWidth,
-                        if (isKasbonSelected) toyaColors.warning else borderColor
+                        if (isKasbonSelected) 1.5.dp else ToyaCardDefaults.borderWidth,
+                        kasbonBorder
                     ),
                     shadowElevation = ToyaCardDefaults.elevation,
                     modifier = Modifier
@@ -382,7 +445,13 @@ fun PosPaymentOptionsSection(
                         .heightIn(min = ToyaSize.touchTarget)
                         .clip(RoundedCornerShape(ToyaRadius.pill))
                         .semantics { selected = isKasbonSelected }
-                        .clickable(role = Role.RadioButton) { onSelectStatus("Kasbon") }
+                        .pressClickEffect(
+                            pressedScale = 0.96f,
+                            role = Role.RadioButton
+                        ) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelectStatus("Kasbon")
+                        }
                         .testTag("chip_status_kasbon")
                 ) {
                     Row(
@@ -396,11 +465,7 @@ fun PosPaymentOptionsSection(
                         Icon(
                             imageVector = IconixtoIcons.Linear.Schedule,
                             contentDescription = null,
-                            tint = if (isKasbonSelected) {
-                                toyaColors.onWarning
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            tint = kasbonFg,
                             modifier = Modifier.size(ToyaIconSize.md)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -408,11 +473,7 @@ fun PosPaymentOptionsSection(
                             text = stringResource(R.string.tx_status_kasbon_btn),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isKasbonSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isKasbonSelected) {
-                                toyaColors.onWarning
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            color = kasbonFg,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -422,12 +483,19 @@ fun PosPaymentOptionsSection(
 
             // Bagian DP / Uang Muka (hanya membaca totalHargaProvider saat Kasbon aktif)
             AnimatedVisibility(visible = isKasbon) {
+                val activeDpChannel = PaymentMethodHelper.extractChannel(metodeBayar)
                 PosKasbonDpPanel(
                     uangMuka = uangMuka,
+                    dpChannel = activeDpChannel,
                     totalHargaProvider = totalHargaProvider,
-                    onApplyPartialPayment = { dpVal ->
-                        onSelectMetodeBayar("Bayar Sebagian")
+                    onApplyPartialPayment = { dpVal, channel ->
+                        onSelectMetodeBayar(PaymentMethodHelper.formatPartialStorageValue(channel))
                         onSetUangMuka(dpVal)
+                    },
+                    onSelectDpChannel = { channel ->
+                        if (uangMuka > 0L || isBayarSebagian) {
+                            onSelectMetodeBayar(PaymentMethodHelper.formatPartialStorageValue(channel))
+                        }
                     },
                     onResetFullKasbon = {
                         onSelectStatus("Kasbon")
@@ -441,8 +509,10 @@ fun PosPaymentOptionsSection(
 @Composable
 private fun PosKasbonDpPanel(
     uangMuka: Long,
+    dpChannel: String,
     totalHargaProvider: () -> Double,
-    onApplyPartialPayment: (Long) -> Unit,
+    onApplyPartialPayment: (Long, String) -> Unit,
+    onSelectDpChannel: (String) -> Unit,
     onResetFullKasbon: () -> Unit
 ) {
     val focusManager = LocalFocusManager.current
@@ -539,7 +609,7 @@ private fun PosKasbonDpPanel(
                         .clickable(role = Role.RadioButton) {
                             if (dpVal > 0L) {
                                 posDpInput = dpVal.toString()
-                                onApplyPartialPayment(dpVal)
+                                onApplyPartialPayment(dpVal, dpChannel)
                             } else {
                                 posDpInput = ""
                                 onResetFullKasbon()
@@ -576,7 +646,7 @@ private fun PosKasbonDpPanel(
                 posDpInput = digits
                 val parsed = digits.toLongOrNull() ?: 0L
                 if (parsed > 0L) {
-                    onApplyPartialPayment(parsed)
+                    onApplyPartialPayment(parsed, dpChannel)
                 } else {
                     onResetFullKasbon()
                 }
@@ -626,5 +696,66 @@ private fun PosKasbonDpPanel(
             shape = RoundedCornerShape(ToyaRadius.lg),
             colors = ToyaFieldDefaults.softOutlinedColors()
         )
+
+        AnimatedVisibility(visible = uangMuka > 0L) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.tx_dp_method_label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                val dpChannels = listOf(
+                    PaymentMethodHelper.METHOD_CASH to stringResource(R.string.payment_method_tunai),
+                    PaymentMethodHelper.METHOD_QRIS to stringResource(R.string.tx_method_qris),
+                    PaymentMethodHelper.METHOD_TRANSFER to stringResource(R.string.tx_method_transfer)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    dpChannels.forEach { (rawChannel, label) ->
+                        val isSelected = dpChannel.equals(rawChannel, ignoreCase = true)
+                        Surface(
+                            shape = RoundedCornerShape(ToyaRadius.pill),
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else toyaColors.surfaceContainerLow,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isSelected) MaterialTheme.colorScheme.primary else borderColor
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = ToyaSize.touchTarget)
+                                .clip(RoundedCornerShape(ToyaRadius.pill))
+                                .semantics { selected = isSelected }
+                                .clickable(role = Role.RadioButton) {
+                                    onSelectDpChannel(rawChannel)
+                                }
+                                .testTag("chip_pos_dp_method_${rawChannel.lowercase()}")
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

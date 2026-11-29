@@ -60,11 +60,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
+        super.onCreate(savedInstanceState)
+        // Evaluasi kondisi splash setelah super.onCreate agar ViewModel siap diakses
         splashScreen.setKeepOnScreenCondition {
             !splashTimeoutElapsed &&
                 (!viewModel.isAppPreferencesLoaded.value || !viewModel.isInitialDataLoaded.value)
         }
-        super.onCreate(savedInstanceState)
         lifecycleScope.launch {
             delay(900L)
             splashTimeoutElapsed = true

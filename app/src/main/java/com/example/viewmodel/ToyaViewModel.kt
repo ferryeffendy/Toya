@@ -16,11 +16,8 @@ import com.example.data.entity.TransaksiDetail
 import com.example.data.repository.AppPreferencesState
 import com.example.data.repository.ToyaThemeMode
 import com.example.util.AppLogger
-import com.example.util.ExportHelper
 import com.example.util.FormatUtils
 import com.example.util.ImportResult
-import com.example.util.KaryawanScopeHelper
-import com.example.util.LaporanFinanceCalculator
 import com.example.util.LastSessionInfo
 import com.example.util.OfflineLocalSummary
 import com.example.util.OfflineSessionManager
@@ -45,16 +42,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import kotlin.math.roundToInt
 
 /**
  * Koordinator Inti & Dashboard ViewModel TOYA:
  * Khusus mengelola state global aplikasi: autentikasi & hak akses karyawan,
  * status sinkronisasi cloud pada [com.example.util.RealtimeSyncEngine], profil depot,
  * master data produk & kurir, navigasi & umpan balik global, serta ringkasan KPI [DashboardSummaryUiState].
- *
- * Seluruh domain Transaksi, Pelanggan, Laporan/Pengeluaran, dan Perawatan RO/CIP
- * dipisahkan ke ViewModel domain masing-masing dengan berbagi satu [ToyaSharedDependencies].
  */
 class ToyaViewModel(
     application: Application,
@@ -71,7 +64,6 @@ class ToyaViewModel(
     private val syncEngine get() = sharedDeps.syncEngine
     private val repository get() = sharedDeps.repository
 
-    // --- Preferensi & Status Kesiapan Global ---
     val appPreferences: StateFlow<AppPreferencesState> = sharedDeps.appPreferences
     val isAppPreferencesLoaded: StateFlow<Boolean> = sharedDeps.isAppPreferencesLoaded
     val isInitialDataLoaded: StateFlow<Boolean> = sharedDeps.isInitialDataLoaded
@@ -87,7 +79,6 @@ class ToyaViewModel(
         }
     }
 
-    // --- Navigasi & Umpan Balik Global ---
     val currentScreen: StateFlow<ToyaScreen> = sharedDeps.currentScreen
     val snackbarEvent: StateFlow<ToyaSnackbarEvent?> = sharedDeps.snackbarEvent
     val snackbarMessage: StateFlow<String?> = sharedDeps.snackbarMessage
@@ -103,12 +94,10 @@ class ToyaViewModel(
 
     fun clearSnackbar() = sharedDeps.clearSnackbar()
 
-    // --- Master Data (Produk & Kurir) ---
     val allProduk: StateFlow<List<Produk>> = sharedDeps.allProduk
     val allKurir: StateFlow<List<Kurir>> = sharedDeps.allKurir
     val kurirByIdMap: StateFlow<Map<Int, String>> = sharedDeps.kurirByIdMap
 
-    // --- Cloud Firestore Real-Time Sync State & Depot Profile ---
     val realtimeSyncState: StateFlow<RealtimeSyncState> = sharedDeps.realtimeSyncState
     val depotProfile: StateFlow<DepotProfile> = sharedDeps.depotProfile
     val hasPendingProfileSync: StateFlow<Boolean> = sharedDeps.hasPendingProfileSync
@@ -125,7 +114,6 @@ class ToyaViewModel(
     private val _lastSyncSummary = MutableStateFlow<SyncSummary?>(null)
     val lastSyncSummary: StateFlow<SyncSummary?> = _lastSyncSummary.asStateFlow()
 
-    // --- Autentikasi, Sesi Offline, & Hak Akses Peran ---
     val isOfflineLocalSession: StateFlow<Boolean> = sharedDeps.isOfflineLocalSession
     val isSignedInCloud: StateFlow<Boolean> = sharedDeps.isSignedInCloud
     val isKaryawan: StateFlow<Boolean> = sharedDeps.isKaryawan
@@ -149,7 +137,6 @@ class ToyaViewModel(
 
     fun isUserKaryawan(): Boolean = sharedDeps.isUserKaryawan()
 
-    // --- Ringkasan KPI Dashboard (SQLite Aggregate + Bounded Room Window) ---
     private data class DashboardWindowKey(
         val dateTick: Long,
         val isKaryawan: Boolean,
@@ -176,11 +163,7 @@ class ToyaViewModel(
         isKaryawan,
         activeKaryawan
     ) { dateTick, karyawan, kurir ->
-        DashboardWindowKey(
-            dateTick = dateTick,
-            isKaryawan = karyawan,
-            activeKaryawan = kurir
-        )
+        DashboardWindowKey(dateTick = dateTick, isKaryawan = karyawan, activeKaryawan = kurir)
     }.distinctUntilChanged()
         .flatMapLatest { key ->
             val now = System.currentTimeMillis()
@@ -240,76 +223,17 @@ class ToyaViewModel(
             }
 
             combine(financeInputsFlow, aggregateCountsFlow) { fin, counts ->
-                val roleScopedTx = KaryawanScopeHelper.filterTransaksiForRole(
-                    fin.transaksiList,
-                    key.isKaryawan,
-                    key.activeKaryawan
-                )
-                val activeTx = roleScopedTx.filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
-
-                val evalNow = System.currentTimeMillis()
-                val evalTodayStart = FormatUtils.getStartOfDay(evalNow)
-                val evalTodayEnd = FormatUtils.getEndOfDay(evalNow)
-                val todayTransactions = activeTx.filter { it.transaksi.tanggal in evalTodayStart..evalTodayEnd }
-                val todayGallons = todayTransactions.sumOf { it.transaksi.jumlah }
-
-                val todaySummary = LaporanFinanceCalculator.summarizePeriod(
-                    allTransaksi = roleScopedTx,
-                    allPengeluaran = fin.pengeluaranList,
-                    allKasbonLogs = fin.kasbonLogs,
-                    allPelanggan = emptyList(),
-                    startTime = evalTodayStart,
-                    endTime = evalTodayEnd
-                )
-
-                val karyawanMetrics = KaryawanScopeHelper.summarizeKaryawanDashboardMetrics(
+                ToyaViewModelSupport.buildDashboardSummaryUiState(
                     transaksiList = fin.transaksiList,
-                    activeKurir = key.activeKaryawan,
-                    nowMillis = evalNow,
+                    pengeluaranList = fin.pengeluaranList,
                     kasbonLogs = fin.kasbonLogs,
                     ownedPelangganIds = fin.ownedPelangganIds,
-                    isKaryawan = key.isKaryawan
-                )
-
-                val ownerMarginInt = if (todaySummary.totalKasMasuk > 0.0) {
-                    todaySummary.marginLabaPersen.roundToInt().coerceIn(0, 100)
-                } else {
-                    0
-                }
-                val marginPercentText = LaporanFinanceCalculator.formatDashboardMarginPercent(
-                    totalKasMasuk = todaySummary.totalKasMasuk,
-                    marginLabaPersen = todaySummary.marginLabaPersen
-                )
-
-                val (monthGallons, projectedMonthGallons) = LaporanFinanceCalculator.calculateMonthlyGallonProjection(
-                    allTransaksi = activeTx,
-                    nowMillis = evalNow
-                )
-
-                val sevenDayTrend = LaporanFinanceCalculator.buildSevenDayDashboardTrend(
-                    allTransaksi = roleScopedTx,
-                    allKasbonLogs = if (key.isKaryawan) emptyList() else fin.kasbonLogs,
-                    nowMillis = evalNow
-                )
-
-                DashboardSummaryUiState(
-                    todayKasMasuk = todaySummary.totalKasMasuk,
-                    todayLabaBersih = todaySummary.labaBersih,
-                    todayPengeluaran = todaySummary.totalPengeluaran,
-                    ownerMarginPercent = ownerMarginInt,
-                    marginPercentText = marginPercentText,
-                    todayGallons = todayGallons,
-                    todayOrderCount = todayTransactions.size,
-                    monthGallons = monthGallons,
-                    projectedMonthGallons = projectedMonthGallons,
-                    totalPiutangAktif = counts.pelangganStats.totalPiutang,
-                    customerCountText = FormatUtils.formatNumber(counts.pelangganStats.activeCount),
+                    pelangganStats = counts.pelangganStats,
+                    activeTransaksiCount = counts.activeTransaksiCount,
                     activeKurirCount = counts.activeKurirCount,
                     produkCount = counts.produkCount,
-                    activeTransaksiCount = counts.activeTransaksiCount,
-                    activePelangganCount = counts.pelangganStats.activeCount,
-                    karyawanMetrics = karyawanMetrics,
-                    sevenDayTrend = sevenDayTrend
+                    isKaryawan = key.isKaryawan,
+                    activeKaryawan = key.activeKaryawan
                 )
             }
         }
@@ -415,7 +339,7 @@ class ToyaViewModel(
         try {
             syncEngine.clearLocalData()
         } catch (e: Exception) {
-            com.example.util.AppLogger.w("ToyaViewModel", "Failed to clear local data on logout", e)
+            AppLogger.w("ToyaViewModel", "Failed to clear local data on logout", e)
             showSnackbar(sharedDeps.appString(R.string.error_delete_local))
         }
     }
@@ -423,52 +347,12 @@ class ToyaViewModel(
     fun deleteAccountAndData(
         onComplete: (Boolean) -> Unit = {},
         onReauthRequired: (() -> Unit)? = null
-    ) {
-        val currentUser = try {
-            Firebase.auth.currentUser
-        } catch (_: Exception) {
-            null
-        }
-        val uid = currentUser?.uid ?: sharedDeps._activeAuthUid.value.orEmpty()
-        sharedDeps.launchGuardedAction(
-            viewModelScope,
-            sharedDeps.appString(R.string.delete_account_progress_msg)
-        ) {
-            val res = syncEngine.deleteCloudAccountAndLocalData(uid)
-            if (res.isFailure) {
-                showSnackbar(sharedDeps.appString(R.string.delete_account_error_msg))
-                onComplete(false)
-                return@launchGuardedAction
-            }
-            sharedDeps._activeAuthUid.value = null
-            sharedDeps._currentUserEmail.value = null
-            sharedDeps.resetToDashboard()
-            var authDeleted = true
-            try {
-                currentUser?.delete()?.await()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                authDeleted = false
-                AppLogger.w("ToyaViewModel", "FirebaseAuth user.delete membutuhkan re-auth: ${e.message}")
-            }
-            try {
-                Firebase.auth.signOut()
-            } catch (_: Exception) {
-            }
-            if (authDeleted) {
-                showSnackbar(sharedDeps.appString(R.string.delete_account_success_msg))
-                onComplete(true)
-            } else {
-                showSnackbar(sharedDeps.appString(R.string.delete_account_reauth_required_msg))
-                if (onReauthRequired != null) {
-                    onReauthRequired.invoke()
-                } else {
-                    onComplete(true)
-                }
-            }
-        }
-    }
+    ) = ToyaViewModelOperationsDelegate.deleteAccountAndData(
+        sharedDeps = sharedDeps,
+        scope = viewModelScope,
+        onComplete = onComplete,
+        onReauthRequired = onReauthRequired
+    )
 
     override fun onCleared() {
         super.onCleared()
@@ -484,236 +368,66 @@ class ToyaViewModel(
         address: String,
         receiptFooter: String,
         onComplete: ((Boolean) -> Unit)? = null
-    ) {
-        if (isUserKaryawan()) {
-            showSnackbar(sharedDeps.appString(R.string.depot_profile_owner_only_error))
-            onComplete?.invoke(false)
-            return
-        }
-        val cleanOwner = ownerName.trim()
-        if (cleanOwner.isEmpty()) {
-            showSnackbar(sharedDeps.appString(R.string.depot_profile_owner_required))
-            onComplete?.invoke(false)
-            return
-        }
-        sharedDeps.launchGuardedAction(viewModelScope, sharedDeps.appString(R.string.depot_profile_saving)) {
-            val res = syncEngine.saveDepotProfile(
-                ownerName = cleanOwner,
-                depotName = depotName.trim(),
-                phoneNumber = phoneNumber.trim(),
-                address = address.trim(),
-                receiptFooter = receiptFooter.trim()
-            )
-            res.onSuccess { updated ->
-                sharedDeps.refreshReceiptDialogForProfile(updated)
-                showSnackbar(sharedDeps.appString(R.string.depot_profile_save_success))
-                onComplete?.invoke(true)
-            }.onFailure {
-                showSnackbar(sharedDeps.appString(R.string.depot_profile_save_error))
-                onComplete?.invoke(false)
-            }
-        }
-    }
+    ) = ToyaViewModelOperationsDelegate.saveDepotProfile(
+        sharedDeps = sharedDeps,
+        scope = viewModelScope,
+        ownerName = ownerName,
+        depotName = depotName,
+        phoneNumber = phoneNumber,
+        address = address,
+        receiptFooter = receiptFooter,
+        onComplete = onComplete
+    )
 
     fun quickSaveDepotProfile(
         depotName: String,
         address: String,
         phoneNumber: String = depotProfile.value.phoneNumber,
         onComplete: (DepotProfile) -> Unit
-    ) {
-        val current = depotProfile.value
-        val cleanDepotName = depotName.trim()
-        val cleanAddress = address.trim()
-        val cleanPhone = DepotProfile.normalizePhoneInput(phoneNumber).ifBlank { current.phoneNumber }
-        if (isUserKaryawan()) {
-            onComplete(current)
-            return
-        }
-        val uid = try {
-            Firebase.auth.currentUser?.uid
-        } catch (_: Exception) {
-            null
-        } ?: current.uid
-
-        val immediateUpdated = syncEngine.profileStore.saveOwnerEdit(
-            uid = uid,
-            ownerName = current.effectiveOwnerName(),
-            depotName = cleanDepotName,
-            phoneNumber = cleanPhone,
-            address = cleanAddress,
-            receiptFooter = current.receiptFooter
-        )
-        sharedDeps.refreshReceiptDialogForProfile(immediateUpdated)
-        onComplete(immediateUpdated)
-
-        viewModelScope.launch {
-            syncEngine.saveDepotProfile(
-                ownerName = immediateUpdated.effectiveOwnerName(),
-                depotName = cleanDepotName,
-                phoneNumber = cleanPhone,
-                address = cleanAddress,
-                receiptFooter = immediateUpdated.receiptFooter
-            )
-        }
-        showSnackbar(sharedDeps.appString(R.string.depot_profile_save_success))
-    }
+    ) = ToyaViewModelOperationsDelegate.quickSaveDepotProfile(
+        sharedDeps = sharedDeps,
+        scope = viewModelScope,
+        depotName = depotName,
+        address = address,
+        phoneNumber = phoneNumber,
+        onComplete = onComplete
+    )
 
     // --- Master Data CRUD: Produk & Kurir ---
 
-    fun addProduk(nama: String, harga: Double) {
-        if (isUserKaryawan()) {
-            showSnackbar(sharedDeps.appString(R.string.msg_owner_only_produk))
-            return
-        }
-        if (nama.isBlank() || harga <= 0) return
-        sharedDeps.launchGuardedAction(viewModelScope, sharedDeps.appString(R.string.msg_adding_produk)) {
-            repository.insertProduk(
-                Produk(
-                    nama_produk = nama.trim().take(120),
-                    harga = harga
-                )
-            )
-            showSnackbar(sharedDeps.appString(R.string.msg_produk_added, nama.trim()))
-        }
-    }
+    fun addProduk(nama: String, harga: Double) =
+        ToyaViewModelOperationsDelegate.addProduk(sharedDeps, viewModelScope, nama, harga)
 
-    fun updateProduk(produk: Produk) {
-        if (isUserKaryawan()) {
-            showSnackbar(sharedDeps.appString(R.string.msg_owner_only_produk))
-            return
-        }
-        sharedDeps.launchGuardedAction(viewModelScope, sharedDeps.appString(R.string.msg_updating_produk)) {
-            repository.updateProduk(produk.copy(nama_produk = produk.nama_produk.trim().take(120)))
-            showSnackbar(sharedDeps.appString(R.string.msg_produk_updated, produk.nama_produk))
-        }
-    }
+    fun updateProduk(produk: Produk) =
+        ToyaViewModelOperationsDelegate.updateProduk(sharedDeps, viewModelScope, produk)
 
-    fun deleteProduk(produk: Produk) {
-        if (isUserKaryawan()) {
-            showSnackbar(sharedDeps.appString(R.string.msg_owner_only_produk))
-            return
-        }
-        sharedDeps.launchGuardedAction(viewModelScope, sharedDeps.appString(R.string.msg_deleting_produk)) {
-            try {
-                sharedDeps.notifyProdukDeleted(produk.id)
-                repository.deleteProduk(produk)
-                showSnackbar(sharedDeps.appString(R.string.msg_produk_deleted, produk.nama_produk))
-            } catch (e: Exception) {
-                com.example.util.AppLogger.w("ToyaViewModel", "Failed to delete produk", e)
-                showSnackbar(sharedDeps.appString(R.string.error_delete_local))
-            }
-        }
-    }
+    fun deleteProduk(produk: Produk) =
+        ToyaViewModelOperationsDelegate.deleteProduk(sharedDeps, viewModelScope, produk)
 
     fun addKurir(
         nama: String,
         komisi: Double,
         email: String = "",
         aksesAktif: Boolean = true
-    ) {
-        if (isUserKaryawan()) {
-            showSnackbar(sharedDeps.appString(R.string.msg_owner_only_kurir))
-            return
-        }
-        val trimmedNama = nama.trim().take(120)
-        if (trimmedNama.isBlank()) return
-        if (sharedDeps.isOwnerEmail(email)) {
-            showSnackbar(sharedDeps.appString(R.string.msg_owner_email_cannot_be_staff))
-            return
-        }
-        sharedDeps.launchGuardedAction(viewModelScope, sharedDeps.appString(R.string.msg_adding_kurir)) {
-            repository.insertKurir(
-                Kurir(
-                    nama = trimmedNama,
-                    komisi_per_galon = komisi,
-                    email = email.trim().lowercase(),
-                    akses_aktif = aksesAktif,
-                    skema_komisi = "TETAP",
-                    aturan_komisi = ""
-                )
-            )
-            syncEngine.syncStaffLinksNow()
-            showSnackbar(sharedDeps.appString(R.string.msg_kurir_added, trimmedNama))
-        }
-    }
+    ) = ToyaViewModelOperationsDelegate.addKurir(
+        sharedDeps = sharedDeps,
+        scope = viewModelScope,
+        nama = nama,
+        komisi = komisi,
+        email = email,
+        aksesAktif = aksesAktif
+    )
 
-    fun updateKurir(kurir: Kurir) {
-        if (isUserKaryawan()) {
-            showSnackbar(sharedDeps.appString(R.string.msg_owner_only_kurir))
-            return
-        }
-        if (sharedDeps.isOwnerEmail(kurir.email)) {
-            showSnackbar(sharedDeps.appString(R.string.msg_owner_email_cannot_be_staff))
-            return
-        }
-        sharedDeps.launchGuardedAction(viewModelScope, sharedDeps.appString(R.string.msg_updating_kurir)) {
-            repository.updateKurir(
-                kurir.copy(
-                    nama = kurir.nama.trim().take(120),
-                    email = kurir.email.trim().lowercase()
-                )
-            )
-            syncEngine.syncStaffLinksNow()
-            showSnackbar(sharedDeps.appString(R.string.msg_customer_updated, kurir.nama))
-        }
-    }
+    fun updateKurir(kurir: Kurir) =
+        ToyaViewModelOperationsDelegate.updateKurir(sharedDeps, viewModelScope, kurir)
 
-    fun deleteKurir(kurir: Kurir) {
-        if (isUserKaryawan()) {
-            showSnackbar(sharedDeps.appString(R.string.msg_owner_only_kurir))
-            return
-        }
-        sharedDeps.launchGuardedAction(viewModelScope, sharedDeps.appString(R.string.msg_deleting_kurir)) {
-            repository.deleteKurir(kurir)
-            syncEngine.syncStaffLinksNow()
-            showSnackbar(sharedDeps.appString(R.string.msg_kurir_deleted, kurir.nama))
-        }
-    }
+    fun deleteKurir(kurir: Kurir) =
+        ToyaViewModelOperationsDelegate.deleteKurir(sharedDeps, viewModelScope, kurir)
 
     // --- Cadangan Darurat, Ekspor/Impor JSON, & Sinkronisasi Cloud Manual ---
 
-    fun exportEmergencyBackupJson(context: Context) {
-        val pelangganList = sharedDeps.allPelanggan.value
-        val transaksiList = sharedDeps.allTransaksi.value
-        val produkList = sharedDeps.allProduk.value
-        val kurirList = sharedDeps.allKurir.value
-        val pengeluaranList = sharedDeps.allPengeluaran.value
-        val kasbonLogList = sharedDeps.allKasbonLogs.value
-        val perawatanList = sharedDeps.allPerawatanRaw.value
-        val perawatanLogList = sharedDeps.allPerawatanLogsRaw.value
-        val currentProfile = depotProfile.value
-
-        ExportHelper.createAutoBackupBeforeImport(
-            context = context,
-            pelangganList = pelangganList,
-            transaksiList = transaksiList,
-            produkList = produkList,
-            kurirList = kurirList,
-            pengeluaranList = pengeluaranList,
-            kasbonLogList = kasbonLogList,
-            perawatanList = perawatanList,
-            perawatanLogList = perawatanLogList,
-            depotProfile = currentProfile
-        )
-        val json = ExportHelper.generateNestedJson(
-            pelangganList = pelangganList,
-            transaksiList = transaksiList,
-            produkList = produkList,
-            kurirList = kurirList,
-            pengeluaranList = pengeluaranList,
-            kasbonLogList = kasbonLogList,
-            perawatanList = perawatanList,
-            perawatanLogList = perawatanLogList,
-            depotProfile = currentProfile
-        )
-        ExportHelper.shareExportFile(
-            context = context,
-            filename = "toya_backup_darurat_${System.currentTimeMillis()}.json",
-            content = json,
-            mimeType = "application/json"
-        )
-        showSnackbar(context.getString(R.string.sign_out_auto_backup_saved_snackbar))
-    }
+    fun exportEmergencyBackupJson(context: Context) =
+        ToyaViewModelSupport.exportEmergencyBackupJson(context, sharedDeps)
 
     fun exportFullBackupJson(
         context: Context,
@@ -721,46 +435,25 @@ class ToyaViewModel(
         transaksiOverride: List<TransaksiDetail>? = null,
         produkOverride: List<Produk>? = null,
         kurirOverride: List<Kurir>? = null
-    ) {
-        val json = ExportHelper.generateNestedJson(
-            pelangganList = pelangganOverride ?: sharedDeps.allPelanggan.value,
-            transaksiList = transaksiOverride ?: sharedDeps.allTransaksi.value,
-            produkList = produkOverride ?: sharedDeps.allProduk.value,
-            kurirList = kurirOverride ?: sharedDeps.allKurir.value,
-            pengeluaranList = sharedDeps.allPengeluaran.value,
-            kasbonLogList = sharedDeps.allKasbonLogs.value,
-            perawatanList = sharedDeps.allPerawatanRaw.value,
-            perawatanLogList = sharedDeps.allPerawatanLogsRaw.value,
-            depotProfile = depotProfile.value
-        )
-        ExportHelper.shareExportFile(
-            context = context,
-            filename = "toya_backup_nested_${System.currentTimeMillis()}.json",
-            content = json,
-            mimeType = "application/json"
-        )
-        showSnackbar(context.getString(R.string.settings_export_json_success))
-    }
+    ) = ToyaViewModelSupport.exportFullBackupJson(
+        context = context,
+        sharedDeps = sharedDeps,
+        pelangganOverride = pelangganOverride,
+        transaksiOverride = transaksiOverride,
+        produkOverride = produkOverride,
+        kurirOverride = kurirOverride
+    )
 
     fun exportAllDataCsv(
         context: Context,
         transaksiOverride: List<TransaksiDetail>? = null,
         pelangganOverride: List<Pelanggan>? = null
-    ) {
-        val csv = ExportHelper.generateCsv(
-            transaksiList = transaksiOverride ?: sharedDeps.allTransaksi.value,
-            pengeluaranList = sharedDeps.allPengeluaran.value,
-            kasbonLogList = sharedDeps.allKasbonLogs.value,
-            pelangganList = pelangganOverride ?: sharedDeps.allPelanggan.value
-        )
-        ExportHelper.shareExportFile(
-            context = context,
-            filename = "toya_laporan_${System.currentTimeMillis()}.csv",
-            content = csv,
-            mimeType = "text/csv"
-        )
-        showSnackbar(context.getString(R.string.settings_export_csv_success))
-    }
+    ) = ToyaViewModelSupport.exportAllDataCsv(
+        context = context,
+        sharedDeps = sharedDeps,
+        transaksiOverride = transaksiOverride,
+        pelangganOverride = pelangganOverride
+    )
 
     fun importJsonData(jsonString: String, onFinished: ((ImportResult) -> Unit)? = null) {
         if (isUserKaryawan()) {
@@ -773,37 +466,11 @@ class ToyaViewModel(
             return
         }
         sharedDeps.launchGuardedAction(viewModelScope, sharedDeps.appString(R.string.msg_importing_backup)) {
-            val activeOwnerEmail = realtimeSyncState.value.ownerEmail.ifBlank { sharedDeps._currentUserEmail.value }
-            val result = ExportHelper.importJsonData(
-                context = getApplication(),
-                db = db,
-                jsonString = jsonString,
-                ownerEmail = activeOwnerEmail
+            val result = ToyaViewModelSupport.importJsonDataSuspend(
+                app = getApplication(),
+                sharedDeps = sharedDeps,
+                jsonString = jsonString
             )
-            if (result.success) {
-                result.importedDepotProfile?.let { importedProf ->
-                    val currentUid = depotProfile.value.uid
-                    val merged = syncEngine.profileStore.mergeFromBackupJson(
-                        uid = currentUid,
-                        ownerName = importedProf.ownerName,
-                        depotName = importedProf.depotName,
-                        phoneNumber = importedProf.phoneNumber,
-                        address = importedProf.address,
-                        receiptFooter = importedProf.receiptFooter
-                    )
-                    if (merged.hasConfiguredDepotName()) {
-                        syncEngine.saveDepotProfile(
-                            ownerName = merged.effectiveOwnerName(),
-                            depotName = merged.depotName,
-                            phoneNumber = merged.phoneNumber,
-                            address = merged.address,
-                            receiptFooter = merged.receiptFooter
-                        )
-                    }
-                }
-                repository.reconcileKasbonDiscrepancies()
-                repository.enqueueAllLocalDataForSync()
-            }
             showSnackbar(result.message)
             onFinished?.invoke(result)
         }
@@ -842,98 +509,23 @@ class ToyaViewModel(
         _cloudSyncError.value = null
     }
 
-    private fun mapOnlineError(throwable: Throwable?): String {
-        val raw = throwable?.message.orEmpty()
-        val app = getApplication<Application>()
-        return when {
-            raw.contains("PERMISSION_DENIED", ignoreCase = true) ||
-                raw.contains("ditolak", ignoreCase = true) ->
-                app.getString(R.string.error_permission_denied)
-            raw.contains("UNAVAILABLE", ignoreCase = true) ||
-                raw.contains("timed out", ignoreCase = true) ||
-                raw.contains("network", ignoreCase = true) ||
-                raw.contains("koneksi", ignoreCase = true) ||
-                raw.contains("terputus", ignoreCase = true) ->
-                app.getString(R.string.error_network_disconnected)
-            else -> app.getString(R.string.error_online_sync)
-        }
-    }
-
     private fun runCloudSync(
         context: Context,
         pushLocalFirst: Boolean,
         forceReenqueueAll: Boolean = false
-    ) {
-        if (_isSyncingCloud.value) return
-        _isSyncingCloud.value = true
-        _activeSyncPushMode.value = pushLocalFirst
-        _cloudSyncError.value = null
-        sharedDeps.setBusyOverlay(
-            isBusy = true,
-            message = when {
-                forceReenqueueAll -> context.getString(R.string.sync_force_push_progress)
-                pushLocalFirst -> context.getString(R.string.sync_push_progress)
-                else -> context.getString(R.string.sync_pull_progress)
-            }
-        )
-        viewModelScope.launch {
-            try {
-                val res = syncEngine.forceSyncNow(
-                    pushLocalFirst = pushLocalFirst,
-                    forceReenqueueAll = forceReenqueueAll
-                )
-                res.onSuccess { summary ->
-                    _lastSyncSummary.value = summary
-                    _cloudSyncError.value = null
-                    val message = when {
-                        forceReenqueueAll -> context.getString(
-                            R.string.sync_force_push_success_snackbar,
-                            summary.pelangganCount,
-                            summary.transaksiCount
-                        )
-                        pushLocalFirst -> context.getString(
-                            R.string.sync_push_success_snackbar,
-                            summary.pelangganCount,
-                            summary.transaksiCount
-                        )
-                        else -> context.getString(
-                            R.string.sync_pull_success_snackbar,
-                            summary.pelangganCount,
-                            summary.transaksiCount
-                        )
-                    }
-                    showSnackbar(message)
-                }.onFailure { err ->
-                    val errText = mapOnlineError(err)
-                    _cloudSyncError.value = errText
-                    showSnackbar(errText)
-                }
-            } catch (e: Exception) {
-                com.example.util.AppLogger.w("ToyaViewModel", "Manual cloud sync failed", e)
-                val errText = mapOnlineError(e)
-                _cloudSyncError.value = errText
-                showSnackbar(errText)
-            } finally {
-                sharedDeps.setBusyOverlay(false, null)
-                _activeSyncPushMode.value = null
-                _isSyncingCloud.value = false
-            }
-        }
-    }
+    ) = ToyaViewModelOperationsDelegate.runCloudSync(
+        app = getApplication(),
+        context = context,
+        sharedDeps = sharedDeps,
+        scope = viewModelScope,
+        isSyncingCloud = _isSyncingCloud,
+        activeSyncPushMode = _activeSyncPushMode,
+        cloudSyncError = _cloudSyncError,
+        lastSyncSummary = _lastSyncSummary,
+        pushLocalFirst = pushLocalFirst,
+        forceReenqueueAll = forceReenqueueAll
+    )
 
-    fun deleteAllData() {
-        if (isUserKaryawan()) {
-            showSnackbar(sharedDeps.appString(R.string.msg_owner_only_wipe_all))
-            return
-        }
-        sharedDeps.launchGuardedAction(viewModelScope, sharedDeps.appString(R.string.msg_wiping_local)) {
-            try {
-                repository.deleteAllLocalData()
-                showSnackbar(sharedDeps.appString(R.string.msg_all_local_wiped))
-            } catch (e: Exception) {
-                com.example.util.AppLogger.w("ToyaViewModel", "Failed to delete all local data", e)
-                showSnackbar(sharedDeps.appString(R.string.error_delete_local))
-            }
-        }
-    }
+    fun deleteAllData() =
+        ToyaViewModelOperationsDelegate.deleteAllData(sharedDeps, viewModelScope)
 }

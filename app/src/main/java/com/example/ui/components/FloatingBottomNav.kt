@@ -95,15 +95,21 @@ fun FloatingBottomNav(
             color = toyaColors.dockSurface,
             border = BorderStroke(ToyaCardDefaults.borderWidth, toyaColors.dockBorder),
             tonalElevation = 0.dp,
-            shadowElevation = ToyaElevation.subtle
+            shadowElevation = if (toyaColors.isDark) ToyaElevation.floating else ToyaElevation.subtle
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val isNarrowScreen = maxWidth < 330.dp
                 val isFiveOrMoreTabs = destinations.size >= 5
-                val rowHorizontalPadding = if (isNarrowScreen || isFiveOrMoreTabs) 0.dp else 8.dp
-                val pillWidth = if (isNarrowScreen || isFiveOrMoreTabs) 36.dp else 52.dp
-                val pillHeight = 26.dp
-                val labelFontSize = if (isFiveOrMoreTabs) 9.5.sp else 12.sp
+                val rowHorizontalPadding = if (isNarrowScreen && isFiveOrMoreTabs) 2.dp else if (isFiveOrMoreTabs) 4.dp else 8.dp
+                val pillWidth = when {
+                    isNarrowScreen && isFiveOrMoreTabs -> 42.dp
+                    isFiveOrMoreTabs -> 46.dp
+                    isNarrowScreen -> 46.dp
+                    else -> 54.dp
+                }
+                val pillHeight = 28.dp
+                val iconSize = if (isFiveOrMoreTabs) ToyaIconSize.md else ToyaIconSize.lg
+                val labelFontSize = 12.sp
 
                 Row(
                     modifier = Modifier
@@ -171,7 +177,7 @@ fun FloatingBottomNav(
                                 verticalArrangement = Arrangement.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 0.dp, vertical = 2.dp)
+                                    .padding(horizontal = 2.dp, vertical = 2.dp)
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
@@ -189,7 +195,7 @@ fun FloatingBottomNav(
                                         imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
                                         contentDescription = null,
                                         tint = iconTint,
-                                        modifier = Modifier.size(ToyaIconSize.lg)
+                                        modifier = Modifier.size(iconSize)
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(2.dp))
@@ -197,14 +203,14 @@ fun FloatingBottomNav(
                                     text = labelText,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontSize = labelFontSize,
-                                        lineHeight = 12.sp,
-                                        letterSpacing = (-0.2).sp
+                                        lineHeight = 14.sp,
+                                        letterSpacing = if (isFiveOrMoreTabs) (-0.25).sp else (-0.1).sp
                                     ),
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     color = labelColor,
                                     maxLines = 1,
                                     softWrap = false,
-                                    overflow = TextOverflow.Visible,
+                                    overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center
                                 )
                             }

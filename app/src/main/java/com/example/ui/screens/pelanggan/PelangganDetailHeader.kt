@@ -50,6 +50,7 @@ import com.example.ui.components.ToyaTopBarIconButton
 import com.example.ui.icons.AddShoppingCart
 import com.example.ui.icons.ArrowBack
 import com.example.ui.icons.ArrowForward
+import com.example.ui.icons.Close
 import com.example.ui.icons.Edit
 import com.example.ui.icons.IconixtoIcons
 import com.example.ui.icons.LocalShipping
@@ -76,20 +77,23 @@ fun PelangganDetailTopBar(
     customerName: String,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    isEmbeddedPane: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val toyaColors = MaterialTheme.toyaColors
     Column(modifier = modifier.fillMaxWidth()) {
         TopAppBar(
-            windowInsets = WindowInsets.statusBars,
+            windowInsets = if (isEmbeddedPane) WindowInsets(0, 0, 0, 0) else WindowInsets.statusBars,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = toyaColors.sheetSurface,
                 titleContentColor = MaterialTheme.colorScheme.onSurface
             ),
             navigationIcon = {
                 ToyaTopBarIconButton(
-                    icon = IconixtoIcons.Linear.ArrowBack,
-                    contentDescription = stringResource(R.string.pelanggan_detail_back_cd),
+                    icon = if (isEmbeddedPane) IconixtoIcons.Linear.Close else IconixtoIcons.Linear.ArrowBack,
+                    contentDescription = stringResource(
+                        if (isEmbeddedPane) R.string.pelanggan_detail_close_pane_cd else R.string.pelanggan_detail_back_cd
+                    ),
                     onClick = onBack,
                     modifier = Modifier.testTag("btn_detail_back")
                 )
@@ -376,6 +380,7 @@ fun PelangganDetailBottomActionBar(
     hasDebt: Boolean,
     onPesanGalon: () -> Unit,
     onBayarKasbon: () -> Unit,
+    isEmbeddedPane: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val toyaColors = MaterialTheme.toyaColors
@@ -387,7 +392,7 @@ fun PelangganDetailBottomActionBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding(),
+                .then(if (isEmbeddedPane) Modifier else Modifier.navigationBarsPadding()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             HorizontalDivider(

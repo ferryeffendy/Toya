@@ -229,8 +229,14 @@ fun PerawatanScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .testTag("perawatan_screen")
+            .testTag("perawatan_screen"),
+        contentAlignment = Alignment.TopCenter
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = ToyaBreakpoint.contentMaxWidth)
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -307,452 +313,66 @@ fun PerawatanScreen(
                 ) {
             when (currentTab) {
                 PerawatanTabKind.JADWAL -> {
-                    SkeletonCrossfadeContainer(
-                        isLoading = !isInitialDataLoaded && evaluations.isEmpty(),
-                        skeletonContent = {
-                            ListCardSkeletonColumn(
-                                itemCount = 4,
-                                message = stringResource(R.string.skeleton_loading_perawatan),
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = ToyaSpacing.pageHorizontal, vertical = ToyaSpacing.md)
-                            )
+                    PerawatanJadwalPageSection(
+                        isInitialDataLoaded = isInitialDataLoaded,
+                        overview = overview,
+                        evaluations = evaluations,
+                        urgentEvaluations = urgentEvaluations,
+                        filteredEvaluations = filteredEvaluations,
+                        urgentFilteredEvaluations = urgentFilteredEvaluations,
+                        safeFilteredEvaluations = safeFilteredEvaluations,
+                        jadwalFilter = jadwalFilter,
+                        onSelectJadwalFilter = { jadwalFilter = it },
+                        jadwalQuery = jadwalQuery,
+                        onJadwalQueryChange = { jadwalQuery = it },
+                        expandedScheduleIds = expandedScheduleIds,
+                        onToggleScheduleExpand = { syncId ->
+                            expandedScheduleIds = if (syncId in expandedScheduleIds) {
+                                expandedScheduleIds - syncId
+                            } else {
+                                expandedScheduleIds + syncId
+                            }
                         },
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        BoxWithConstraints(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.TopCenter
-                        ) {
-                            val columns = when {
-                                maxWidth >= 960.dp -> 3
-                                maxWidth >= ToyaBreakpoint.compactMax -> 2
-                                else -> 1
-                            }
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(columns),
-                                modifier = Modifier
-                                    .fillMaxHeight()
-                                    .widthIn(max = ToyaBreakpoint.contentMaxWidth)
-                                    .testTag("perawatan_jadwal_grid"),
-                                contentPadding = PaddingValues(
-                                    start = ToyaSpacing.pageHorizontal,
-                                    end = ToyaSpacing.pageHorizontal,
-                                    top = 10.dp,
-                                    bottom = ToyaSpacing.listBottomWithFab
-                                ),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                item(span = { GridItemSpan(maxLineSpan) }, key = "health_overview") {
-                                    PerawatanHealthOverviewCard(
-                                        health = overview.healthSummary,
-                                        missingTemplateCount = missingTemplateCount,
-                                        pendingSyncCount = overview.pendingSyncCount,
-                                        onOpenGuide = { showQuickGuideDialog = true },
-                                        onFilterUrgentClick = {
-                                            jadwalFilter = if (scheduleStats.overdueCount > 0) {
-                                                PerawatanScheduleFilter.TERLAMBAT
-                                            } else if (scheduleStats.dueActionCount > 0) {
-                                                PerawatanScheduleFilter.PERLU_TINDAKAN
-                                            } else {
-                                                PerawatanScheduleFilter.SEMUA
-                                            }
-                                        },
-                                        onJumpCekMembran = {
-                                            perawatanViewModel.setRoMembraneSubTab(0)
-                                            activeTabKind = PerawatanTabKind.CEK_MEMBRAN
-                                        },
-                                        onRestoreDefaults = { perawatanViewModel.restoreMissingDefaultPerawatan() },
-                                        onRetrySync = { viewModel.retryPendingSyncNow() }
-                                    )
-                                }
-
-                                if (urgentEvaluations.size >= 2) {
-                                    item(span = { GridItemSpan(maxLineSpan) }, key = "batch_banner") {
-                                        PerawatanBatchActionBanner(
-                                            urgentCount = urgentEvaluations.size,
-                                            onOpenBatchSheet = { showBatchCompleteSheet = true }
-                                        )
-                                    }
-                                }
-
-                                if (evaluations.isNotEmpty()) {
-                                    item(span = { GridItemSpan(maxLineSpan) }, key = "search_jadwal") {
-                                        ToyaSearchBar(
-                                            query = jadwalQuery,
-                                            onQueryChange = { jadwalQuery = it },
-                                            placeholder = stringResource(R.string.perawatan_search_jadwal_hint),
-                                            testTag = "search_jadwal_perawatan",
-                                            resultCount = if (jadwalQuery.isNotBlank()) filteredEvaluations.size else null
-                                        )
-                                    }
-
-                                    item(span = { GridItemSpan(maxLineSpan) }, key = "filters_jadwal") {
-                                        val filters = listOf(
-                                            PerawatanScheduleFilter.SEMUA to stringResource(
-                                                R.string.pelanggan_semua_filter_all,
-                                                scheduleStats.totalCount
-                                            ),
-                                            PerawatanScheduleFilter.PERLU_TINDAKAN to stringResource(
-                                                R.string.perawatan_filter_due,
-                                                scheduleStats.dueActionCount
-                                            ),
-                                            PerawatanScheduleFilter.TERLAMBAT to stringResource(
-                                                R.string.perawatan_filter_overdue,
-                                                scheduleStats.overdueCount
-                                            ),
-                                            PerawatanScheduleFilter.AMAN to stringResource(
-                                                R.string.perawatan_filter_safe,
-                                                scheduleStats.safeCount
-                                            )
-                                        )
-                                        LazyRow(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            filters.forEach { (filterKey, label) ->
-                                                item(key = filterKey.name) {
-                                                    val isSelected = jadwalFilter == filterKey
-                                                    ToyaFilterPill(
-                                                        label = label,
-                                                        selected = isSelected,
-                                                        onClick = { jadwalFilter = filterKey },
-                                                        leadingIcon = if (isSelected) IconixtoIcons.Linear.Check else null,
-                                                        modifier = Modifier.testTag("filter_jadwal_${filterKey.name.lowercase()}")
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                when {
-                                    evaluations.isEmpty() -> {
-                                        item(key = "jadwal_empty", span = { GridItemSpan(maxLineSpan) }) {
-                                            ToyaEmptyState(
-                                                emptyType = ToyaEmptyType.LAPORAN,
-                                                title = stringResource(R.string.perawatan_empty_jadwal_title),
-                                                subtitle = stringResource(R.string.perawatan_empty_jadwal_subtitle),
-                                                primaryActionLabel = stringResource(R.string.perawatan_empty_jadwal_cta),
-                                                primaryActionIcon = IconixtoIcons.Linear.Add,
-                                                onPrimaryAction = {
-                                                    itemToEdit = null
-                                                    showAddEditSheet = true
-                                                },
-                                                secondaryActionLabel = if (missingTemplateCount > 0) {
-                                                    stringResource(R.string.perawatan_empty_jadwal_restore_cta)
-                                                } else {
-                                                    null
-                                                },
-                                                secondaryActionIcon = IconixtoIcons.Linear.AutoFixHigh,
-                                                onSecondaryAction = if (missingTemplateCount > 0) {
-                                                    { perawatanViewModel.restoreMissingDefaultPerawatan() }
-                                                } else {
-                                                    null
-                                                },
-                                                primaryActionTestTag = "btn_perawatan_empty_add",
-                                                secondaryActionTestTag = "btn_perawatan_empty_restore",
-                                                modifier = Modifier.padding(top = 8.dp)
-                                            )
-                                        }
-                                    }
-                                    filteredEvaluations.isEmpty() -> {
-                                        item(key = "jadwal_filter_empty", span = { GridItemSpan(maxLineSpan) }) {
-                                            ToyaEmptyState(
-                                                emptyType = ToyaEmptyType.LAPORAN,
-                                                title = stringResource(R.string.perawatan_empty_filter_title),
-                                                subtitle = stringResource(R.string.perawatan_empty_filter_subtitle),
-                                                primaryActionLabel = stringResource(R.string.action_reset),
-                                                primaryActionIcon = IconixtoIcons.Linear.RestartAlt,
-                                                onPrimaryAction = {
-                                                    jadwalFilter = PerawatanScheduleFilter.SEMUA
-                                                    jadwalQuery = ""
-                                                },
-                                                compact = true,
-                                                primaryActionTestTag = "btn_perawatan_jadwal_filter_reset",
-                                                modifier = Modifier.padding(top = 8.dp)
-                                            )
-                                        }
-                                    }
-                                    else -> {
-                                        val showUrgencyHeaders = jadwalFilter == PerawatanScheduleFilter.SEMUA &&
-                                            urgentFilteredEvaluations.isNotEmpty() &&
-                                            safeFilteredEvaluations.isNotEmpty()
-
-                                        val renderScheduleList: (List<com.example.util.PerawatanEvaluation>) -> Unit = { list ->
-                                            items(
-                                                list,
-                                                key = { it.item.syncId },
-                                                contentType = { "perawatan_schedule_card" }
-                                            ) { eval ->
-                                                val isCekTds = eval.item.syncId == "default_perawatan_cek_tds" ||
-                                                    eval.item.nama.contains("tds", ignoreCase = true)
-                                                val isMembranRo = eval.item.syncId == "default_perawatan_membran_ro" ||
-                                                    eval.item.nama.contains("membran", ignoreCase = true)
-                                                val quickLabel = when {
-                                                    isCekTds -> stringResource(R.string.perawatan_btn_quick_check_tds)
-                                                    isMembranRo -> stringResource(R.string.perawatan_btn_quick_cip)
-                                                    else -> null
-                                                }
-                                                val quickAction: (() -> Unit)? = when {
-                                                    isCekTds -> {
-                                                        {
-                                                            perawatanViewModel.setRoMembraneSubTab(0)
-                                                            activeTabKind = PerawatanTabKind.CEK_MEMBRAN
-                                                        }
-                                                    }
-                                                    isMembranRo -> {
-                                                        {
-                                                            perawatanViewModel.setRoMembraneSubTab(1)
-                                                            activeTabKind = PerawatanTabKind.CEK_MEMBRAN
-                                                        }
-                                                    }
-                                                    else -> null
-                                                }
-                                                val syncId = eval.item.syncId
-                                                val isExpanded = syncId in expandedScheduleIds
-                                                PerawatanScheduleCard(
-                                                    evaluation = eval,
-                                                    metrics = componentMetricsMap[syncId],
-                                                    searchQuery = jadwalQuery,
-                                                    onComplete = { itemToComplete = eval.item },
-                                                    onSnooze = { itemToSnooze = eval.item },
-                                                    onEdit = {
-                                                        itemToEdit = eval.item
-                                                        showAddEditSheet = true
-                                                    },
-                                                    onDelete = { itemToDelete = eval.item },
-                                                    isExpanded = isExpanded,
-                                                    onToggleExpand = {
-                                                        expandedScheduleIds = if (isExpanded) {
-                                                            expandedScheduleIds - syncId
-                                                        } else {
-                                                            expandedScheduleIds + syncId
-                                                        }
-                                                    },
-                                                    quickToolLabel = quickLabel,
-                                                    onQuickToolClick = quickAction
-                                                )
-                                            }
-                                        }
-
-                                        if (showUrgencyHeaders) {
-                                            item(
-                                                span = { GridItemSpan(maxLineSpan) },
-                                                key = "header_group_urgent"
-                                            ) {
-                                                val hasOverdue = urgentFilteredEvaluations.any {
-                                                    it.status == com.example.util.PerawatanStatus.TERLAMBAT
-                                                }
-                                                PerawatanUrgencySectionHeader(
-                                                    title = stringResource(R.string.perawatan_group_urgent_title),
-                                                    count = urgentFilteredEvaluations.size,
-                                                    accentColor = if (hasOverdue) {
-                                                        MaterialTheme.colorScheme.error
-                                                    } else {
-                                                        MaterialTheme.toyaColors.warning
-                                                    },
-                                                    badgeContainerColor = if (hasOverdue) {
-                                                        MaterialTheme.colorScheme.errorContainer
-                                                    } else {
-                                                        MaterialTheme.toyaColors.warningContainer
-                                                    },
-                                                    badgeContentColor = if (hasOverdue) {
-                                                        MaterialTheme.colorScheme.onErrorContainer
-                                                    } else {
-                                                        MaterialTheme.toyaColors.onWarningContainer
-                                                    },
-                                                    testTag = "header_perawatan_group_urgent"
-                                                )
-                                            }
-                                            renderScheduleList(urgentFilteredEvaluations)
-
-                                            item(
-                                                span = { GridItemSpan(maxLineSpan) },
-                                                key = "header_group_safe"
-                                            ) {
-                                                PerawatanUrgencySectionHeader(
-                                                    title = stringResource(R.string.perawatan_group_safe_title),
-                                                    count = safeFilteredEvaluations.size,
-                                                    accentColor = MaterialTheme.toyaColors.success,
-                                                    badgeContainerColor = MaterialTheme.toyaColors.successContainer,
-                                                    badgeContentColor = MaterialTheme.toyaColors.onSuccessContainer,
-                                                    testTag = "header_perawatan_group_safe",
-                                                    modifier = Modifier.padding(top = 6.dp)
-                                                )
-                                            }
-                                            renderScheduleList(safeFilteredEvaluations)
-                                        } else {
-                                            renderScheduleList(filteredEvaluations)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                        onOpenGuide = { showQuickGuideDialog = true },
+                        onOpenBatchSheet = { showBatchCompleteSheet = true },
+                        onJumpCekMembranSubTab = { subTab ->
+                            perawatanViewModel.setRoMembraneSubTab(subTab)
+                            activeTabKind = PerawatanTabKind.CEK_MEMBRAN
+                        },
+                        onRestoreDefaults = { perawatanViewModel.restoreMissingDefaultPerawatan() },
+                        onRetrySync = { viewModel.retryPendingSyncNow() },
+                        onOpenAddSchedule = {
+                            itemToEdit = null
+                            showAddEditSheet = true
+                        },
+                        onEditSchedule = {
+                            itemToEdit = it
+                            showAddEditSheet = true
+                        },
+                        onCompleteSchedule = { itemToComplete = it },
+                        onSnoozeSchedule = { itemToSnooze = it },
+                        onDeleteSchedule = { itemToDelete = it }
+                    )
                 }
                 PerawatanTabKind.RIWAYAT -> {
-                    BoxWithConstraints(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.TopCenter
-                    ) {
-                        val columns = when {
-                            maxWidth >= 960.dp -> 3
-                            maxWidth >= ToyaBreakpoint.compactMax -> 2
-                            else -> 1
-                        }
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(columns),
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .widthIn(max = ToyaBreakpoint.contentMaxWidth)
-                                .testTag("perawatan_riwayat_grid"),
-                            contentPadding = PaddingValues(
-                                start = ToyaSpacing.pageHorizontal,
-                                end = ToyaSpacing.pageHorizontal,
-                                top = 10.dp,
-                                bottom = ToyaSpacing.listBottom
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            item(span = { GridItemSpan(maxLineSpan) }, key = "analytics_panel") {
-                                PerawatanAnalyticsPanel(
-                                    tdsPoints = overview.tdsTrendPoints,
-                                    tdsDirection = overview.tdsTrendDirection,
-                                    monthlyCosts = overview.monthlyCostPoints,
-                                    componentBreakdown = overview.componentCostBreakdown,
-                                    onStartMeasureTds = {
-                                        perawatanViewModel.setRoMembraneSubTab(0)
-                                        activeTabKind = PerawatanTabKind.CEK_MEMBRAN
-                                    }
-                                )
-                            }
-
-                            item(span = { GridItemSpan(maxLineSpan) }, key = "history_summary") {
-                                PerawatanHistorySummaryBanner(summary = historySummary)
-                            }
-
-                            if (logs.isNotEmpty()) {
-                                item(span = { GridItemSpan(maxLineSpan) }, key = "search_riwayat") {
-                                    ToyaSearchBar(
-                                        query = riwayatQuery,
-                                        onQueryChange = { riwayatQuery = it },
-                                        placeholder = stringResource(R.string.perawatan_search_riwayat_hint),
-                                        testTag = "search_riwayat_perawatan",
-                                        resultCount = if (riwayatQuery.isNotBlank()) filteredLogs.size else null
-                                    )
-                                }
-
-                                item(span = { GridItemSpan(maxLineSpan) }, key = "period_filters") {
-                                    LazyRow(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        val periods = listOf(
-                                            PerawatanHistoryPeriodFilter.SEMUA to R.string.filter_all,
-                                            PerawatanHistoryPeriodFilter.BULAN_INI to R.string.crm_ranking_period_bulan_ini,
-                                            PerawatanHistoryPeriodFilter.SEMBILAN_PULUH_HARI to R.string.perawatan_period_90d,
-                                            PerawatanHistoryPeriodFilter.TAHUN_INI to R.string.perawatan_period_year
-                                        )
-                                        periods.forEach { (periodKey, labelRes) ->
-                                            item(key = periodKey.name) {
-                                                val isSelected = riwayatPeriod == periodKey
-                                                ToyaFilterPill(
-                                                    label = stringResource(labelRes),
-                                                    selected = isSelected,
-                                                    onClick = { riwayatPeriod = periodKey },
-                                                    leadingIcon = if (isSelected) IconixtoIcons.Linear.Check else null,
-                                                    modifier = Modifier.testTag("filter_riwayat_${periodKey.name.lowercase()}")
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if (overview.availableLogComponents.size > 1) {
-                                    item(span = { GridItemSpan(maxLineSpan) }, key = "component_filters") {
-                                        LazyRow(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            item(key = "comp_all") {
-                                                val allSelected = riwayatComponent == null
-                                                ToyaFilterPill(
-                                                    label = stringResource(R.string.perawatan_history_component_all),
-                                                    selected = allSelected,
-                                                    onClick = { riwayatComponent = null },
-                                                    leadingIcon = if (allSelected) IconixtoIcons.Linear.Check else null,
-                                                    modifier = Modifier.testTag("filter_komponen_semua")
-                                                )
-                                            }
-                                            overview.availableLogComponents.forEachIndexed { idx, compName ->
-                                                item(key = "comp_$compName") {
-                                                    val isSelected = riwayatComponent == compName
-                                                    ToyaFilterPill(
-                                                        label = compName,
-                                                        selected = isSelected,
-                                                        onClick = {
-                                                            riwayatComponent = if (isSelected) null else compName
-                                                        },
-                                                        leadingIcon = if (isSelected) IconixtoIcons.Linear.Check else null,
-                                                        modifier = Modifier.testTag("filter_komponen_$idx")
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            when {
-                                logs.isEmpty() -> {
-                                    item(key = "riwayat_empty", span = { GridItemSpan(maxLineSpan) }) {
-                                        ToyaEmptyState(
-                                            emptyType = ToyaEmptyType.LAPORAN,
-                                            title = stringResource(R.string.perawatan_empty_riwayat_title),
-                                            subtitle = stringResource(R.string.perawatan_empty_riwayat_subtitle),
-                                            modifier = Modifier.padding(top = 8.dp)
-                                        )
-                                    }
-                                }
-                                filteredLogs.isEmpty() -> {
-                                    item(key = "riwayat_filter_empty", span = { GridItemSpan(maxLineSpan) }) {
-                                        ToyaEmptyState(
-                                            emptyType = ToyaEmptyType.LAPORAN,
-                                            title = stringResource(R.string.perawatan_empty_filter_title),
-                                            subtitle = stringResource(R.string.perawatan_empty_filter_subtitle),
-                                            primaryActionLabel = stringResource(R.string.action_reset),
-                                            primaryActionIcon = IconixtoIcons.Linear.RestartAlt,
-                                            onPrimaryAction = {
-                                                riwayatPeriod = PerawatanHistoryPeriodFilter.SEMUA
-                                                riwayatComponent = null
-                                                riwayatQuery = ""
-                                            },
-                                            compact = true,
-                                            primaryActionTestTag = "btn_perawatan_riwayat_filter_reset",
-                                            modifier = Modifier.padding(top = 8.dp)
-                                        )
-                                    }
-                                }
-                                else -> {
-                                    items(
-                                        filteredLogs,
-                                        key = { it.syncId },
-                                        contentType = { "perawatan_history_card" }
-                                    ) { log ->
-                                        PerawatanHistoryCard(
-                                            log = log,
-                                            searchQuery = riwayatQuery,
-                                            onEdit = { logToEdit = log },
-                                            onDelete = { logToDelete = log }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    PerawatanRiwayatPageSection(
+                        overview = overview,
+                        logs = logs,
+                        filteredLogs = filteredLogs,
+                        historySummary = historySummary,
+                        riwayatQuery = riwayatQuery,
+                        onRiwayatQueryChange = { riwayatQuery = it },
+                        riwayatPeriod = riwayatPeriod,
+                        onSelectRiwayatPeriod = { riwayatPeriod = it },
+                        riwayatComponent = riwayatComponent,
+                        onSelectRiwayatComponent = { riwayatComponent = it },
+                        onJumpCekMembranSubTab = { subTab ->
+                            perawatanViewModel.setRoMembraneSubTab(subTab)
+                            activeTabKind = PerawatanTabKind.CEK_MEMBRAN
+                        },
+                        onEditLog = { logToEdit = it },
+                        onDeleteLog = { logToDelete = it }
+                    )
                 }
                 PerawatanTabKind.CEK_MEMBRAN -> {
                     val copiedRoMsg = stringResource(R.string.ro_calc_copied_snackbar)
@@ -879,6 +499,7 @@ fun PerawatanScreen(
                 contentDescription = stringResource(R.string.perawatan_form_add_title),
                 modifier = Modifier.testTag("tambah_perawatan_fab")
             )
+        }
         }
     }
 

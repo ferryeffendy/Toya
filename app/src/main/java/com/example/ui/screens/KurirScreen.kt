@@ -32,12 +32,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import com.example.ui.icons.*
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -82,7 +86,9 @@ import com.example.ui.components.ToyaSectionBanner
 import com.example.ui.components.bringIntoViewOnFocus
 import com.example.ui.components.rememberIsImeVisible
 import com.example.ui.theme.ToyaBreakpoint
+import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaFieldDefaults
+import com.example.ui.theme.ToyaIconSize
 import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaOperationalTypography
 import com.example.ui.theme.ToyaRadius
@@ -133,8 +139,14 @@ fun KurirScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .testTag("kurir_screen")
+            .testTag("kurir_screen"),
+        contentAlignment = Alignment.TopCenter
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = ToyaBreakpoint.contentMaxWidth)
+        ) {
         SkeletonCrossfadeContainer(
             isLoading = !isInitialDataLoaded && displayKurirList.isEmpty(),
             skeletonContent = {
@@ -153,17 +165,15 @@ fun KurirScreen(
                 val columns = if (maxWidth >= ToyaBreakpoint.compactMax) 2 else 1
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(columns),
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .widthIn(max = ToyaBreakpoint.contentMaxWidth),
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = ToyaSpacing.pageHorizontal,
                         end = ToyaSpacing.pageHorizontal,
-                        top = 10.dp,
+                        top = ToyaSpacing.pageTop,
                         bottom = ToyaSpacing.listBottomWithFab
                     ),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
+                    verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         val googleAccountCount = remember(displayKurirList) {
@@ -204,277 +214,12 @@ fun KurirScreen(
                     } else {
                         items(displayKurirList, key = { it.syncId }, contentType = { "kurir_card" }) { kurir ->
                             val kurirTx = txByKurirId[kurir.id].orEmpty()
-                            val compSummary = remember(kurir, kurirTx) {
-                                KomisiCalculator.summarizeCourierCompensation(kurir, kurirTx)
-                            }
-                            val ruleSummaryText = remember(kurir) {
-                                KomisiCalculator.formatCompactRuleSummary(kurir)
-                            }
-                            val isActive = kurir.akses_aktif
-
-                            Surface(
-                                shape = RoundedCornerShape(ToyaRadius.bentoCard),
-                                color = colors.surfaceContainerLowest,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                shadowElevation = 0.dp,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("kurir_card_${kurir.id}")
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    // Top Row: Avatar + Name/Subtitle + Minimal Status Indicator + Actions
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            val initials = remember(kurir.nama) {
-                                                val parts = kurir.nama.trim().split("\\s+".toRegex()).filter { it.isNotBlank() }
-                                                when {
-                                                    parts.size >= 2 -> "${parts[0].take(1)}${parts[1].take(1)}".uppercase()
-                                                    parts.size == 1 -> parts[0].take(2).uppercase()
-                                                    else -> "K"
-                                                }
-                                            }
-                                            Surface(
-                                                shape = CircleShape,
-                                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
-                                                modifier = Modifier.size(42.dp)
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Text(
-                                                        text = initials,
-                                                        style = MaterialTheme.typography.labelLarge,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        color = MaterialTheme.colorScheme.primary
-                                                    )
-                                                }
-                                            }
-                                            Spacer(modifier = Modifier.width(12.dp))
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = kurir.nama,
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                Spacer(modifier = Modifier.height(2.dp))
-                                                Text(
-                                                    text = ruleSummaryText,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    fontWeight = FontWeight.Medium,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                        }
-
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Surface(
-                                                shape = RoundedCornerShape(ToyaRadius.pill),
-                                                color = if (isActive) colors.successContainer else MaterialTheme.colorScheme.errorContainer,
-                                                border = BorderStroke(
-                                                    1.dp,
-                                                    if (isActive) colors.success.copy(alpha = 0.25f) else colors.danger.copy(alpha = 0.25f)
-                                                )
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                                ) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .size(6.dp)
-                                                            .clip(CircleShape)
-                                                            .background(
-                                                                if (isActive) {
-                                                                    colors.success
-                                                                } else {
-                                                                    colors.danger
-                                                                }
-                                                            )
-                                                    )
-                                                    Text(
-                                                        text = if (isActive) {
-                                                            stringResource(R.string.kurir_badge_active)
-                                                        } else {
-                                                            stringResource(R.string.kurir_badge_blocked)
-                                                        },
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = if (isActive) {
-                                                            MaterialTheme.colorScheme.onSurface
-                                                        } else {
-                                                            colors.danger
-                                                        }
-                                                    )
-                                                }
-                                            }
-
-                                            IconButton(
-                                                onClick = { editingKurir = kurir },
-                                                modifier = Modifier
-                                                    .size(ToyaSize.touchTarget)
-                                                    .testTag("btn_edit_kurir_${kurir.id}")
-                                            ) {
-                                                Icon(
-                                                    imageVector = IconixtoIcons.Linear.Edit,
-                                                    contentDescription = stringResource(R.string.kurir_form_edit_title),
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(20.dp)
-                                                )
-                                            }
-                                            IconButton(
-                                                onClick = { kurirToDelete = kurir },
-                                                modifier = Modifier
-                                                    .size(ToyaSize.touchTarget)
-                                                    .testTag("btn_delete_kurir_${kurir.id}")
-                                            ) {
-                                                Icon(
-                                                    imageVector = IconixtoIcons.Linear.Delete,
-                                                    contentDescription = stringResource(R.string.cd_delete_staff),
-                                                    tint = colors.danger,
-                                                    modifier = Modifier.size(20.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    // 2-Column Bordered Metric Grid (Deliveries & Commission)
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Surface(
-                                            shape = RoundedCornerShape(ToyaRadius.md),
-                                            color = colors.surfaceContainerLow,
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                                ) {
-                                                    HydroCourierWaveIcon(
-                                                        tint = MaterialTheme.colorScheme.primary,
-                                                        modifier = Modifier.size(13.dp)
-                                                    )
-                                                    Text(
-                                                        text = stringResource(R.string.kurir_metric_deliveries_label),
-                                                        style = ToyaOperationalTypography.metaLabel,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
-                                                Text(
-                                                    text = stringResource(
-                                                        R.string.kurir_metric_deliveries_value_fmt,
-                                                        FormatUtils.formatNumber(compSummary.totalGallons),
-                                                        compSummary.totalOrders
-                                                    ),
-                                                    style = MaterialTheme.typography.titleSmall.copy(
-                                                        fontFamily = ToyaNumericFontFamily,
-                                                        fontFeatureSettings = "tnum"
-                                                    ),
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                        }
-
-                                        Surface(
-                                            shape = RoundedCornerShape(ToyaRadius.md),
-                                            color = colors.surfaceContainerLow,
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                Text(
-                                                    text = stringResource(R.string.kurir_metric_commission_label),
-                                                    style = ToyaOperationalTypography.metaLabel,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                ToyaAdaptiveCurrencyText(
-                                                    amount = compSummary.totalKomisi,
-                                                    style = MaterialTheme.typography.titleSmall.copy(
-                                                        fontFamily = ToyaNumericFontFamily
-                                                    ),
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    minFontSize = 12.sp
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    if (kurir.email.isNotBlank()) {
-                                        val displayEmail = kurir.email.trim()
-                                        Surface(
-                                            shape = RoundedCornerShape(ToyaRadius.md),
-                                            color = colors.surfaceContainerLow,
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Surface(
-                                                    shape = CircleShape,
-                                                    color = colors.surfaceContainerLowest,
-                                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                                    modifier = Modifier.size(28.dp)
-                                                ) {
-                                                    Box(contentAlignment = Alignment.Center) {
-                                                        Icon(
-                                                            imageVector = IconixtoIcons.Linear.People,
-                                                            contentDescription = null,
-                                                            tint = MaterialTheme.colorScheme.primary,
-                                                            modifier = Modifier.size(14.dp)
-                                                        )
-                                                    }
-                                                }
-                                                Text(
-                                                    text = stringResource(R.string.kurir_google_email_fmt, displayEmail),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            KurirItemCard(
+                                kurir = kurir,
+                                kurirTx = kurirTx,
+                                onEdit = { editingKurir = kurir },
+                                onDelete = { kurirToDelete = kurir }
+                            )
                         }
                     }
                 }
@@ -495,6 +240,7 @@ fun KurirScreen(
                 contentDescription = stringResource(R.string.kurir_form_add_title),
                 modifier = Modifier.testTag("tambah_kurir_fab")
             )
+        }
         }
     }
 
@@ -556,212 +302,5 @@ fun KurirScreen(
                 kurirToDelete = null
             }
         )
-    }
-}
-
-@Composable
-private fun KurirFormDialog(
-    title: String,
-    confirmLabel: String,
-    initialKurir: Kurir?,
-    existingKurirList: List<Kurir>,
-    onDismiss: () -> Unit,
-    onSubmit: (
-        nama: String,
-        komisi: Double,
-        emailGoogle: String,
-        aksesAktif: Boolean
-    ) -> Unit
-) {
-    var nama by remember(initialKurir) { mutableStateOf(initialKurir?.nama ?: "") }
-    var komisiStr by remember(initialKurir) {
-        mutableStateOf(
-            if (initialKurir != null) initialKurir.komisi_per_galon.toLong().toString() else "1000"
-        )
-    }
-    var emailInput by remember(initialKurir) {
-        mutableStateOf(initialKurir?.email?.trim().orEmpty())
-    }
-    var aksesAktif by remember(initialKurir) { mutableStateOf(initialKurir?.akses_aktif ?: true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-
-    val komisiFocusRequester = remember { FocusRequester() }
-    val emailFocusRequester = remember { FocusRequester() }
-    val focusManager = LocalFocusManager.current
-    val context = LocalContext.current
-
-    val validateAndSubmit = {
-        val trimmedNama = nama.trim()
-        val komisi = komisiStr.toDoubleOrNull()
-        val rawEmail = emailInput.trim().lowercase()
-        val cleanEmail = if (rawEmail.isBlank()) "" else rawEmail
-        val targetId = initialKurir?.id
-        val isDuplicate = cleanEmail.isNotBlank() && existingKurirList.any { existing ->
-            if (existing.id == targetId) return@any false
-            KaryawanScopeHelper.normalizeEmail(existing.email) == cleanEmail
-        }
-        when {
-            trimmedNama.isBlank() -> errorMessage = context.getString(R.string.kurir_err_name)
-            komisi == null || komisi < 0.0 -> errorMessage = context.getString(R.string.kurir_err_commission)
-            cleanEmail.isNotBlank() && !KaryawanScopeHelper.isValidEmail(cleanEmail) ->
-                errorMessage = context.getString(R.string.kurir_err_email)
-            isDuplicate -> errorMessage = context.getString(R.string.kurir_err_duplicate_email, cleanEmail)
-            else -> onSubmit(trimmedNama, komisi, cleanEmail, aksesAktif)
-        }
-    }
-
-    ToyaFormBottomSheet(
-        title = title,
-        subtitle = stringResource(R.string.kurir_form_subtitle),
-        headerAccent = MaterialTheme.colorScheme.primary,
-        headerIconContent = {
-            HydroCourierWaveIcon(
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(21.dp)
-            )
-        },
-        confirmLabel = confirmLabel,
-        confirmTestTag = "btn_simpan_kurir",
-        onDismiss = onDismiss,
-        onConfirm = { validateAndSubmit() }
-    ) {
-        OutlinedTextField(
-            value = nama,
-            onValueChange = {
-                nama = it
-                errorMessage = null
-            },
-            label = { Text(stringResource(R.string.kurir_name_label)) },
-            placeholder = { Text(stringResource(R.string.kurir_name_placeholder)) },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Text,
-                imeAction = ImeAction.Next
-            ),
-            keyboardActions = KeyboardActions(
-                onNext = { komisiFocusRequester.requestFocus() }
-            ),
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .bringIntoViewOnFocus()
-                .testTag("input_kurir_nama"),
-            shape = RoundedCornerShape(ToyaRadius.lg),
-            colors = ToyaFieldDefaults.softOutlinedColors()
-        )
-
-        OutlinedTextField(
-            value = komisiStr,
-            onValueChange = {
-                komisiStr = it.filter { char -> char.isDigit() }
-                errorMessage = null
-            },
-            label = { Text(stringResource(R.string.kurir_komisi_label)) },
-            prefix = {
-                Text(
-                    text = stringResource(R.string.currency_rp_prefix),
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                fontFeatureSettings = "tnum",
-                fontWeight = FontWeight.SemiBold
-            ),
-            supportingText = {
-                Text(stringResource(R.string.kurir_komisi_helper))
-            },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Next
-            ),
-            keyboardActions = KeyboardActions(
-                onNext = { emailFocusRequester.requestFocus() }
-            ),
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(komisiFocusRequester)
-                .bringIntoViewOnFocus()
-                .testTag("input_kurir_komisi"),
-            shape = RoundedCornerShape(ToyaRadius.lg),
-            colors = ToyaFieldDefaults.softOutlinedColors()
-        )
-
-        Text(
-            text = stringResource(R.string.kurir_google_section_title),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 4.dp)
-        )
-
-        OutlinedTextField(
-            value = emailInput,
-            onValueChange = {
-                emailInput = it.replace(" ", "").lowercase()
-                errorMessage = null
-            },
-            label = { Text(stringResource(R.string.kurir_google_email_label)) },
-            placeholder = { Text(stringResource(R.string.kurir_google_email_placeholder)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email,
-                imeAction = ImeAction.Done
-            ),
-            keyboardActions = KeyboardActions(
-                onDone = { focusManager.clearFocus() }
-            ),
-            supportingText = {
-                Text(stringResource(R.string.kurir_google_email_helper))
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(emailFocusRequester)
-                .bringIntoViewOnFocus()
-                .testTag(if (initialKurir == null) "input_kurir_email" else "input_edit_kurir_email"),
-            shape = RoundedCornerShape(ToyaRadius.lg),
-            colors = ToyaFieldDefaults.softOutlinedColors()
-        )
-
-        if (emailInput.isNotBlank()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = ToyaSize.touchTarget),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.kurir_access_title),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = stringResource(R.string.kurir_access_subtitle),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Switch(
-                    checked = aksesAktif,
-                    onCheckedChange = { aksesAktif = it },
-                    modifier = Modifier.testTag(
-                        if (initialKurir == null) "switch_kurir_akses" else "switch_edit_kurir_akses"
-                    )
-                )
-            }
-        }
-
-        if (errorMessage != null) {
-            Text(
-                text = errorMessage ?: "",
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
     }
 }

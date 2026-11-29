@@ -232,7 +232,8 @@ class ToyaRepository(
         hargaSatuan: Double,
         metodeBayar: String,
         status: String,
-        uangMuka: Long
+        uangMuka: Long,
+        preserveExistingCommission: Boolean = false
     ) = transaksiDelegate.updateTransaksi(
         id = id,
         tanggal = tanggal,
@@ -243,7 +244,8 @@ class ToyaRepository(
         hargaSatuan = hargaSatuan,
         metodeBayar = metodeBayar,
         status = status,
-        uangMuka = uangMuka
+        uangMuka = uangMuka,
+        preserveExistingCommission = preserveExistingCommission
     )
 
     suspend fun enqueueAllLocalDataForSync() {

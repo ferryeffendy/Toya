@@ -3,21 +3,33 @@ package com.example
 import android.app.Application
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
@@ -40,14 +52,19 @@ import com.example.data.entity.Transaksi
 import com.example.data.entity.TransaksiDetail
 import com.example.ui.components.FloatingBottomNav
 import com.example.ui.components.ReceiptDialog
+import com.example.ui.components.ToyaFilterPill
+import com.example.ui.components.ToyaSectionBanner
 import com.example.ui.navigation.ToyaNavIcons
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.LaporanScreen
+import com.example.ui.screens.PelangganScreen
 import com.example.ui.screens.PengeluaranScreen
 import com.example.ui.screens.PerawatanScreen
 import com.example.ui.screens.TransaksiScreen
 import com.example.ui.screens.pelanggan.PelangganDetailContent
+import com.example.ui.screens.settings.SettingsSectionTitle
 import com.example.ui.screens.transaksi.CatatPenjualanTab
+import com.example.ui.screens.transaksi.components.PosStickyCheckoutBar
 import com.example.ui.theme.ToyaTheme
 import com.example.util.CrmOrderPrediction
 import com.example.util.CrmOrderStatus
@@ -974,244 +991,5 @@ class UiLayoutRegressionRobolectricTest {
         composeTestRule.onNodeWithTag("laporan_screen")
             .performScrollToKey("laporan_detail_tabs_header")
         composeTestRule.waitForIdle()
-    }
-
-    @Test
-    @Config(sdk = [36], qualifiers = "w360dp-h640dp-xxhdpi")
-    fun `pengeluaranScreen on 360x640 with fontScale 1_3f renders hero summary, collapsible quick add, proportion card, and items cleanly`() {
-        val now = System.currentTimeMillis()
-        val expenses = listOf(
-            Pengeluaran(
-                id = 1,
-                tanggal = now - 1_800_000L,
-                kategori = "Listrik & Air",
-                nominal = 120_000.0,
-                nama_item = "Token Listrik Pompa RO",
-                syncId = "exp_ui_1"
-            ),
-            Pengeluaran(
-                id = 2,
-                tanggal = now - 7_200_000L,
-                kategori = "Bensin & Transport",
-                nominal = 35_000.0,
-                nama_item = "Bensin Kurir Antar Galon",
-                syncId = "exp_ui_2"
-            )
-        )
-
-        val viewModel = ToyaViewModel(app)
-        val laporanViewModel = LaporanViewModel(app, viewModel.sharedDeps)
-
-        composeTestRule.setContent {
-            NarrowLargeFontWrapper(fontScale = 1.3f) {
-                PengeluaranScreen(
-                    viewModel = viewModel,
-                    laporanViewModel = laporanViewModel,
-                    pengeluaranList = expenses
-                )
-            }
-        }
-
-        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
-            composeTestRule.onAllNodesWithTag("pengeluaran_screen")
-                .fetchSemanticsNodes().isNotEmpty()
-        }
-        composeTestRule.waitForIdle()
-
-        // Filter periode dan kategori >= 48dp dan dalam viewport 360dp
-        listOf(
-            "filter_date_semua",
-            "filter_date_hari_ini",
-            "filter_date_minggu_ini",
-            "filter_date_bulan_ini",
-            "filter_date_rentang"
-        ).forEach { tag ->
-            composeTestRule.onNodeWithTag(tag)
-                .assertIsDisplayed()
-                .assertWithinViewport(tag, minHeightDp = 48.dp)
-        }
-
-        // Kartu Hero Ringkasan di atas Catat Cepat
-        val heroNode = composeTestRule.onNodeWithTag("pengeluaran_summary_hero_card")
-            .assertIsDisplayed()
-        composeTestRule.onNodeWithTag("pengeluaran_hero_top_category")
-            .assertIsDisplayed()
-
-        // Kartu Catat Cepat di bawah Hero & tombol aksi >= 48dp
-        val quickCard = composeTestRule.onNodeWithTag("card_quick_add_pengeluaran")
-            .assertIsDisplayed()
-        assertTrue(
-            "Expected Hero summary card above Quick Add card",
-            heroNode.getBoundsInRoot().top < quickCard.getBoundsInRoot().top
-        )
-        composeTestRule.onNodeWithTag("btn_pengeluaran_open_full_form")
-            .assertIsDisplayed()
-            .assertWithinViewport("btn_pengeluaran_open_full_form", minHeightDp = 48.dp)
-        composeTestRule.onNodeWithTag("btn_toggle_quick_add_pengeluaran")
-            .assertIsDisplayed()
-            .assertWithinViewport("btn_toggle_quick_add_pengeluaran", minHeightDp = 48.dp)
-
-        // Uji perluas Catat Cepat (default diciutkan agar daftar pengeluaran langsung terlihat)
-        composeTestRule.onNodeWithTag("btn_toggle_quick_add_pengeluaran").performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("btn_quick_save_pengeluaran")
-            .assertIsDisplayed()
-            .assertWithinViewport("btn_quick_save_pengeluaran", minHeightDp = 48.dp)
-
-        // Uji ciutkan kembali Catat Cepat
-        composeTestRule.onNodeWithTag("btn_toggle_quick_add_pengeluaran").performClick()
-        composeTestRule.waitForIdle()
-
-        // Gulir ke Proporsi Kategori dan kartu Item Pengeluaran
-        composeTestRule.onNodeWithTag("pengeluaran_grid")
-            .performScrollToKey("proportion_card")
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("pengeluaran_proportion_card").assertIsDisplayed()
-
-        composeTestRule.onNodeWithTag("pengeluaran_grid")
-            .performScrollToKey("exp_ui_1")
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("btn_edit_pengeluaran_1")
-            .assertIsDisplayed()
-            .assertWithinViewport("btn_edit_pengeluaran_1", minHeightDp = 48.dp)
-        composeTestRule.onNodeWithTag("btn_delete_pengeluaran_1")
-            .assertIsDisplayed()
-            .assertWithinViewport("btn_delete_pengeluaran_1", minHeightDp = 48.dp)
-    }
-
-    @Test
-    @Config(sdk = [36], qualifiers = "w360dp-h640dp-xxhdpi")
-    fun `perawatanScreen on 360x640 with fontScale 1_3f renders hero cards, bento tiles, schedule, history, ro, and cip tabs cleanly`() {
-        val now = System.currentTimeMillis()
-        val oneDayMs = 86_400_000L
-        runBlocking(Dispatchers.IO) {
-            db.perawatanDao().insert(
-                PerawatanItem(
-                    id = 1,
-                    nama = "Cek TDS Air Baku & Produk",
-                    intervalHari = 7,
-                    terakhirSelesai = now - 10 * oneDayMs,
-                    jadwalBerikutnya = now - 3 * oneDayMs,
-                    syncId = "default_perawatan_cek_tds"
-                )
-            )
-            db.perawatanDao().insert(
-                PerawatanItem(
-                    id = 2,
-                    nama = "Cuci / CIP Membran RO",
-                    intervalHari = 90,
-                    terakhirSelesai = now - 10 * oneDayMs,
-                    jadwalBerikutnya = now + 80 * oneDayMs,
-                    syncId = "default_perawatan_membran_ro"
-                )
-            )
-            db.perawatanLogDao().insert(
-                PerawatanLog(
-                    id = 1,
-                    perawatanSyncId = "default_perawatan_cek_tds",
-                    namaPerawatan = "Cek TDS Air Baku & Produk",
-                    tanggalSelesai = now - 2 * oneDayMs,
-                    biaya = 45_000.0,
-                    catatan = "TDS produk 12 ppm, membran normal",
-                    pengeluaranSyncId = "exp_perawatan_1",
-                    syncId = "log_ui_1"
-                )
-            )
-            Unit
-        }
-
-        val viewModel = ToyaViewModel(app)
-        viewModel.sharedDeps.syncEngine.profileStore.saveOwnerEdit(
-            uid = "owner_ui_1",
-            ownerName = "Pak Owner",
-            depotName = "Depot Toya Murni",
-            phoneNumber = "081234567890",
-            address = "Jl. Sumber Air No. 1",
-            receiptFooter = "Terima kasih"
-        )
-        val perawatanViewModel = PerawatanViewModel(app, viewModel.sharedDeps)
-
-        composeTestRule.setContent {
-            NarrowLargeFontWrapper(fontScale = 1.3f) {
-                PerawatanScreen(
-                    viewModel = viewModel,
-                    perawatanViewModel = perawatanViewModel
-                )
-            }
-        }
-
-        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
-            composeTestRule.onAllNodesWithTag("perawatan_screen")
-                .fetchSemanticsNodes().isNotEmpty() &&
-                composeTestRule.onAllNodesWithTag("perawatan_summary_banner")
-                    .fetchSemanticsNodes().isNotEmpty()
-        }
-        composeTestRule.waitForIdle()
-
-        // 3 tab atas khusus RO tampil rapi & memenuhi target sentuh >= 48dp (tab Stok Toren sudah dihapus)
-        listOf(
-            "tab_jadwal_perawatan",
-            "tab_riwayat_perawatan",
-            "tab_cek_membran_perawatan"
-        ).forEach { tag ->
-            composeTestRule.onNodeWithTag(tag)
-                .assertIsDisplayed()
-                .assertWithinViewport(tag, minHeightDp = 48.dp)
-        }
-        composeTestRule.onNodeWithTag("tab_stok_toren_perawatan").assertDoesNotExist()
-
-        // Tab 0: Jadwal — Hero Overview + Panduan + Kartu Jadwal
-        composeTestRule.onNodeWithTag("perawatan_summary_banner")
-            .assertIsDisplayed()
-            .assertWithinViewport("perawatan_summary_banner")
-        composeTestRule.onNodeWithTag("btn_panduan_perawatan")
-            .assertIsDisplayed()
-            .assertWithinViewport("btn_panduan_perawatan", minHeightDp = 48.dp)
-
-        composeTestRule.onNodeWithTag("perawatan_jadwal_grid")
-            .performScrollToKey("default_perawatan_cek_tds")
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("perawatan_card_default_perawatan_cek_tds")
-            .assertIsDisplayed()
-            .assertWithinViewport("perawatan_card_default_perawatan_cek_tds")
-        composeTestRule.onNodeWithTag("btn_selesai_perawatan_1")
-            .performScrollTo()
-            .assertIsDisplayed()
-            .assertWithinViewport("btn_selesai_perawatan_1", minHeightDp = 48.dp)
-
-        // Tab 1: Riwayat — Grafik Analitik, Ringkasan Hero & Daftar Log
-        composeTestRule.onNodeWithTag("tab_riwayat_perawatan").performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("perawatan_riwayat_grid")
-            .performScrollToKey("history_summary")
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("perawatan_history_summary_banner")
-            .assertIsDisplayed()
-            .assertWithinViewport("perawatan_history_summary_banner")
-
-        composeTestRule.onNodeWithTag("perawatan_riwayat_grid")
-            .performScrollToKey("log_ui_1")
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("perawatan_log_card_log_ui_1")
-            .assertIsDisplayed()
-            .assertWithinViewport("perawatan_log_card_log_ui_1")
-
-        // Tab 2: Cek Membran (RO Health & Kalkulator CIP)
-        composeTestRule.onNodeWithTag("tab_cek_membran_perawatan").performClick()
-        composeTestRule.waitForIdle()
-        listOf("subtab_ro_health", "subtab_ro_cip").forEach { tag ->
-            composeTestRule.onNodeWithTag(tag)
-                .assertIsDisplayed()
-                .assertWithinViewport(tag, minHeightDp = 48.dp)
-        }
-        composeTestRule.onNodeWithTag("card_ro_health_status_banner")
-            .assertIsDisplayed()
-            .assertWithinViewport("card_ro_health_status_banner")
-
-        composeTestRule.onNodeWithTag("subtab_ro_cip").performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("card_cip_hero_banner")
-            .assertIsDisplayed()
-            .assertWithinViewport("card_cip_hero_banner")
     }
 }

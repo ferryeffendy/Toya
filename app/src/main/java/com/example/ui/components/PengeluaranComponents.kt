@@ -101,7 +101,7 @@ fun PengeluaranSummaryHeroCard(
         shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
         color = toyaColors.surfaceContainerLowest,
         border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = ToyaCardDefaults.elevation,
+        shadowElevation = ToyaCardDefaults.heroElevation,
         modifier = modifier
             .fillMaxWidth()
             .testTag("pengeluaran_summary_hero_card")

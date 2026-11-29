@@ -54,7 +54,15 @@ internal class MasterDataRepositoryDelegate(
     suspend fun insertKurir(kurir: Kurir): Long {
         val now = System.currentTimeMillis()
         @Suppress("DEPRECATION")
-        val entity = kurir.copy(password = "", updatedAt = now)
+        val entity = kurir.copy(
+            nama = kurir.nama.trim().take(120),
+            komisi_per_galon = kurir.komisi_per_galon.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0,
+            email = kurir.email.trim().lowercase().take(160),
+            skema_komisi = kurir.skema_komisi.trim().take(40).ifBlank { "TETAP" },
+            aturan_komisi = kurir.aturan_komisi.trim().take(200),
+            password = "",
+            updatedAt = now
+        )
         val id = db.withTransaction {
             val insertedId = db.kurirDao().insert(entity)
             RepositorySyncSupport.enqueueUpsert(db, SyncCollections.KURIR, entity.syncId, now)
@@ -69,7 +77,15 @@ internal class MasterDataRepositoryDelegate(
             val existing = db.kurirDao().getById(kurir.id)
             val now = RepositorySyncSupport.monotonicNow(kurir.updatedAt, existing?.updatedAt ?: 0L)
             @Suppress("DEPRECATION")
-            val entity = kurir.copy(password = "", updatedAt = now)
+            val entity = kurir.copy(
+                nama = kurir.nama.trim().take(120),
+                komisi_per_galon = kurir.komisi_per_galon.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0,
+                email = kurir.email.trim().lowercase().take(160),
+                skema_komisi = kurir.skema_komisi.trim().take(40).ifBlank { "TETAP" },
+                aturan_komisi = kurir.aturan_komisi.trim().take(200),
+                password = "",
+                updatedAt = now
+            )
             db.kurirDao().update(entity)
             RepositorySyncSupport.enqueueUpsert(db, SyncCollections.KURIR, entity.syncId, now)
         }

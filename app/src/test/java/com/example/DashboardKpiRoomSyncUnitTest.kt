@@ -420,7 +420,7 @@ class DashboardKpiRoomSyncUnitTest {
         }
 
         val afterKasbonTx = awaitSummaryState(viewModel) {
-            it.activeTransaksiCount == 1 && it.totalPiutangAktif == 24_000.0
+            it.activeTransaksiCount == 1 && it.todayOrderCount == 1 && it.totalPiutangAktif == 24_000.0
         }
         assertEquals(4, afterKasbonTx.todayGallons)
         assertEquals(1, afterKasbonTx.todayOrderCount)
