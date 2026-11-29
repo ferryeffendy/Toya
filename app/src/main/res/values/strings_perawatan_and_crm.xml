@@ -172,7 +172,7 @@
     <string name="cip_calc_guide_specialty_rec_title">Rekomendasi Kerak Berat</string>
     <string name="cip_calc_guide_specialty_rec">Untuk kerak silika berat atau penurunan debit &gt;15%, disarankan menggunakan cairan khusus pembersih membran (Mode C).</string>
     <string name="cip_calc_guide_footer_disclaimer">Takaran mengacu pada standar umum pabrikan membran (FilmTec/Hydranautics). Sesuaikan dengan spek membran yang dipakai.</string>
-    <string name="cip_calc_err_naoh_exceeds">Batas aman Soda Api (NaOH) maksimal 0,2% berat agar membran tidak rusak permanen</string>
+    <string name="cip_calc_err_naoh_exceeds" formatted="false">Batas aman Soda Api (NaOH) maksimal 0,2% berat agar membran tidak rusak permanen</string>
     <string name="cip_calc_err_conc_exceeds">Konsentrasi melebihi batas maksimum yang diizinkan (%1$s%%)</string>
 
     <!-- Pelanggan & Detail Pelanggan -->
