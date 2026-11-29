@@ -2,20 +2,27 @@ package com.example.util
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.util.Log
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
+import androidx.credentials.exceptions.GetCredentialUnsupportedException
+import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -38,9 +45,21 @@ object GoogleSignInHelper {
         onError: (String) -> Unit
     ) {
         val clientId = try {
-            context.getString(R.string.default_web_client_id)
+            context.getString(R.string.default_web_client_id).trim()
         } catch (_: Exception) {
+            ""
+        }
+        if (clientId.isBlank() ||
+            clientId.startsWith("000000000000") ||
+            clientId.contains("dummy", ignoreCase = true)
+        ) {
             onError(context.getString(R.string.auth_err_not_ready))
+            return
+        }
+
+        val activity = findActivity(context)
+        if (activity == null) {
+            onError(context.getString(R.string.auth_err_generic_detail, "NoActivity"))
             return
         }
 
@@ -50,38 +69,69 @@ object GoogleSignInHelper {
         coroutineScope.launch {
             onLoadingChange(true)
             try {
-                withTimeout(15_000L) {
-                    val activity = context as? Activity
-                        ?: throw IllegalStateException("Context bukan Activity")
-                    val result = credentialManager.getCredential(activity, request)
-                    val credential = result.credential
-                    if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                        val googleIdToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                        val authCredential = GoogleAuthProvider.getCredential(googleIdToken, null)
+                val result = credentialManager.getCredential(activity, request)
+                val credential = result.credential
+                if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                    val googleIdToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+                    val authCredential = GoogleAuthProvider.getCredential(googleIdToken, null)
+                    withTimeout(20_000L) {
                         Firebase.auth.signInWithCredential(authCredential).await()
-                        onSuccess()
-                    } else {
-                        onError(context.getString(R.string.auth_err_google_unreadable))
                     }
+                    onSuccess()
+                } else {
+                    onError(context.getString(R.string.auth_err_google_unreadable))
                 }
             } catch (e: GetCredentialCancellationException) {
-                Log.w("Auth", "Google Sign-In dibatalkan pengguna: ${e.message}", e)
+                Log.w("Auth", "Google Sign-In dibatalkan atau ditolak Play Services: ${e.message}", e)
+            } catch (e: TimeoutCancellationException) {
+                Log.w("Auth", "Google Sign-In timeout saat menautkan ke Firebase", e)
+                onError(context.getString(R.string.auth_err_timeout))
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: NoCredentialException) {
+                Log.w("Auth", "Tidak ada kredensial Google tersedia: ${e.message}", e)
+                onError(context.getString(R.string.auth_err_no_credential))
+            } catch (e: GetCredentialProviderConfigurationException) {
+                Log.e("Auth", "Konfigurasi provider Credential Manager bermasalah", e)
+                onError(context.getString(R.string.auth_err_provider_unavailable))
+            } catch (e: GetCredentialUnsupportedException) {
+                Log.e("Auth", "Credential Manager tidak didukung perangkat", e)
+                onError(context.getString(R.string.auth_err_provider_unavailable))
+            } catch (e: FirebaseAuthException) {
+                Log.e("Auth", "Firebase Auth gagal (${e.errorCode}): ${e.message}", e)
+                val code = e.errorCode.ifBlank { "FirebaseAuth" }
+                onError(context.getString(R.string.auth_err_generic_detail, code))
+            } catch (e: GetCredentialException) {
+                Log.e("Auth", "Credential Manager gagal (${e.type}): ${e.message}", e)
+                val msg = when {
+                    e.message?.contains("network", ignoreCase = true) == true ->
+                        context.getString(R.string.error_network_disconnected)
+                    else -> {
+                        val hint = e.javaClass.simpleName.ifBlank { "CredentialError" }
+                        context.getString(R.string.auth_err_generic_detail, hint)
+                    }
+                }
+                onError(msg)
             } catch (e: Exception) {
                 Log.e("Auth", "Google Sign-In gagal", e)
                 val msg = when {
                     e.message?.contains("network", ignoreCase = true) == true ->
                         context.getString(R.string.error_network_disconnected)
-                    e.message?.contains("timed out", ignoreCase = true) == true ->
-                        context.getString(R.string.auth_err_timeout)
-                    else ->
-                        context.getString(R.string.auth_err_generic)
+                    else -> {
+                        val hint = e.javaClass.simpleName.ifBlank { "Error" }
+                        context.getString(R.string.auth_err_generic_detail, hint)
+                    }
                 }
                 onError(msg)
             } finally {
                 onLoadingChange(false)
             }
         }
+    }
+
+    private tailrec fun findActivity(context: Context): Activity? = when (context) {
+        is Activity -> context
+        is ContextWrapper -> findActivity(context.baseContext)
+        else -> null
     }
 }

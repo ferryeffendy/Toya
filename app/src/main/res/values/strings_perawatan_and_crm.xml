@@ -280,8 +280,11 @@
     <string name="auth_signing_in">Masuk ke akun…</string>
     <string name="auth_sign_in_google">Masuk dengan Google</string>
     <string name="auth_footer_hint">Gunakan akun Google Pemilik atau Karyawan</string>
-    <string name="auth_err_not_ready">Layanan masuk belum siap. Silakan hubungi pemilik depot.</string>
+    <string name="auth_err_not_ready">Layanan masuk belum siap. Periksa konfigurasi Firebase proyek ini.</string>
     <string name="auth_err_google_unreadable">Akun Google belum terbaca. Silakan coba lagi.</string>
+    <string name="auth_err_no_credential">Akun Google belum ditemukan di HP ini atau Google Play Services perlu diperbarui.</string>
+    <string name="auth_err_provider_unavailable">Layanan Google Play Services belum aktif atau tidak mendukung login di HP ini.</string>
     <string name="auth_err_timeout">Koneksi internet lambat. Periksa sinyal lalu coba lagi.</string>
     <string name="auth_err_generic">Belum berhasil masuk. Silakan coba lagi.</string>
+    <string name="auth_err_generic_detail">Belum berhasil masuk (%1$s). Silakan coba lagi.</string>
 </resources>
