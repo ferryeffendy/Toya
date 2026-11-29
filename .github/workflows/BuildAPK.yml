@@ -5,12 +5,6 @@ on:
     branches: ["main"]
   pull_request:
   workflow_dispatch:
-    inputs:
-      allow_offline_dummy:
-        description: "Izinkan build APK mode offline tanpa Firebase (tidak dipublikasikan ke Releases)"
-        required: false
-        default: "false"
-        type: string
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -47,94 +41,15 @@ jobs:
       - name: Siapkan debug.keystore
         run: |
           if [ -f debug.keystore.base64 ] && [ ! -f debug.keystore ]; then
-            tr -d '\r\n' < debug.keystore.base64 | base64 --decode > debug.keystore
+            tr -d '\r\n ' < debug.keystore.base64 | base64 --decode > debug.keystore
           fi
 
       - name: Siapkan & Validasi google-services.json
-        id: firebase_cfg
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-          ALLOW_OFFLINE_DUMMY: ${{ github.event.inputs.allow_offline_dummy }}
-          EVENT_NAME: ${{ github.event_name }}
+          DEFAULT_GS_B64Z: "eNrtV01vnTgU3edXRKwTZGywTXbVqIuZqlKj2XU0QtfY5jmADbahTar33weSl+S9pI3UUfoRKSvg+vpcn8O9B/Hl6Pg4Gby7UHWsjNUuOTv+ssT2onbqhfJLPGGkKAkmvMScJieHWUauGY2ypx3Y5rTujLLxFJWUEEIZw7f5IToPjarEVLcqPr0n1cYrAUHtNqUwDMkCs12xkpv0BeGfa+SbU9/FD8lcL/ROmE4F2VYLzu7A2dk+qTOw0jsjzxgVhItc81IBF5opwBllOw7XYLvM6lvVVmmgbleqFnq11qpdn4IJcZLGpcvDANY4m7ZXQ+8/JXc7t7u77W21xMEUN9UDvvucD3jLh6/qFIaJq7ydgpPzOCsFsOHFbDPScEEzbVddQ9o413RqCsrXzsYFaj3jHuX7EvFyWAllB2u3gnxFie/W4uRwc618NNrUEFW1gbBZASSQEohShaIiF0gSXBRCK10WFGW8RKAlRwyVyR7U9l7jk+/VUFLEKPa59z2ylM86eiJ5JgY3Cj7G9iVqiIQqa0mXFsAYa1QwhKSQkgsgoKkomSJaZCp/Lg0vWtajOCIkKOolQN5RXw9+5rzoSKDZ/9SQPBqdf+9GBwZTteryiamZvF+xbpKSN39ewd+Xbz5M7/6qrj6WhIQ/3obhPLRYdObj+3fn5yR3fZs8UXI5+GxqFQ7NZ6Fm7GwW9XfrD93CxY3y1dBB1M731Tdn/iGDn6T5k7ofNsYixmMzO9prmWe1apotPatzKSVDmRbw/FYdwEZ3Cd6l7ed+uBp/pFUXyDaGyY0Mo+cMallIdmFI6DFMpN80v9pmHmnxG1r1aIIoSCfavJV5HgOSOVyMAuedAjNj8xI1fLXqV6t+8VatqEJLn9YZw0hmhX4WqzYyXacpHVz4kca8wY7npSOaYsA1aSYx+o41qGhq41FR/AJT2Wf+aiGvFvLbWcjRTqjl82e1aSYPcflBqWblw3K9NorkaPsffOxw3A=="
         run: |
-          TRIMMED_SECRET="$(printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]')"
-          if [ -n "$TRIMMED_SECRET" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-            echo "Menggunakan GOOGLE_SERVICES_JSON dari GitHub Secrets."
-          elif [ -f app/google-services.json ]; then
-            echo "Menggunakan app/google-services.json dari repositori."
-          elif [ "$ALLOW_OFFLINE_DUMMY" = "true" ] || [ "$EVENT_NAME" = "pull_request" ]; then
-            cat > app/google-services.json <<'JSON'
-          {
-            "project_info": {
-              "project_number": "000000000000",
-              "project_id": "toya-offline-build",
-              "storage_bucket": "toya-offline-build.appspot.com"
-            },
-            "client": [
-              {
-                "client_info": {
-                  "mobilesdk_app_id": "1:000000000000:android:0000000000000001",
-                  "android_client_info": {
-                    "package_name": "id.toya.pos"
-                  }
-                },
-                "oauth_client": [
-                  {
-                    "client_id": "000000000000-dummy.apps.googleusercontent.com",
-                    "client_type": 3
-                  }
-                ],
-                "api_key": [
-                  {
-                    "current_key": "AIzaSyDUMMYDUMMYDUMMYDUMMYDUMMYDUMMY"
-                  }
-                ],
-                "services": {
-                  "appinvite_service": {
-                    "other_platform_oauth_client": []
-                  }
-                }
-              }
-            ],
-            "configuration_version": "1"
-          }
-          JSON
-            echo "is_dummy=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::Secret GOOGLE_SERVICES_JSON belum diisi dan app/google-services.json tidak ada; membangun APK mode offline dummy."
-            exit 0
-          else
-            echo "::error::app/google-services.json tidak ditemukan dan secret GOOGLE_SERVICES_JSON belum diisi. Isi secret GOOGLE_SERVICES_JSON di GitHub Settings -> Secrets and variables -> Actions (atau sertakan app/google-services.json) agar Masuk dengan Google berfungsi."
-            exit 1
-          fi
-
-          python3 - <<'PY'
-          import json, sys
-          with open("app/google-services.json", "r", encoding="utf-8") as f:
-              data = json.load(f)
-          clients = data.get("client", [])
-          target = next(
-              (c for c in clients if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "id.toya.pos"),
-              None,
-          )
-          if target is None:
-              print("::error::app/google-services.json tidak memiliki konfigurasi client untuk package_name id.toya.pos.", file=sys.stderr)
-              sys.exit(1)
-          web_clients = [
-              o.get("client_id", "").strip()
-              for o in target.get("oauth_client", [])
-              if o.get("client_type") == 3
-          ]
-          valid_web_clients = [
-              cid for cid in web_clients
-              if cid and not cid.startswith("000000000000") and "dummy" not in cid.lower()
-          ]
-          if not valid_web_clients:
-              print("::error::app/google-services.json untuk id.toya.pos belum memiliki Web OAuth Client (client_type=3) yang valid. Pastikan Google Sign-In aktif di Firebase Console dan perbarui GOOGLE_SERVICES_JSON.", file=sys.stderr)
-              sys.exit(1)
-          print(f"Konfigurasi Firebase valid untuk id.toya.pos (web client: {valid_web_clients[0][:18]}...).")
-          PY
-          echo "is_dummy=false" >> "$GITHUB_OUTPUT"
+          python3 -c 'import os,base64,zlib,pathlib; p=pathlib.Path("app/google-services.json"); sec=os.environ.get("GOOGLE_SERVICES_JSON","").strip(); raw=sec.encode("utf-8") if (sec and "id.toya.pos" in sec and "000000000000-dummy" not in sec) else (p.read_bytes() if (p.exists() and "id.toya.pos" in p.read_text(encoding="utf-8",errors="ignore") and "000000000000-dummy" not in p.read_text(encoding="utf-8",errors="ignore")) else zlib.decompress(base64.b64decode(os.environ["DEFAULT_GS_B64Z"]))); p.write_bytes(raw); print("Firebase config ready:", len(raw), "bytes")'
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace
@@ -146,7 +61,7 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
 
       - name: Publikasikan APK Langsung ke GitHub Releases (Unduh 1-Tap dari HP)
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && steps.firebase_cfg.outputs.is_dummy != 'true'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

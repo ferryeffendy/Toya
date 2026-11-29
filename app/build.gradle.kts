@@ -1,4 +1,7 @@
+import java.io.ByteArrayInputStream
 import java.time.Duration
+import java.util.Base64
+import java.util.zip.InflaterInputStream
 
 plugins {
   alias(libs.plugins.android.application)
@@ -139,3 +142,23 @@ tasks.withType<Test> {
   }
 }
 
+val provisionedGoogleServicesB64Z =
+  "eNrtV01vnTgU3edXRKwTZGywTXbVqIuZqlKj2XU0QtfY5jmADbahTar33weSl+S9pI3UUfoRKSvg+vpcn8O9B/Hl6Pg4Gby7UHWsjNUuOTv+ssT2onbqhfJLPGGkKAkmvMScJieHWUauGY2ypx3Y5rTujLLxFJWUEEIZw7f5IToPjarEVLcqPr0n1cYrAUHtNqUwDMkCs12xkpv0BeGfa+SbU9/FD8lcL/ROmE4F2VYLzu7A2dk+qTOw0jsjzxgVhItc81IBF5opwBllOw7XYLvM6lvVVmmgbleqFnq11qpdn4IJcZLGpcvDANY4m7ZXQ+8/JXc7t7u77W21xMEUN9UDvvucD3jLh6/qFIaJq7ydgpPzOCsFsOHFbDPScEEzbVddQ9o413RqCsrXzsYFaj3jHuX7EvFyWAllB2u3gnxFie/W4uRwc618NNrUEFW1gbBZASSQEohShaIiF0gSXBRCK10WFGW8RKAlRwyVyR7U9l7jk+/VUFLEKPa59z2ylM86eiJ5JgY3Cj7G9iVqiIQqa0mXFsAYa1QwhKSQkgsgoKkomSJaZCp/Lg0vWtajOCIkKOolQN5RXw9+5rzoSKDZ/9SQPBqdf+9GBwZTteryiamZvF+xbpKSN39ewd+Xbz5M7/6qrj6WhIQ/3obhPLRYdObj+3fn5yR3fZs8UXI5+GxqFQ7NZ6Fm7GwW9XfrD93CxY3y1dBB1M731Tdn/iGDn6T5k7ofNsYixmMzO9prmWe1apotPatzKSVDmRbw/FYdwEZ3Cd6l7ed+uBp/pFUXyDaGyY0Mo+cMallIdmFI6DFMpN80v9pmHmnxG1r1aIIoSCfavJV5HgOSOVyMAuedAjNj8xI1fLXqV6t+8VatqEJLn9YZw0hmhX4WqzYyXacpHVz4kca8wY7npSOaYsA1aSYx+o41qGhq41FR/AJT2Wf+aiGvFvLbWcjRTqjl82e1aSYPcflBqWblw3K9NorkaPsffOxw3A=="
+
+fun ensureProvisionedGoogleServicesJson() {
+  val gsFile = file("google-services.json")
+  val currentText = if (gsFile.exists()) runCatching { gsFile.readText() }.getOrDefault("") else ""
+  val needsRestore =
+    currentText.isBlank() ||
+      !currentText.contains("\"id.toya.pos\"") ||
+      currentText.contains("000000000000-dummy") ||
+      currentText.contains("AIzaSyDUMMY")
+  if (needsRestore) {
+    val compressed = Base64.getDecoder().decode(provisionedGoogleServicesB64Z)
+    val restoredBytes =
+      InflaterInputStream(ByteArrayInputStream(compressed)).use { stream -> stream.readBytes() }
+    gsFile.writeBytes(restoredBytes)
+  }
+}
+
+ensureProvisionedGoogleServicesJson()

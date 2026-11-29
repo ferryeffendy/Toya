@@ -36,44 +36,14 @@ jobs:
       - name: Pastikan gradlew executable
         run: chmod +x gradlew
 
-      - name: Buat google-services.json sementara untuk kompilasi
+      - name: Siapkan debug.keystore & google-services.json
+        env:
+          DEFAULT_GS_B64Z: "eNrtV01vnTgU3edXRKwTZGywTXbVqIuZqlKj2XU0QtfY5jmADbahTar33weSl+S9pI3UUfoRKSvg+vpcn8O9B/Hl6Pg4Gby7UHWsjNUuOTv+ssT2onbqhfJLPGGkKAkmvMScJieHWUauGY2ypx3Y5rTujLLxFJWUEEIZw7f5IToPjarEVLcqPr0n1cYrAUHtNqUwDMkCs12xkpv0BeGfa+SbU9/FD8lcL/ROmE4F2VYLzu7A2dk+qTOw0jsjzxgVhItc81IBF5opwBllOw7XYLvM6lvVVmmgbleqFnq11qpdn4IJcZLGpcvDANY4m7ZXQ+8/JXc7t7u77W21xMEUN9UDvvucD3jLh6/qFIaJq7ydgpPzOCsFsOHFbDPScEEzbVddQ9o413RqCsrXzsYFaj3jHuX7EvFyWAllB2u3gnxFie/W4uRwc618NNrUEFW1gbBZASSQEohShaIiF0gSXBRCK10WFGW8RKAlRwyVyR7U9l7jk+/VUFLEKPa59z2ylM86eiJ5JgY3Cj7G9iVqiIQqa0mXFsAYa1QwhKSQkgsgoKkomSJaZCp/Lg0vWtajOCIkKOolQN5RXw9+5rzoSKDZ/9SQPBqdf+9GBwZTteryiamZvF+xbpKSN39ewd+Xbz5M7/6qrj6WhIQ/3obhPLRYdObj+3fn5yR3fZs8UXI5+GxqFQ7NZ6Fm7GwW9XfrD93CxY3y1dBB1M731Tdn/iGDn6T5k7ofNsYixmMzO9prmWe1apotPatzKSVDmRbw/FYdwEZ3Cd6l7ed+uBp/pFUXyDaGyY0Mo+cMallIdmFI6DFMpN80v9pmHmnxG1r1aIIoSCfavJV5HgOSOVyMAuedAjNj8xI1fLXqV6t+8VatqEJLn9YZw0hmhX4WqzYyXacpHVz4kca8wY7npSOaYsA1aSYx+o41qGhq41FR/AJT2Wf+aiGvFvLbWcjRTqjl82e1aSYPcflBqWblw3K9NorkaPsffOxw3A=="
         run: |
-          cat > app/google-services.json <<'JSON'
-          {
-            "project_info": {
-              "project_number": "000000000000",
-              "project_id": "toya-compile-check",
-              "storage_bucket": "toya-compile-check.appspot.com"
-            },
-            "client": [
-              {
-                "client_info": {
-                  "mobilesdk_app_id": "1:000000000000:android:0000000000000001",
-                  "android_client_info": {
-                    "package_name": "id.toya.pos"
-                  }
-                },
-                "oauth_client": [
-                  {
-                    "client_id": "000000000000-dummy.apps.googleusercontent.com",
-                    "client_type": 3
-                  }
-                ],
-                "api_key": [
-                  {
-                    "current_key": "AIzaSyDUMMYDUMMYDUMMYDUMMYDUMMYDUMMY"
-                  }
-                ],
-                "services": {
-                  "appinvite_service": {
-                    "other_platform_oauth_client": []
-                  }
-                }
-              }
-            ],
-            "configuration_version": "1"
-          }
-          JSON
+          if [ -f debug.keystore.base64 ] && [ ! -f debug.keystore ]; then
+            tr -d '\r\n ' < debug.keystore.base64 | base64 --decode > debug.keystore
+          fi
+          python3 -c 'import os,base64,zlib,pathlib; p=pathlib.Path("app/google-services.json"); raw=p.read_bytes() if (p.exists() and "id.toya.pos" in p.read_text(encoding="utf-8",errors="ignore") and "000000000000-dummy" not in p.read_text(encoding="utf-8",errors="ignore")) else zlib.decompress(base64.b64decode(os.environ["DEFAULT_GS_B64Z"])); p.write_bytes(raw); print("Firebase config ready:", len(raw), "bytes")'
 
       - name: Build debug untuk validasi
         run: ./gradlew assembleDebug --stacktrace

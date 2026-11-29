@@ -160,4 +160,35 @@ class LegacyStorageAndSecurityRobolectricTest {
     legacyPrefs.edit().clear().commit()
     reOpened.edit().clear().commit()
   }
+
+  @Test
+  fun `firebase config and ci workflows guarantee valid google sign in client id`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val webClientId = context.getString(R.string.default_web_client_id).trim()
+    assertTrue("default_web_client_id tidak boleh kosong", webClientId.isNotBlank())
+    assertFalse("default_web_client_id tidak boleh dummy 000000000000", webClientId.startsWith("000000000000"))
+    assertFalse("default_web_client_id tidak boleh mengandung dummy", webClientId.contains("dummy", ignoreCase = true))
+
+    val firestoreDbId = context.getString(R.string.firestore_database_id).trim()
+    assertEquals("ai-studio-android-santoyar-d27ca405-39d8-4e8c-90f6-294e863fa128", firestoreDbId)
+
+    val repoRoot = File("..").takeIf { File(it, "settings.gradle.kts").exists() } ?: File(".")
+    val gsFile = File(repoRoot, "app/google-services.json")
+    assertTrue("app/google-services.json wajib tersedia", gsFile.exists())
+    val gsText = gsFile.readText()
+    assertTrue(gsText.contains("\"id.toya.pos\""))
+    assertTrue(gsText.contains("\"0be9cd661f222f05700dbdd8ba3af6b97e3fb1e4\""))
+    assertFalse(gsText.contains("000000000000-dummy"))
+
+    listOf("BuildAPK.yml", "CompileCheck.yml", "ReleaseAAB.yml").forEach { wfName ->
+      val wfFile = File(repoRoot, ".github/workflows/$wfName")
+      if (wfFile.exists()) {
+        val wfText = wfFile.readText()
+        assertTrue("$wfName harus menyediakan DEFAULT_GS_B64Z", wfText.contains("DEFAULT_GS_B64Z"))
+        assertFalse("$wfName tidak boleh menulis proyek dummy toya-offline-build", wfText.contains("toya-offline-build"))
+        assertFalse("$wfName tidak boleh menulis proyek dummy toya-compile-check", wfText.contains("toya-compile-check"))
+      }
+    }
+  }
 }
+
