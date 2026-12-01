@@ -203,7 +203,6 @@ internal fun PerawatanJadwalPageSection(
                             ToyaEmptyState(
                                 emptyType = ToyaEmptyType.LAPORAN,
                                 title = stringResource(R.string.perawatan_empty_jadwal_title),
-                                subtitle = stringResource(R.string.perawatan_empty_jadwal_subtitle),
                                 primaryActionLabel = stringResource(R.string.perawatan_empty_jadwal_cta),
                                 primaryActionIcon = IconixtoIcons.Linear.Add,
                                 onPrimaryAction = onOpenAddSchedule,
@@ -225,7 +224,6 @@ internal fun PerawatanJadwalPageSection(
                             ToyaEmptyState(
                                 emptyType = ToyaEmptyType.LAPORAN,
                                 title = stringResource(R.string.perawatan_empty_filter_title),
-                                subtitle = stringResource(R.string.perawatan_empty_filter_subtitle),
                                 primaryActionLabel = stringResource(R.string.action_reset),
                                 primaryActionIcon = IconixtoIcons.Linear.RestartAlt,
                                 onPrimaryAction = {
@@ -473,7 +471,6 @@ internal fun PerawatanRiwayatPageSection(
                         ToyaEmptyState(
                             emptyType = ToyaEmptyType.LAPORAN,
                             title = stringResource(R.string.perawatan_empty_riwayat_title),
-                            subtitle = stringResource(R.string.perawatan_empty_riwayat_subtitle),
                             modifier = Modifier.padding(top = 8.dp)
                         )
                     }
@@ -483,7 +480,6 @@ internal fun PerawatanRiwayatPageSection(
                         ToyaEmptyState(
                             emptyType = ToyaEmptyType.LAPORAN,
                             title = stringResource(R.string.perawatan_empty_filter_title),
-                            subtitle = stringResource(R.string.perawatan_empty_filter_subtitle),
                             primaryActionLabel = stringResource(R.string.action_reset),
                             primaryActionIcon = IconixtoIcons.Linear.RestartAlt,
                             onPrimaryAction = {

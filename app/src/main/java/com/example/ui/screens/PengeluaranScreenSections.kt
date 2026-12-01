@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,24 +54,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.components.PengeluaranCategoryIcon
+import com.example.ui.components.ROUTINE_EXPENSE_TEMPLATES
 import com.example.ui.components.ToyaIconBadge
 import com.example.ui.components.localizedExpenseCategoryLabel
 import com.example.ui.components.resolvePengeluaranCategoryColor
 import com.example.ui.components.resolvePengeluaranCategoryContainerColor
 import com.example.ui.components.resolvePengeluaranCategoryOnContainerColor
 import com.example.ui.icons.*
-import com.example.ui.icons.IconixtoIcons
 import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaFieldDefaults
 import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
+import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
 import com.example.util.PengeluaranHelper
 import com.example.util.PengeluaranThousandsFormatter
 import com.example.util.RupiahThousandsVisualTransformation
 
-internal enum class PengeluaranDateFilter(@StringRes val labelRes: Int) {
+internal enum class PengeluaranDateFilter(@param:StringRes val labelRes: Int) {
     SEMUA(R.string.filter_all),
     HARI_INI(R.string.tx_filter_today),
     MINGGU_INI(R.string.laporan_period_weekly),
@@ -107,7 +109,7 @@ internal fun PengeluaranQuickAddCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -121,14 +123,14 @@ internal fun PengeluaranQuickAddCard(
                     ToyaIconBadge(
                         containerColor = toyaColors.pastelBlueCard,
                         borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                        size = 34.dp,
+                        size = 36.dp,
                         cornerRadius = ToyaRadius.sm
                     ) {
                         Icon(
                             imageVector = IconixtoIcons.Linear.Edit,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
@@ -201,9 +203,9 @@ internal fun PengeluaranQuickAddCard(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(32.dp)
+                                .size(34.dp)
                                 .clip(CircleShape)
-                                .background(toyaColors.surfaceContainerLow),
+                                .background(toyaColors.pastelBlueCard),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -236,6 +238,12 @@ internal fun PengeluaranQuickAddCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                    )
+
+                    // Category selector pills (including Tutup Galon)
                     LazyRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -280,7 +288,7 @@ internal fun PengeluaranQuickAddCard(
                                     ) {
                                         PengeluaranCategoryIcon(
                                             kategori = kat,
-                                            tint = if (isSelected) katOnContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            tint = if (isSelected) katOnContainer else katColor,
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Spacer(modifier = Modifier.width(5.dp))
@@ -296,6 +304,7 @@ internal fun PengeluaranQuickAddCard(
                         }
                     }
 
+                    // Primary Nominal + Save CTA + Optional Note (immediately visible above the fold)
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                         val stackQuickInputs = maxWidth < 360.dp || LocalDensity.current.fontScale >= 1.15f
                         val nominalField: @Composable (Modifier) -> Unit = { fieldMod ->
@@ -325,7 +334,7 @@ internal fun PengeluaranQuickAddCard(
                                     keyboardType = KeyboardType.Number,
                                     imeAction = ImeAction.Next
                                 ),
-                                shape = RoundedCornerShape(ToyaRadius.sm),
+                                shape = RoundedCornerShape(ToyaRadius.md),
                                 colors = ToyaFieldDefaults.softOutlinedColors(
                                     focusedContainerColor = toyaColors.surfaceContainerLowest,
                                     unfocusedContainerColor = toyaColors.surfaceContainerLow,
@@ -357,7 +366,7 @@ internal fun PengeluaranQuickAddCard(
                                 keyboardActions = KeyboardActions(
                                     onDone = { onSubmitQuickExpense() }
                                 ),
-                                shape = RoundedCornerShape(ToyaRadius.sm),
+                                shape = RoundedCornerShape(ToyaRadius.md),
                                 colors = ToyaFieldDefaults.softOutlinedColors(
                                     focusedContainerColor = toyaColors.surfaceContainerLowest,
                                     unfocusedContainerColor = toyaColors.surfaceContainerLow,
@@ -369,12 +378,12 @@ internal fun PengeluaranQuickAddCard(
                         val saveButton: @Composable () -> Unit = {
                             Button(
                                 onClick = onSubmitQuickExpense,
-                                shape = RoundedCornerShape(ToyaRadius.sm),
+                                shape = RoundedCornerShape(ToyaRadius.pill),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary
                                 ),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                 modifier = Modifier
                                     .heightIn(min = ToyaSize.touchTarget)
                                     .testTag("btn_quick_save_pengeluaran")
@@ -415,6 +424,119 @@ internal fun PengeluaranQuickAddCard(
                         }
                     }
 
+                    // 1-Tap Depot Quick Presets (Tutup Galon, Segel, Tisu, Token Listrik, Bensin)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(R.string.pengeluaran_quick_presets_label),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(ROUTINE_EXPENSE_TEMPLATES.take(5), key = { it.key }) { preset ->
+                                val presetName = stringResource(preset.nameRes)
+                                val isActive = quickNamaItem.equals(presetName, ignoreCase = true)
+                                val catColor = resolvePengeluaranCategoryColor(preset.category)
+                                val catContainer = resolvePengeluaranCategoryContainerColor(preset.category)
+                                val catOnContainer = resolvePengeluaranCategoryOnContainerColor(preset.category)
+                                Box(
+                                    modifier = Modifier
+                                        .heightIn(min = ToyaSize.touchTarget)
+                                        .clip(RoundedCornerShape(ToyaRadius.pill))
+                                        .pressClickEffect(pressedScale = 0.95f) {
+                                            onSelectQuickKategori(preset.category)
+                                            onQuickNamaItemChange(presetName)
+                                            if (quickNominalStr.isBlank() && preset.defaultNominal != null) {
+                                                onQuickNominalChange(preset.defaultNominal.toLong().toString())
+                                            }
+                                        }
+                                        .testTag("btn_quick_preset_${preset.key}"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(ToyaRadius.pill),
+                                        color = if (isActive) catContainer else toyaColors.surfaceContainerLow,
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (isActive) catColor.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
+                                        ),
+                                        modifier = Modifier.heightIn(min = 34.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        ) {
+                                            PengeluaranCategoryIcon(
+                                                kategori = preset.category,
+                                                namaItem = presetName,
+                                                tint = if (isActive) catOnContainer else catColor,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(5.dp))
+                                            Text(
+                                                text = presetName,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                                                color = if (isActive) catOnContainer else MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Quick nominal increment pills
+                    val quickIncrements = listOf(
+                        10_000L to R.string.pengeluaran_chip_plus_10k,
+                        25_000L to R.string.pengeluaran_chip_plus_25k,
+                        50_000L to R.string.pengeluaran_chip_plus_50k,
+                        100_000L to R.string.pengeluaran_chip_plus_100k
+                    )
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(quickIncrements, key = { it.first }) { (amount, resId) ->
+                            Box(
+                                modifier = Modifier
+                                    .heightIn(min = ToyaSize.touchTarget)
+                                    .clip(RoundedCornerShape(ToyaRadius.pill))
+                                    .pressClickEffect(pressedScale = 0.94f) {
+                                        val current = quickNominalStr.toLongOrNull() ?: 0L
+                                        onQuickNominalChange((current + amount).toString())
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(ToyaRadius.pill),
+                                    color = toyaColors.pastelBlueCard,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                                    modifier = Modifier.heightIn(min = 32.dp)
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(resId),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = ToyaNumericFontFamily,
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     if (quickErrorMessage != null) {
                         Text(
                             text = quickErrorMessage,
@@ -427,4 +549,3 @@ internal fun PengeluaranQuickAddCard(
         }
     }
 }
-

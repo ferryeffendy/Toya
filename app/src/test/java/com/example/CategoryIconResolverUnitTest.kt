@@ -28,6 +28,10 @@ class CategoryIconResolverUnitTest {
             CategoryIconResolver.resolvePengeluaranIconType("Filter & Membran")
         )
         assertEquals(
+            PengeluaranIconType.TUTUP_GALON,
+            CategoryIconResolver.resolvePengeluaranIconType("Tutup Galon")
+        )
+        assertEquals(
             PengeluaranIconType.TUTUP_TISU_GALON,
             CategoryIconResolver.resolvePengeluaranIconType("Tisu & Segel Galon")
         )

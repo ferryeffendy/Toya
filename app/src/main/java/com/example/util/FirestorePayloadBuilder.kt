@@ -86,12 +86,20 @@ internal object FirestorePayloadBuilder {
                         return null
                     }
                     val kurirSyncId = p.id_kurir_langganan?.let { db.kurirDao().getById(it)?.syncId }?.take(128)
+                    val derivedKasbon = KasbonReconcileHelper.computeDerivedCustomerKasbon(
+                        pelanggan = p,
+                        allCustomerTransactions = db.transaksiDao().getByPelangganOnce(p.id),
+                        customerLogs = db.kasbonLogDao().getByPelangganIdOnce(p.id)
+                    )
+                    val effectiveSisaKasbon = (derivedKasbon ?: p.sisa_kasbon).let {
+                        if (it.isFinite()) it.coerceAtLeast(0.0) else 0.0
+                    }
                     mapOf(
                         "syncId" to p.syncId,
                         "nama" to p.nama.trim().take(120).ifBlank { "Pelanggan" },
                         "alamat" to p.alamat.trim().take(300),
                         "no_hp" to p.no_hp.trim().take(40),
-                        "sisa_kasbon" to p.sisa_kasbon.coerceAtLeast(0.0),
+                        "sisa_kasbon" to effectiveSisaKasbon,
                         "harga_khusus" to p.harga_khusus?.takeIf { it >= 0.0 },
                         "kurirSyncId" to kurirSyncId,
                         "updatedAt" to p.updatedAt,

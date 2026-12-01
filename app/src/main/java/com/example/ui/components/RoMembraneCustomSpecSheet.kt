@@ -230,24 +230,18 @@ fun RoMembraneCustomSpecSheet(
                             modifier = Modifier.size(21.dp)
                         )
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(
-                                if (isEditingExistingCustom) {
-                                    R.string.ro_custom_sheet_title_edit
-                                } else {
-                                    R.string.ro_custom_sheet_title_add
-                                }
-                            ),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = stringResource(R.string.ro_custom_sheet_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Text(
+                        text = stringResource(
+                            if (isEditingExistingCustom) {
+                                R.string.ro_custom_sheet_title_edit
+                            } else {
+                                R.string.ro_custom_sheet_title_add
+                            }
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
                 IconButton(
                     onClick = onDismiss,
@@ -586,7 +580,7 @@ fun RoMembraneCustomSpecSheet(
                         ?: RoMembraneCatalogData.defaultFeedSpacerForApplication(applicationType, category)
                     val maxTemp = cipMaxTempText.trim().toIntOrNull() ?: 45
 
-                    val specId = if (isEditingExistingCustom && initialSpec != null) {
+                    val specId = if (isEditingExistingCustom) {
                         initialSpec.id
                     } else {
                         "custom_${UUID.randomUUID().toString().take(8)}"

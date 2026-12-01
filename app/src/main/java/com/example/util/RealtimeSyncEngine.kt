@@ -2,7 +2,6 @@ package com.example.util
 
 import android.content.Context
 import android.net.ConnectivityManager
-import com.example.BuildConfig
 import com.example.R
 import com.example.data.database.AppDatabase
 import com.example.data.entity.DepotProfile
@@ -11,11 +10,8 @@ import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -27,7 +23,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.withTimeout
 
 class RealtimeSyncEngine(
     private val context: Context,
@@ -47,6 +42,7 @@ class RealtimeSyncEngine(
     private val applyMutex = Mutex()
     private val flushMutex = Mutex()
 
+    private val session = RealtimeSyncSessionState()
     private val deltaCursorStore = SyncDeltaCursorStore(prefs)
     private val documentMapper = FirestoreDocumentMapper(db)
     private val pendingSyncSupport = PendingSyncSupport(db, prefs)
@@ -62,33 +58,20 @@ class RealtimeSyncEngine(
     /**
      * Mengembalikan true apabila mesin sinkronisasi sedang berjalan dalam Mode Offline lokal tanpa akun Google.
      */
-    fun isOfflineLocalSession(): Boolean = activeUid == OfflineSessionManager.OFFLINE_LOCAL_UID
+    fun isOfflineLocalSession(): Boolean = session.activeUid == OfflineSessionManager.OFFLINE_LOCAL_UID
 
-    @Volatile
-    private var activeUid: String? = null
-    @Volatile
-    private var activeEmail: String = ""
-    @Volatile
-    private var activeDisplayName: String = ""
-    @Volatile
-    private var activeDepotId: String = ""
-    @Volatile
-    private var activeRole: DepotRole = DepotRole.OWNER
-    @Volatile
-    private var hasSeededInitialOwnerPush: Boolean = false
-    @Volatile
-    private var lastDepotMirroredTier: String? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     private val membershipAndProfileSync = DepotMembershipAndProfileSync(
         db = db,
         profileStore = profileStore,
         pendingSyncSupport = pendingSyncSupport,
         isOnlineProvider = { checkIsOnline() },
-        activeUidProvider = { activeUid },
-        activeEmailProvider = { activeEmail },
-        activeDisplayNameProvider = { activeDisplayName },
-        activeRoleProvider = { activeRole },
-        onMirroredTierUpdated = { tier -> lastDepotMirroredTier = tier }
+        activeUidProvider = { session.activeUid },
+        activeEmailProvider = { session.activeEmail },
+        activeDisplayNameProvider = { session.activeDisplayName },
+        activeRoleProvider = { session.activeRole },
+        onMirroredTierUpdated = { tier -> session.lastDepotMirroredTier = tier }
     )
     private val accountDeletionHelper = AccountDeletionHelper(
         membershipAndProfileSync = membershipAndProfileSync,
@@ -98,7 +81,7 @@ class RealtimeSyncEngine(
         db = db,
         documentMapper = documentMapper,
         applyMutex = applyMutex,
-        activeRoleProvider = { activeRole }
+        activeRoleProvider = { session.activeRole }
     )
 
     private val listenerManager: SyncCollectionListenerManager = SyncCollectionListenerManager(
@@ -106,9 +89,9 @@ class RealtimeSyncEngine(
         applyMutex = applyMutex,
         state = _state,
         pendingSyncSupport = pendingSyncSupport,
-        activeUidProvider = { activeUid },
-        activeDepotIdProvider = { activeDepotId },
-        activeRoleProvider = { activeRole },
+        activeUidProvider = { session.activeUid },
+        activeDepotIdProvider = { session.activeDepotId },
+        activeRoleProvider = { session.activeRole },
         isOfflineLocalSession = { isOfflineLocalSession() },
         checkIsOnline = { checkIsOnline() },
         expectedCollectionsForRole = { role -> expectedCollectionsForRole(role) },
@@ -124,12 +107,12 @@ class RealtimeSyncEngine(
         applyChangedDocuments = { col, changes ->
             applyChangedDocuments(col, changes)
         },
-        hasSeededInitialOwnerPushProvider = { hasSeededInitialOwnerPush },
-        onMarkSeededInitialOwnerPush = { hasSeededInitialOwnerPush = true },
+        hasSeededInitialOwnerPushProvider = { session.hasSeededInitialOwnerPush },
+        onMarkSeededInitialOwnerPush = { session.hasSeededInitialOwnerPush = true },
         lastOwnerUidKey = KEY_LAST_OWNER_UID,
         onFlushPendingQueue = { flushPendingQueueInternal() },
-        onResetAutoRetryCount = { autoRetryCount = 0 },
-        onScheduleAutoRetry = { scheduleAutoRetry() }
+        onResetAutoRetryCount = { session.autoRetryCount = 0 },
+        onScheduleAutoRetry = { sessionCoordinator.scheduleAutoRetry() }
     )
 
     private val roleResolver: SyncRoleAndAuthResolver = SyncRoleAndAuthResolver(
@@ -137,19 +120,23 @@ class RealtimeSyncEngine(
         offlineSessionManager = offlineSessionManager,
         membershipAndProfileSync = membershipAndProfileSync,
         state = _state,
-        activeUidProvider = { activeUid },
-        activeEmailProvider = { activeEmail },
-        activeDisplayNameProvider = { activeDisplayName },
-        activeDepotIdProvider = { activeDepotId },
-        activeRoleProvider = { activeRole },
+        activeUidProvider = { session.activeUid },
+        activeEmailProvider = { session.activeEmail },
+        activeDisplayNameProvider = { session.activeDisplayName },
+        activeDepotIdProvider = { session.activeDepotId },
+        activeRoleProvider = { session.activeRole },
         hasActiveCollectionListeners = { listenerManager.collectionListeners.isNotEmpty() },
         checkIsOnline = { checkIsOnline() },
-        onSwitchToDepot = { depotId, role, ownerEmail -> switchToDepot(depotId, role, ownerEmail) },
-        onTransitionToRevoked = { uid, depotId, ownerEmail -> transitionToRevoked(uid, depotId, ownerEmail) },
+        onSwitchToDepot = { depotId, role, ownerEmail ->
+            sessionCoordinator.switchToDepot(depotId, role, ownerEmail)
+        },
+        onTransitionToRevoked = { uid, depotId, ownerEmail ->
+            sessionCoordinator.transitionToRevoked(uid, depotId, ownerEmail)
+        },
         onSetAwaitingRoleConfirmation = {
             listenerManager.detachCollectionListeners()
-            activeDepotId = ""
-            activeRole = DepotRole.STAFF
+            session.activeDepotId = ""
+            session.activeRole = DepotRole.STAFF
         },
         keyConfirmedOwner = { uid -> keyConfirmedOwner(uid) },
         keyLastRole = { uid -> keyLastRole(uid) },
@@ -170,16 +157,16 @@ class RealtimeSyncEngine(
         membershipAndProfileSync = membershipAndProfileSync,
         firestoreProvider = firestoreProvider,
         checkIsOnline = { checkIsOnline() },
-        activeUidProvider = { activeUid },
-        activeEmailProvider = { activeEmail },
-        activeDepotIdProvider = { activeDepotId },
-        activeRoleProvider = { activeRole },
+        activeUidProvider = { session.activeUid },
+        activeEmailProvider = { session.activeEmail },
+        activeDepotIdProvider = { session.activeDepotId },
+        activeRoleProvider = { session.activeRole },
         hasActiveCollectionListeners = { listenerManager.collectionListeners.isNotEmpty() },
         isTerminalBlockingStatus = { status -> isTerminalBlockingStatus(status) },
         collectionDisplayLabel = { col -> collectionDisplayLabel(col) },
         friendlyError = { e -> friendlyError(e) },
-        onResetAutoRetryCount = { autoRetryCount = 0 },
-        onScheduleAutoRetry = { scheduleAutoRetry() },
+        onResetAutoRetryCount = { session.autoRetryCount = 0 },
+        onScheduleAutoRetry = { sessionCoordinator.scheduleAutoRetry() },
         onRecheckStaffConnection = { recheckStaffConnection() }
     )
 
@@ -201,25 +188,76 @@ class RealtimeSyncEngine(
         keyLastDepotId = KEY_LAST_DEPOT_ID
     )
 
-    private var staffLinkListener: ListenerRegistration? = null
-    private var userProfileListener: ListenerRegistration? = null
-    private var depotDocListener: ListenerRegistration? = null
-    private var lastStaffLinkSnapshot: DocumentSnapshot? = null
-    private var pendingObserverJob: Job? = null
-    private var roleResolveJob: Job? = null
-    private var switchDepotJob: Job? = null
-    private var userTouchJob: Job? = null
-    private var profileSyncJob: Job? = null
-    private var flushJob: Job? = null
-    private var debouncedPushJob: Job? = null
-    private var autoRetryJob: Job? = null
-    private var autoRetryCount: Int = 0
-    private var networkCallback: ConnectivityManager.NetworkCallback? = null
-
-    private fun isTerminalBlockingStatus(status: SyncConnectionStatus): Boolean {
-        return status == SyncConnectionStatus.REVOKED ||
-            status == SyncConnectionStatus.AWAITING_ROLE_CONFIRMATION
+    private val forceAndMergeCoordinator: SyncForceAndMergeCoordinator by lazy {
+        SyncForceAndMergeCoordinator(
+            context = context,
+            db = db,
+            prefs = prefs,
+            profileStore = profileStore,
+            offlineSessionManager = offlineSessionManager,
+            pendingSyncSupport = pendingSyncSupport,
+            membershipAndProfileSync = membershipAndProfileSync,
+            listenerManager = listenerManager,
+            state = _state,
+            offlineMergeMessage = _offlineMergeMessage,
+            lastOwnerUidKey = KEY_LAST_OWNER_UID,
+            checkIsOnline = { checkIsOnline() },
+            expectedCollectionsForRole = { role -> expectedCollectionsForRole(role) },
+            collectionDisplayLabel = { col -> collectionDisplayLabel(col) },
+            friendlyError = { e -> friendlyError(e) },
+            flushPendingQueue = { targetDepot, targetRole ->
+                flushPendingQueueInternal(targetDepotId = targetDepot, targetRole = targetRole)
+            },
+            applySnapshotsInOrder = { fullSnapshots, seedDefault, reconcileDeletes ->
+                applySnapshotsInOrder(
+                    snapshotsByCollection = fullSnapshots,
+                    seedDefaultPerawatanIfEmpty = seedDefault,
+                    reconcileHardDeletes = reconcileDeletes
+                )
+            },
+            advanceDeltaCursor = { depotId, col, docs, fromCache, markInit ->
+                advanceDeltaCursor(depotId, col, docs, fromCache, markInit)
+            },
+            clearDeltaCursorsForDepot = { depotId -> clearDeltaCursorsForDepot(depotId) },
+            hasAnyLocalCoreData = { hasAnyLocalCoreData() },
+            onScheduleAutoRetry = { sessionCoordinator.scheduleAutoRetry() }
+        )
     }
+
+    private val sessionCoordinator: RealtimeSyncSessionCoordinator by lazy {
+        RealtimeSyncSessionCoordinator(
+            context = context,
+            db = db,
+            prefs = prefs,
+            scope = scope,
+            session = session,
+            state = _state,
+            profileStore = profileStore,
+            offlineSessionManager = offlineSessionManager,
+            pendingSyncSupport = pendingSyncSupport,
+            membershipAndProfileSync = membershipAndProfileSync,
+            listenerManager = listenerManager,
+            roleResolver = roleResolver,
+            forceAndMergeCoordinatorProvider = { forceAndMergeCoordinator },
+            firestoreProvider = firestoreProvider,
+            checkIsOnline = { checkIsOnline() },
+            isOfflineLocalSession = { isOfflineLocalSession() },
+            isTerminalBlockingStatus = { status -> isTerminalBlockingStatus(status) },
+            expectedCollectionsForRole = { role -> expectedCollectionsForRole(role) },
+            onStopEngine = { stop() },
+            onRegisterNetworkCallback = { registerNetworkCallback() },
+            onObservePendingQueue = { observePendingQueue() },
+            onClearLocalDataInternal = { preserve -> clearLocalDataInternal(preserve) },
+            onFlushPendingQueueInternal = { flushPendingQueueInternal() },
+            onScheduleFlush = { delayMs -> scheduleFlush(delayMs) },
+            onClearPermissionDeniedAttempts = { flushCoordinator.clearPermissionDeniedAttempts() },
+            keyLastOwnerUid = KEY_LAST_OWNER_UID,
+            keyLastDepotId = KEY_LAST_DEPOT_ID
+        )
+    }
+
+    private fun isTerminalBlockingStatus(status: SyncConnectionStatus): Boolean =
+        RealtimeSyncEngineSupport.isTerminalBlockingStatus(status)
 
     private fun keyConfirmedOwner(uid: String): String = "${KEY_CONFIRMED_OWNER_PREFIX}$uid"
     private fun keyLastRole(uid: String): String = "${KEY_LAST_ROLE_PREFIX}$uid"
@@ -230,182 +268,16 @@ class RealtimeSyncEngine(
      * Memulai Mode Offline lokal tanpa akun Google sehingga seluruh operasional kasir, pelanggan,
      * dan pembukuan tetap berjalan penuh di Room serta ditandai siap digabung saat login Google nanti.
      */
-    fun startOfflineLocal(displayName: String? = null) {
-        val offlineUid = OfflineSessionManager.OFFLINE_LOCAL_UID
-        if (activeUid == offlineUid && activeDepotId == OfflineSessionManager.OFFLINE_LOCAL_DEPOT_ID) {
-            offlineSessionManager.setOfflineModeActive(true)
-            return
-        }
-        stop()
-
-        activeUid = offlineUid
-        activeEmail = ""
-        activeDisplayName = displayName?.trim().orEmpty().ifBlank { "Pemilik Offline" }.take(120)
-        activeDepotId = OfflineSessionManager.OFFLINE_LOCAL_DEPOT_ID
-        activeRole = DepotRole.OWNER
-        hasSeededInitialOwnerPush = false
-
-        val appVersion = BuildConfig.VERSION_NAME.take(40)
-        profileStore.loadForUser(
-            uid = offlineUid,
-            email = "",
-            googleDisplayName = activeDisplayName,
-            appVersion = appVersion,
-            defaultRole = DepotProfile.ROLE_OWNER
-        )
-
-        prefs.edit()
-            .putString(KEY_LAST_OWNER_UID, offlineUid)
-            .putString(KEY_LAST_DEPOT_ID, OfflineSessionManager.OFFLINE_LOCAL_DEPOT_ID)
-            .apply()
-        offlineSessionManager.setOfflineModeActive(true)
-        offlineSessionManager.setHasPendingOfflineMerge(true)
-        offlineSessionManager.saveLastSession(
-            uid = offlineUid,
-            email = "",
-            displayName = activeDisplayName,
-            isOfflineLocal = true,
-            role = DepotRole.OWNER
-        )
-
-        val initialOnline = checkIsOnline()
-        _state.update {
-            it.copy(
-                status = SyncConnectionStatus.OFFLINE,
-                role = DepotRole.OWNER,
-                depotId = OfflineSessionManager.OFFLINE_LOCAL_DEPOT_ID,
-                ownerEmail = "",
-                isOnline = initialOnline,
-                errorMessage = null
-            )
-        }
-
-        registerNetworkCallback()
-        observePendingQueue()
-
-        scope.launch {
-            validateAndPruneOfflineQueue()
-            if (activeUid != offlineUid) return@launch
-            try {
-                if (db.perawatanDao().count() == 0) {
-                    db.perawatanDao().insertAllIgnore(PerawatanScheduler.buildDefaultItems())
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                AppLogger.w(TAG, "Gagal menyiapkan jadwal perawatan default offline: ${e.message}")
-            }
-        }
-    }
+    fun startOfflineLocal(displayName: String? = null) =
+        sessionCoordinator.startOfflineLocal(displayName)
 
     /**
      * Memulai sinkronisasi real-time depot sekaligus memuat profil offline dan mencatat pendaftar
      * ke `users/{uid}` di latar belakang tanpa menghambat pengguna masuk ke aplikasi.
      * Jika terdapat sesi Mode Offline sebelumnya, data lokal dipertahankan untuk digabungkan ke akun Google.
      */
-    fun start(uid: String, email: String?, displayName: String? = null) {
-        val cleanEmail = email?.trim()?.lowercase().orEmpty()
-        val cleanDisplayName = displayName?.trim().orEmpty().take(120)
-        if (activeUid == uid && activeEmail == cleanEmail && staffLinkListener != null) {
-            if (cleanDisplayName.isNotBlank() && activeDisplayName != cleanDisplayName) {
-                activeDisplayName = cleanDisplayName
-            }
-            return
-        }
-        stop()
-
-        offlineSessionManager.setOfflineModeActive(false)
-        activeUid = uid
-        activeEmail = cleanEmail
-        activeDisplayName = cleanDisplayName
-        hasSeededInitialOwnerPush = false
-
-        val appVersion = BuildConfig.VERSION_NAME.take(40)
-        val previousOwnerUid = prefs.getString(KEY_LAST_OWNER_UID, null)
-        val shouldPreserveOfflineMerge = offlineSessionManager.shouldPreserveLocalDataOnGoogleSignIn(
-            newUid = uid,
-            previousOwnerUid = previousOwnerUid
-        )
-
-        if (shouldPreserveOfflineMerge) {
-            profileStore.mergeFromOfflineProfile(
-                offlineUid = OfflineSessionManager.OFFLINE_LOCAL_UID,
-                targetUid = uid,
-                email = cleanEmail,
-                googleDisplayName = cleanDisplayName,
-                appVersion = appVersion
-            )
-        } else {
-            profileStore.loadForUser(
-                uid = uid,
-                email = cleanEmail,
-                googleDisplayName = cleanDisplayName,
-                appVersion = appVersion
-            )
-        }
-
-        val initialOnline = checkIsOnline()
-        _state.update {
-            it.copy(
-                status = if (initialOnline) SyncConnectionStatus.CONNECTING else SyncConnectionStatus.OFFLINE,
-                isOnline = initialOnline
-            )
-        }
-
-        registerNetworkCallback()
-        observePendingQueue()
-        attachUserProfileListener(uid)
-        userTouchJob?.cancel()
-        userTouchJob = scope.launch {
-            membershipAndProfileSync.touchUserProfileDocument(
-                firestore = firestoreProvider(),
-                uid = uid,
-                email = cleanEmail,
-                googleDisplayName = cleanDisplayName,
-                appVersion = appVersion
-            )
-        }
-
-        scope.launch {
-            validateAndPruneOfflineQueue()
-            if (activeUid != uid) return@launch
-
-            if (shouldPreserveOfflineMerge) {
-                prefs.edit().putString(KEY_LAST_OWNER_UID, uid).apply()
-                continueStart(uid, cleanEmail)
-            } else if (!previousOwnerUid.isNullOrBlank() && previousOwnerUid != uid) {
-                _state.update { it.copy(isSwitchingOwner = true) }
-                val wiped = try {
-                    clearLocalDataInternal()
-                    true
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    AppLogger.e(TAG, "Gagal menghapus data pemilik sebelumnya", e)
-                    false
-                }
-                if (activeUid != uid) return@launch
-                if (!wiped) {
-                    _state.update {
-                        it.copy(
-                            isSwitchingOwner = false,
-                            status = SyncConnectionStatus.ERROR,
-                            errorMessage = "Belum berhasil membersihkan data akun sebelumnya. Coba masuk ulang ya."
-                        )
-                    }
-                    return@launch
-                }
-                prefs.edit().putString(KEY_LAST_OWNER_UID, uid).apply()
-                _state.update { it.copy(isSwitchingOwner = false) }
-                continueStart(uid, cleanEmail)
-            } else {
-                if (previousOwnerUid.isNullOrBlank()) {
-                    prefs.edit().putString(KEY_LAST_OWNER_UID, uid).apply()
-                }
-                continueStart(uid, cleanEmail)
-            }
-        }
-    }
+    fun start(uid: String, email: String?, displayName: String? = null) =
+        sessionCoordinator.start(uid, email, displayName)
 
     internal suspend fun validateAndPruneOfflineQueue() {
         pendingSyncSupport.validateAndPruneOfflineQueue()
@@ -417,82 +289,16 @@ class RealtimeSyncEngine(
         block: suspend () -> T
     ): T = pendingSyncSupport.withRetry(maxAttempts, initialDelay, block)
 
-    private fun continueStart(uid: String, cleanEmail: String) {
-        if (activeUid != uid) return
-
-        if (cleanEmail.isBlank() || !membershipAndProfileSync.isValidEmailKey(cleanEmail)) {
-            switchToDepot(
-                depotId = "depot_$uid",
-                role = DepotRole.OWNER,
-                ownerEmail = cleanEmail
-            )
-            return
-        }
-
-        val firestore = firestoreProvider()
-        val staffLinkPath = "staff_links/$cleanEmail"
-        staffLinkListener = firestore.document(staffLinkPath)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    handleFirestoreError(error, OperationType.GET, staffLinkPath)
-                    roleResolveJob?.cancel()
-                    roleResolveJob = scope.launch {
-                        roleResolver.resolveAndApplyDepotRole(firestore, uid, cleanEmail, null)
-                    }
-                    return@addSnapshotListener
-                }
-
-                lastStaffLinkSnapshot = snapshot
-                roleResolveJob?.cancel()
-                roleResolveJob = scope.launch {
-                    roleResolver.resolveAndApplyDepotRole(firestore, uid, cleanEmail, snapshot)
-                }
-            }
-    }
-
-    private fun transitionToRevoked(uid: String, targetDepotId: String, ownerEmail: String) {
-        val wasRevoked = _state.value.status == SyncConnectionStatus.REVOKED
-        switchDepotJob?.cancel()
-        debouncedPushJob?.cancel()
-        flushJob?.cancel()
-        autoRetryJob?.cancel()
-        profileSyncJob?.cancel()
-        depotDocListener?.remove()
-        depotDocListener = null
-        roleResolver.clearResolvedRoleCache(uid)
-        listenerManager.detachCollectionListeners()
-        activeDepotId = ""
-        activeRole = DepotRole.STAFF
-        _state.update {
-            it.copy(
-                status = SyncConnectionStatus.REVOKED,
-                role = DepotRole.STAFF,
-                depotId = targetDepotId,
-                ownerEmail = ownerEmail,
-                isAutoRetryScheduled = false,
-                syncStageLabel = null,
-                syncProgressFraction = null,
-                errorMessage = "Akses akun karyawan dinonaktifkan oleh pemilik"
-            )
-        }
-        if (!wasRevoked) {
-            scope.launch {
-                clearLocalDataInternal(preserveAutoBackupOnPending = false)
-                ExportHelper.deleteAutoBackup(context)
-            }
-        }
-    }
-
     /**
      * Dipanggil saat pengguna mengonfirmasi secara eksplisit bahwa akun ini adalah Pemilik Depot baru.
      */
     fun confirmAsNewOwner() {
-        val uid = activeUid ?: return
+        val uid = session.activeUid ?: return
         prefs.edit().putBoolean(keyConfirmedOwner(uid), true).apply()
-        switchToDepot(
+        sessionCoordinator.switchToDepot(
             depotId = "depot_$uid",
             role = DepotRole.OWNER,
-            ownerEmail = activeEmail
+            ownerEmail = session.activeEmail
         )
     }
 
@@ -501,10 +307,10 @@ class RealtimeSyncEngine(
      */
     suspend fun recheckStaffConnection(): Boolean =
         actionDelegate.recheckStaffConnection(
-            uid = activeUid,
-            cleanEmail = activeEmail,
-            lastStaffLinkSnapshot = lastStaffLinkSnapshot,
-            onUpdateLastSnapshot = { snap -> lastStaffLinkSnapshot = snap }
+            uid = session.activeUid,
+            cleanEmail = session.activeEmail,
+            lastStaffLinkSnapshot = session.lastStaffLinkSnapshot,
+            onUpdateLastSnapshot = { snap -> session.lastStaffLinkSnapshot = snap }
         )
 
     /**
@@ -513,10 +319,10 @@ class RealtimeSyncEngine(
      */
     suspend fun switchToStaffWaitingMode(): Boolean =
         actionDelegate.switchToStaffWaitingMode(
-            uid = activeUid,
+            uid = session.activeUid,
             onResetLocalRoleState = {
-                activeDepotId = ""
-                activeRole = DepotRole.STAFF
+                session.activeDepotId = ""
+                session.activeRole = DepotRole.STAFF
             },
             onClearLocalDataInternal = { clearLocalDataInternal() },
             onRecheckStaffConnection = { recheckStaffConnection() }
@@ -528,47 +334,47 @@ class RealtimeSyncEngine(
      */
     suspend fun syncStaffLinksNow() =
         actionDelegate.syncStaffLinksNow(
-            uid = activeUid,
-            activeRole = activeRole,
-            activeDepotId = activeDepotId,
-            activeEmail = activeEmail,
+            uid = session.activeUid,
+            activeRole = session.activeRole,
+            activeDepotId = session.activeDepotId,
+            activeEmail = session.activeEmail,
             onScheduleFlush = { delayMs -> scheduleFlush(delayMs = delayMs) }
         )
 
     fun stop() {
         listenerManager.incrementGeneration()
-        staffLinkListener?.remove()
-        staffLinkListener = null
-        userProfileListener?.remove()
-        userProfileListener = null
-        depotDocListener?.remove()
-        depotDocListener = null
-        lastStaffLinkSnapshot = null
-        roleResolveJob?.cancel()
-        roleResolveJob = null
-        switchDepotJob?.cancel()
-        switchDepotJob = null
-        userTouchJob?.cancel()
-        userTouchJob = null
-        profileSyncJob?.cancel()
-        profileSyncJob = null
+        session.staffLinkListener?.remove()
+        session.staffLinkListener = null
+        session.userProfileListener?.remove()
+        session.userProfileListener = null
+        session.depotDocListener?.remove()
+        session.depotDocListener = null
+        session.lastStaffLinkSnapshot = null
+        session.roleResolveJob?.cancel()
+        session.roleResolveJob = null
+        session.switchDepotJob?.cancel()
+        session.switchDepotJob = null
+        session.userTouchJob?.cancel()
+        session.userTouchJob = null
+        session.profileSyncJob?.cancel()
+        session.profileSyncJob = null
         listenerManager.detachCollectionListeners()
-        pendingObserverJob?.cancel()
-        pendingObserverJob = null
-        flushJob?.cancel()
-        flushJob = null
-        debouncedPushJob?.cancel()
-        debouncedPushJob = null
-        autoRetryJob?.cancel()
-        autoRetryJob = null
-        autoRetryCount = 0
+        session.pendingObserverJob?.cancel()
+        session.pendingObserverJob = null
+        session.flushJob?.cancel()
+        session.flushJob = null
+        session.debouncedPushJob?.cancel()
+        session.debouncedPushJob = null
+        session.autoRetryJob?.cancel()
+        session.autoRetryJob = null
+        session.autoRetryCount = 0
         flushCoordinator.clearPermissionDeniedAttempts()
         unregisterNetworkCallback()
-        activeUid = null
-        activeDisplayName = ""
-        activeDepotId = ""
-        hasSeededInitialOwnerPush = false
-        lastDepotMirroredTier = null
+        session.activeUid = null
+        session.activeDisplayName = ""
+        session.activeDepotId = ""
+        session.hasSeededInitialOwnerPush = false
+        session.lastDepotMirroredTier = null
         listenerManager.clearCachedSnapshots()
         profileStore.clearActiveSession()
         _state.value = RealtimeSyncState(
@@ -583,9 +389,9 @@ class RealtimeSyncEngine(
      */
     suspend fun flushPendingBeforeSignOut(timeoutMs: Long = 10_000L): Int =
         actionDelegate.flushPendingBeforeSignOut(
-            uid = activeUid,
-            depotId = activeDepotId,
-            activeRole = activeRole,
+            uid = session.activeUid,
+            depotId = session.activeDepotId,
+            activeRole = session.activeRole,
             timeoutMs = timeoutMs,
             onFlushPendingQueueInternal = { targetDepotId, targetRole ->
                 flushPendingQueueInternal(targetDepotId = targetDepotId, targetRole = targetRole)
@@ -620,9 +426,9 @@ class RealtimeSyncEngine(
     suspend fun deleteCloudAccountAndLocalData(uid: String): Result<Unit> =
         actionDelegate.deleteCloudAccountAndLocalData(
             uid = uid,
-            activeEmail = activeEmail,
-            activeDepotId = activeDepotId,
-            activeRole = activeRole,
+            activeEmail = session.activeEmail,
+            activeDepotId = session.activeDepotId,
+            activeRole = session.activeRole,
             onClearLocalData = { clearLocalData() },
             onStopEngine = { stop() },
             onClearLocalDataInternalNoBackup = { clearLocalDataInternal(preserveAutoBackupOnPending = false) }
@@ -640,235 +446,52 @@ class RealtimeSyncEngine(
     }
 
     fun scheduleFlush(delayMs: Long = 250L) {
-        if (activeUid == null || activeDepotId.isBlank() || isOfflineLocalSession()) return
+        if (session.activeUid == null || session.activeDepotId.isBlank() || isOfflineLocalSession()) return
         if (isTerminalBlockingStatus(_state.value.status)) return
-        flushJob?.cancel()
-        flushJob = scope.launch {
+        session.flushJob?.cancel()
+        session.flushJob = scope.launch {
             delay(delayMs)
             flushPendingQueueInternal()
         }
     }
 
     fun retryPendingQueueNow() {
-        autoRetryCount = 0
-        autoRetryJob?.cancel()
+        session.autoRetryCount = 0
+        session.autoRetryJob?.cancel()
         _state.update { it.copy(autoRetryAttempt = 0, isAutoRetryScheduled = false, errorMessage = null) }
         scheduleFlush(delayMs = 50L)
-    }
-
-    private fun expectedCollectionsForRole(role: DepotRole): List<String> =
-        RealtimeSyncEngineSupport.expectedCollectionsForRole(role)
-
-    private fun collectionDisplayLabel(colName: String): String =
-        RealtimeSyncEngineSupport.collectionDisplayLabel(context, colName)
-
-    private fun scheduleAutoRetry() {
-        if (activeUid == null || activeDepotId.isBlank() || isOfflineLocalSession()) return
-        if (isTerminalBlockingStatus(_state.value.status)) return
-        val maxAttempts = _state.value.maxAutoRetryAttempts
-        if (autoRetryCount >= maxAttempts || autoRetryJob?.isActive == true) return
-        autoRetryCount++
-        val delayMs = SyncBatchHelper.computeRetryDelayMs(autoRetryCount)
-        _state.update {
-            it.copy(
-                autoRetryAttempt = autoRetryCount,
-                isAutoRetryScheduled = true
-            )
-        }
-        autoRetryJob = scope.launch {
-            try {
-                delay(delayMs)
-                val uid = activeUid ?: return@launch
-                val depotId = activeDepotId.ifBlank { return@launch }
-                if (!checkIsOnline()) return@launch
-                val firestore = firestoreProvider()
-                if (activeRole == DepotRole.OWNER) {
-                    try {
-                        withTimeout(10_000L) {
-                            membershipAndProfileSync.ensureDepotAndStaffLinks(firestore, depotId, uid, activeEmail)
-                        }
-                    } catch (e: Exception) {
-                        AppLogger.w(TAG, "Auto-retry depot init failed: ${e.message}")
-                    }
-                }
-                val expected = expectedCollectionsForRole(activeRole)
-                val needsAttachAll = listenerManager.collectionListeners.isEmpty()
-                if (needsAttachAll) {
-                    listenerManager.attachDepotListeners(firestore, depotId, activeRole)
-                } else if (listenerManager.failedCollections.isNotEmpty()) {
-                    val toRetry = listenerManager.failedCollections.filter { it in expected }
-                    if (toRetry.isNotEmpty()) {
-                        listenerManager.failedCollections.removeAll(toRetry.toSet())
-                        listenerManager.attachMissingCollectionListeners(firestore, depotId, activeRole, toRetry)
-                    }
-                }
-                flushPendingQueueInternal()
-            } finally {
-                _state.update { it.copy(isAutoRetryScheduled = false) }
-            }
-        }
-    }
-
-    private val forceAndMergeCoordinator: SyncForceAndMergeCoordinator by lazy {
-        SyncForceAndMergeCoordinator(
-            context = context,
-            db = db,
-            prefs = prefs,
-            profileStore = profileStore,
-            offlineSessionManager = offlineSessionManager,
-            pendingSyncSupport = pendingSyncSupport,
-            membershipAndProfileSync = membershipAndProfileSync,
-            listenerManager = listenerManager,
-            state = _state,
-            offlineMergeMessage = _offlineMergeMessage,
-            lastOwnerUidKey = KEY_LAST_OWNER_UID,
-            checkIsOnline = { checkIsOnline() },
-            expectedCollectionsForRole = { role -> expectedCollectionsForRole(role) },
-            collectionDisplayLabel = { col -> collectionDisplayLabel(col) },
-            friendlyError = { e -> friendlyError(e) },
-            flushPendingQueue = { targetDepot, targetRole ->
-                flushPendingQueueInternal(targetDepotId = targetDepot, targetRole = targetRole)
-            },
-            applySnapshotsInOrder = { fullSnapshots, seedDefault, reconcileDeletes ->
-                applySnapshotsInOrder(
-                    snapshotsByCollection = fullSnapshots,
-                    seedDefaultPerawatanIfEmpty = seedDefault,
-                    reconcileHardDeletes = reconcileDeletes
-                )
-            },
-            advanceDeltaCursor = { depotId, col, docs, fromCache, markInit ->
-                advanceDeltaCursor(depotId, col, docs, fromCache, markInit)
-            },
-            clearDeltaCursorsForDepot = { depotId -> clearDeltaCursorsForDepot(depotId) },
-            hasAnyLocalCoreData = { hasAnyLocalCoreData() },
-            onScheduleAutoRetry = { scheduleAutoRetry() }
-        )
     }
 
     suspend fun forceSyncNow(
         pushLocalFirst: Boolean = true,
         forceReenqueueAll: Boolean = false
     ): Result<SyncSummary> {
-        val uid = activeUid ?: return Result.failure(IllegalStateException("Belum masuk ke akun Google nih"))
-        val depotId = activeDepotId.ifBlank { "depot_$uid" }
+        val uid = session.activeUid ?: return Result.failure(IllegalStateException("Belum masuk ke akun Google nih"))
+        val depotId = session.activeDepotId.ifBlank { "depot_$uid" }
         val firestore = firestoreProvider()
-        autoRetryCount = 0
-        autoRetryJob?.cancel()
+        session.autoRetryCount = 0
+        session.autoRetryJob?.cancel()
         return forceAndMergeCoordinator.executeForceSyncNow(
             firestore = firestore,
             uid = uid,
             depotId = depotId,
-            activeRole = activeRole,
-            activeEmail = activeEmail,
+            activeRole = session.activeRole,
+            activeEmail = session.activeEmail,
             pushLocalFirst = pushLocalFirst,
             forceReenqueueAll = forceReenqueueAll
         )
     }
 
-    private fun switchToDepot(
-        depotId: String,
-        role: DepotRole,
-        ownerEmail: String
-    ) {
-        if (activeDepotId == depotId &&
-            activeRole == role &&
-            listenerManager.collectionListeners.isNotEmpty() &&
-            listenerManager.failedCollections.isEmpty()
-        ) {
-            return
-        }
-        switchDepotJob?.cancel()
-        profileSyncJob?.cancel()
-        depotDocListener?.remove()
-        depotDocListener = null
-        listenerManager.detachCollectionListeners()
-        listenerManager.clearCachedSnapshots()
-        hasSeededInitialOwnerPush = false
-
-        val previousDepot = prefs.getString(KEY_LAST_DEPOT_ID, null)
-        val previousRole = activeRole
-        activeDepotId = depotId
-        activeRole = role
-        activeUid?.let { uid ->
-            val roleStr = if (role == DepotRole.STAFF) DepotProfile.ROLE_STAFF else DepotProfile.ROLE_OWNER
-            profileStore.updateRole(uid, roleStr)
-        }
-
-        _state.update {
-            it.copy(
-                status = if (it.isOnline) SyncConnectionStatus.SYNCING else SyncConnectionStatus.OFFLINE,
-                role = role,
-                depotId = depotId,
-                ownerEmail = ownerEmail,
-                errorMessage = null
-            )
-        }
-
-        switchDepotJob = scope.launch {
-            val sessionUid = activeUid ?: return@launch
-            val shouldContinue = forceAndMergeCoordinator.prepareLocalStorageForDepotSwitch(
-                sessionUid = sessionUid,
-                depotId = depotId,
-                role = role,
-                previousDepot = previousDepot,
-                previousRole = previousRole,
-                isStillActiveSession = { activeUid == sessionUid && activeDepotId == depotId }
-            )
-            if (!shouldContinue) return@launch
-            prefs.edit()
-                .putString(KEY_LAST_DEPOT_ID, depotId)
-                .putString(KEY_LAST_OWNER_UID, sessionUid)
-                .apply()
-
-            val firestore = firestoreProvider()
-            val uid = sessionUid
-
-            membershipAndProfileSync.syncResolvedUserRoleInBackground(scope, firestore, uid, role)
-
-            if (role == DepotRole.OWNER) {
-                if (activeUid != sessionUid || activeDepotId != depotId) return@launch
-                try {
-                    withTimeout(10_000L) {
-                        membershipAndProfileSync.ensureDepotAndStaffLinks(firestore, depotId, uid, activeEmail)
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    AppLogger.w(TAG, "Deferred depot metadata sync: ${e.message}")
-                }
-            }
-
-            if (activeUid != sessionUid || activeDepotId != depotId) return@launch
-            attachDepotDocListener(firestore, depotId, uid, role)
-            listenerManager.attachDepotListeners(firestore, depotId, role)
-            if (role == DepotRole.OWNER && profileStore.hasPendingSync(uid) && checkIsOnline()) {
-                try {
-                    membershipAndProfileSync.pushProfileToCloudInternal(
-                        firestore = firestore,
-                        uid = uid,
-                        depotId = depotId,
-                        profile = profileStore.currentProfile()
-                    )
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    AppLogger.w(TAG, "Pending profile flush deferred: ${e.message}")
-                }
-            }
-            flushPendingQueueInternal()
-        }
-    }
-
     private fun observePendingQueue() {
-        pendingObserverJob?.cancel()
-        pendingObserverJob = RealtimeSyncEngineSupport.launchPendingQueueObserver(
+        session.pendingObserverJob?.cancel()
+        session.pendingObserverJob = RealtimeSyncEngineSupport.launchPendingQueueObserver(
             scope = scope,
             db = db,
             profileStore = profileStore,
             state = _state,
             listenerManager = listenerManager,
-            activeRoleProvider = { activeRole },
-            activeDepotIdProvider = { activeDepotId },
+            activeRoleProvider = { session.activeRole },
+            activeDepotIdProvider = { session.activeDepotId },
             isOfflineLocalSession = { isOfflineLocalSession() },
             checkIsOnline = { checkIsOnline() },
             onRequestDebouncedPush = { requestDebouncedPush() }
@@ -876,20 +499,35 @@ class RealtimeSyncEngine(
     }
 
     fun requestDebouncedPush(delayMillis: Long = 800L) {
-        val uid = activeUid ?: return
+        val uid = session.activeUid ?: return
         if (uid == OfflineSessionManager.OFFLINE_LOCAL_UID) return
-        val depotId = activeDepotId.ifBlank { return }
+        val depotId = session.activeDepotId.ifBlank { return }
         if (!checkIsOnline()) return
         if (isTerminalBlockingStatus(_state.value.status)) return
 
-        debouncedPushJob?.cancel()
-        debouncedPushJob = scope.launch {
+        session.debouncedPushJob?.cancel()
+        session.debouncedPushJob = scope.launch {
             delay(delayMillis)
-            if (activeUid == uid && activeDepotId == depotId && checkIsOnline() && !isTerminalBlockingStatus(_state.value.status)) {
+            if (session.activeUid == uid &&
+                session.activeDepotId == depotId &&
+                checkIsOnline() &&
+                !isTerminalBlockingStatus(_state.value.status)
+            ) {
                 flushPendingQueueInternal()
             }
         }
     }
+
+    /**
+     * Memindahkan seluruh item dari tabel dead-letter `failed_sync` kembali ke `pending_sync`
+     * lalu memicu pengiriman ulang segera.
+     */
+    suspend fun retryFailedSyncItems(): Int = sessionCoordinator.retryFailedSyncItems()
+
+    /**
+     * Menghapus daftar item gagal yang sudah dikonfirmasi pengguna dari tabel `failed_sync`.
+     */
+    suspend fun dismissFailedSyncItems(): Int = sessionCoordinator.dismissFailedSyncItems()
 
     private suspend fun applySnapshotsInOrder(
         snapshotsByCollection: Map<String, List<DocumentSnapshot>>,
@@ -908,49 +546,9 @@ class RealtimeSyncEngine(
         documentMapper.extractCloudTimestamp(doc)
 
     private suspend fun flushPendingQueueInternal(
-        targetDepotId: String = activeDepotId,
-        targetRole: DepotRole = activeRole
+        targetDepotId: String = session.activeDepotId,
+        targetRole: DepotRole = session.activeRole
     ) = flushCoordinator.flushPendingQueueInternal(targetDepotId, targetRole)
-
-    private fun attachUserProfileListener(uid: String) {
-        userProfileListener?.remove()
-        val firestore = firestoreProvider()
-        userProfileListener = RealtimeSyncEngineSupport.attachUserProfileListener(
-            firestore = firestore,
-            uid = uid,
-            profileStore = profileStore,
-            membershipAndProfileSync = membershipAndProfileSync,
-            scope = scope,
-            activeUidProvider = { activeUid },
-            activeRoleProvider = { activeRole },
-            activeDepotIdProvider = { activeDepotId },
-            lastDepotMirroredTierProvider = { lastDepotMirroredTier },
-            checkIsOnline = { checkIsOnline() },
-            onReplaceProfileSyncJob = { newJob ->
-                profileSyncJob?.cancel()
-                profileSyncJob = newJob
-            }
-        )
-    }
-
-    private fun attachDepotDocListener(
-        firestore: FirebaseFirestore,
-        depotId: String,
-        uid: String,
-        role: DepotRole
-    ) {
-        depotDocListener?.remove()
-        depotDocListener = RealtimeSyncEngineSupport.attachDepotDocListener(
-            firestore = firestore,
-            depotId = depotId,
-            uid = uid,
-            role = role,
-            profileStore = profileStore,
-            activeUidProvider = { activeUid },
-            activeDepotIdProvider = { activeDepotId },
-            onUpdateLastDepotMirroredTier = { mirrored -> lastDepotMirroredTier = mirrored }
-        )
-    }
 
     suspend fun saveDepotProfile(
         ownerName: String,
@@ -960,9 +558,9 @@ class RealtimeSyncEngine(
         receiptFooter: String
     ): Result<DepotProfile> =
         actionDelegate.saveDepotProfile(
-            uid = activeUid,
-            activeRole = activeRole,
-            activeDepotId = activeDepotId,
+            uid = session.activeUid,
+            activeRole = session.activeRole,
+            activeDepotId = session.activeDepotId,
             ownerName = ownerName,
             depotName = depotName,
             phoneNumber = phoneNumber,
@@ -976,22 +574,29 @@ class RealtimeSyncEngine(
             state = _state,
             isOfflineLocalSession = { isOfflineLocalSession() },
             checkIsOnline = { checkIsOnline() },
-            onResetAutoRetryCount = { autoRetryCount = 0 },
+            onResetAutoRetryCount = { session.autoRetryCount = 0 },
             onNetworkAvailableReconnect = {
-                if (listenerManager.failedCollections.isNotEmpty() && activeUid != null && activeDepotId.isNotBlank()) {
-                    scheduleAutoRetry()
+                if (listenerManager.failedCollections.isNotEmpty() &&
+                    session.activeUid != null &&
+                    session.activeDepotId.isNotBlank()
+                ) {
+                    sessionCoordinator.scheduleAutoRetry()
                 } else {
                     scheduleFlush(delayMs = 150L)
                 }
-                val uidNow = activeUid
-                if (uidNow != null && activeRole == DepotRole.OWNER && activeDepotId.isNotBlank() && profileStore.hasPendingSync(uidNow)) {
-                    profileSyncJob?.cancel()
-                    profileSyncJob = scope.launch {
+                val uidNow = session.activeUid
+                if (uidNow != null &&
+                    session.activeRole == DepotRole.OWNER &&
+                    session.activeDepotId.isNotBlank() &&
+                    profileStore.hasPendingSync(uidNow)
+                ) {
+                    session.profileSyncJob?.cancel()
+                    session.profileSyncJob = scope.launch {
                         runCatching {
                             membershipAndProfileSync.pushProfileToCloudInternal(
                                 firestore = firestoreProvider(),
                                 uid = uidNow,
-                                depotId = activeDepotId,
+                                depotId = session.activeDepotId,
                                 profile = profileStore.currentProfile()
                             )
                         }
@@ -1005,6 +610,12 @@ class RealtimeSyncEngine(
         RealtimeSyncEngineSupport.unregisterNetworkCallback(context, networkCallback)
         networkCallback = null
     }
+
+    private fun expectedCollectionsForRole(role: DepotRole): List<String> =
+        RealtimeSyncEngineSupport.expectedCollectionsForRole(role)
+
+    private fun collectionDisplayLabel(colName: String): String =
+        RealtimeSyncEngineSupport.collectionDisplayLabel(context, colName)
 
     private fun checkIsOnline(): Boolean =
         RealtimeSyncEngineSupport.checkIsOnline(context)
@@ -1033,7 +644,6 @@ class RealtimeSyncEngine(
         RealtimeSyncEngineSupport.hasAnyLocalCoreData(db)
 
     companion object {
-        private const val TAG = "RealtimeSyncEngine"
         private const val PREFS_NAME = "toya_sync_prefs"
         private const val LEGACY_PREFS_NAME = "santoya_sync_prefs"
         private const val KEY_LAST_DEPOT_ID = "last_depot_id"

@@ -238,6 +238,30 @@ internal object ExportReportFormatter {
         return sb.toString()
     }
 
+    fun generateExcelXlsx(
+        transaksiList: List<TransaksiDetail>,
+        pengeluaranList: List<Pengeluaran>,
+        kasbonLogList: List<KasbonLog> = emptyList(),
+        pelangganList: List<Pelanggan> = emptyList(),
+        startTime: Long = 0L,
+        endTime: Long = Long.MAX_VALUE,
+        periodeLabel: String = "Semua Waktu",
+        kasbonAgingSummary: KasbonAgingSummary? = null,
+        rankedDesaEntries: List<RankingEntryUi> = emptyList(),
+        depotProfile: DepotProfile = DepotProfile()
+    ): ByteArray = ExportExcelXlsxBuilder.buildWorkbookBytes(
+        transaksiList = transaksiList,
+        pengeluaranList = pengeluaranList,
+        kasbonLogList = kasbonLogList,
+        pelangganList = pelangganList,
+        startTime = startTime,
+        endTime = endTime,
+        periodeLabel = periodeLabel,
+        kasbonAgingSummary = kasbonAgingSummary,
+        rankedDesaEntries = rankedDesaEntries,
+        depotProfile = depotProfile
+    )
+
     fun generateLaporanHtml(
         summary: LaporanPeriodSummary,
         allTransaksi: List<TransaksiDetail>,
@@ -247,287 +271,45 @@ internal object ExportReportFormatter {
         kasbonAgingSummary: KasbonAgingSummary? = null,
         rankedDesaEntries: List<RankingEntryUi> = emptyList(),
         depotProfile: DepotProfile = DepotProfile(),
-        isProUser: Boolean = depotProfile.isProUser()
-    ): String {
-        val esc: (String?) -> String = LaporanFinanceCalculator::escapeHtml
-        val cleanDepotName = depotProfile.effectiveDepotName()
-        val cleanAddress = depotProfile.address.trim()
-        val cleanPhone = depotProfile.phoneNumber.trim()
-        val contactParts = buildList {
-            if (cleanAddress.isNotEmpty()) add(cleanAddress)
-            if (cleanPhone.isNotEmpty()) add("WA/Telp: $cleanPhone")
-        }
-        val ownerSignatureName = depotProfile.effectiveOwnerName().ifBlank { "Pemilik $cleanDepotName" }
-
-        return buildString {
-            append("<html><head><meta charset='UTF-8'/><style>")
-            append("body { font-family: Arial, sans-serif; padding: 24px; color: #0F1B2D; font-size: 11.5px; line-height: 1.45; }")
-            append(".kop-container { text-align: center; margin-bottom: 18px; border-bottom: 2px solid #1D78D8; padding-bottom: 12px; }")
-            append(".kop-brand { font-size: 22px; font-weight: bold; color: #1D78D8; letter-spacing: 1.5px; margin-bottom: 2px; }")
-            append(".kop-tagline { font-size: 11px; color: #4B5E73; font-weight: 500; }")
-            append(".kop-address { font-size: 10px; color: #64748B; margin-top: 2px; }")
-            append(".report-title-bar { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; border-bottom: 1px solid #E0EBF5; padding-bottom: 6px; }")
-            append(".report-title { font-size: 15px; font-weight: bold; color: #0F1B2D; letter-spacing: 0.5px; }")
-            append(".report-meta { font-size: 11px; color: #4B5E73; }")
-            append("h3 { color: #0F1B2D; font-size: 13px; margin-top: 18px; margin-bottom: 6px; border-bottom: 1px solid #CBD9E6; padding-bottom: 4px; }")
-            append(".grid { display: flex; gap: 12px; margin-bottom: 12px; }")
-            append(".card { flex: 1; background: #F7FAFD; border: 1px solid #E0EBF5; padding: 12px; border-radius: 8px; page-break-inside: avoid; }")
-            append(".highlight { background: #E8F3FE; border-color: #BFDBFE; }")
-            append(".card-title { font-weight: bold; font-size: 12px; color: #0F4C8F; margin-bottom: 6px; display: block; }")
-            append(".metric-row { display: flex; justify-content: space-between; margin: 4px 0; }")
-            append(".muted { color: #64748B; font-size: 10.5px; }")
-            append("table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 10.5px; }")
-            append("th, td { border: 1px solid #CBD5E1; padding: 5px 6px; text-align: left; vertical-align: top; }")
-            append("th { background: #F1F5F9; font-weight: bold; color: #0F172A; }")
-            append("tr { page-break-inside: avoid; }")
-            append(".right { text-align: right; white-space: nowrap; }")
-            append(".total-row { background: #F8FAFC; font-weight: bold; }")
-            append(".signature-container { display: flex; justify-content: space-between; margin-top: 36px; page-break-inside: avoid; }")
-            append(".signature-box { width: 38%; text-align: center; }")
-            append(".signature-role { font-size: 11px; color: #475569; font-weight: 500; }")
-            append(".signature-space { height: 48px; }")
-            append(".signature-line { border-bottom: 1px solid #1E293B; margin: 0 16px 4px 16px; }")
-            append(".signature-name { font-size: 11px; font-weight: bold; color: #0F172A; }")
-            append(".pdf-watermark { margin-top: 24px; text-align: center; font-size: 10px; color: #94A3B8; }")
-            append("</style></head><body>")
-
-            append("<div class='kop-container'>")
-            append("<div class='kop-brand'>${esc(cleanDepotName.uppercase())}</div>")
-            append("<div class='kop-tagline'>Laporan Penjualan &amp; Keuangan Usaha Air Minum</div>")
-            if (contactParts.isNotEmpty()) {
-                append("<div class='kop-address'>${esc(contactParts.joinToString(" • "))}</div>")
-            }
-            append("</div>")
-
-            append("<div class='report-title-bar'>")
-            append("<div class='report-title'>LAPORAN ARUS KAS &amp; LABA BERSIH</div>")
-            append("<div class='report-meta'>Periode: <b>${esc(periodeLabel)}</b> &bull; Dicetak: ${esc(FormatUtils.formatDateTimeUi(System.currentTimeMillis()))}</div>")
-            append("</div>")
-
-            append("<div class='grid'>")
-            append("<div class='card highlight'>")
-            append("<span class='card-title'>Ringkasan Arus Kas &amp; Laba Bersih</span>")
-            append("<div class='metric-row'><span>Total Volume Terjual</span><b>${summary.totalGalon} Galon</b></div>")
-            append("<div class='metric-row'><span>Total Omzet Nota</span><span>${esc(FormatUtils.formatRupiah(summary.totalOmzetPenjualan))}</span></div>")
-            append("<div class='metric-row'><span>Kas Penjualan Langsung &amp; DP</span><span>${esc(FormatUtils.formatRupiah(summary.penjualanTunaiLangsung))}</span></div>")
-            append("<div class='metric-row'><span>Pelunasan Kasbon Masuk</span><span>${esc(FormatUtils.formatRupiah(summary.pelunasanKasbonPeriode))}</span></div>")
-            append("<div class='metric-row'><b>Total Kas Masuk Riil</b><b>${esc(FormatUtils.formatRupiah(summary.totalKasMasuk))}</b></div>")
-            append("<div class='metric-row'><span>Piutang Kasbon Baru</span><span>${esc(FormatUtils.formatRupiah(summary.piutangKasbonPeriode))}</span></div>")
-            append("<hr style='border:none;border-top:1px solid #CBD5E1;margin:6px 0;'/>")
-            append("<div class='metric-row'><span>Komisi Kurir</span><span>- ${esc(FormatUtils.formatRupiah(summary.totalKomisiKurir))}</span></div>")
-            append("<div class='metric-row'><span>Pengeluaran Operasional</span><span>- ${esc(FormatUtils.formatRupiah(summary.totalPengeluaran))}</span></div>")
-            val profitColorHex = if (summary.labaBersih >= 0) "#2E7D32" else "#DC2626"
-            append("<div class='metric-row'><b>${if (summary.labaBersih >= 0) "Laba Bersih" else "Rugi Bersih"} (Margin ${esc(FormatUtils.formatPercent(summary.marginLabaPersen))})</b><b style='color:$profitColorHex;'>${esc(FormatUtils.formatRupiah(summary.labaBersih))}</b></div>")
-            append("</div>")
-
-            append("<div class='card'>")
-            append("<span class='card-title'>Rekonsiliasi Kas Masuk</span>")
-            append("<div class='metric-row'><span>Kas Tunai (Penjualan)</span><span>${esc(FormatUtils.formatRupiah(summary.kasTunaiDariJual))}</span></div>")
-            append("<div class='metric-row'><span>Kas Tunai (Pelunasan)</span><span>${esc(FormatUtils.formatRupiah(summary.kasTunaiDariKasbon))}</span></div>")
-            append("<div class='metric-row'><b>Total Tunai (Laci Kas)</b><b>${esc(FormatUtils.formatRupiah(summary.totalKasTunai))}</b></div>")
-            append("<hr style='border:none;border-top:1px solid #E2E8F0;margin:6px 0;'/>")
-            append("<div class='metric-row'><span>Transfer / Non-Tunai (Penjualan)</span><span>${esc(FormatUtils.formatRupiah(summary.kasTransferDariJual))}</span></div>")
-            append("<div class='metric-row'><span>Transfer / Non-Tunai (Pelunasan)</span><span>${esc(FormatUtils.formatRupiah(summary.kasTransferDariKasbon))}</span></div>")
-            append("<div class='metric-row'><b>Total Transfer / QRIS (Rekening)</b><b>${esc(FormatUtils.formatRupiah(summary.totalKasNonTunai))}</b></div>")
-            append("</div>")
-            append("</div>")
-
-            val effectiveAging = kasbonAgingSummary ?: if (allTransaksi.isNotEmpty()) {
-                val pelangganList = allTransaksi.mapNotNull { it.pelanggan }.distinctBy { it.id }
-                if (pelangganList.isNotEmpty()) {
-                    LaporanFinanceCalculator.calculateKasbonAging(
-                        allTransaksi = allTransaksi,
-                        allPelanggan = pelangganList,
-                        nowMillis = System.currentTimeMillis()
-                    )
-                } else null
-            } else null
-
-            if (effectiveAging != null) {
-                append("<div class='card' style='margin-bottom:14px;'>")
-                append("<span class='card-title'>Kesehatan &amp; Umur Piutang Kasbon</span>")
-                append("<div class='grid' style='margin-bottom:0;'>")
-                append("<div style='flex:1;'><div class='muted'>Lancar (0–7 Hari)</div><b>${esc(FormatUtils.formatRupiah(effectiveAging.bucket0To7Amount))}</b> <span class='muted'>(${effectiveAging.bucket0To7Count} nota)</span></div>")
-                append("<div style='flex:1;'><div class='muted'>Waspada (8–30 Hari)</div><b style='color:#D97706;'>${esc(FormatUtils.formatRupiah(effectiveAging.bucket8To30Amount))}</b> <span class='muted'>(${effectiveAging.bucket8To30Count} nota)</span></div>")
-                append("<div style='flex:1;'><div class='muted'>Kritis (&gt;30 Hari)</div><b style='color:#DC2626;'>${esc(FormatUtils.formatRupiah(effectiveAging.bucketOver30Amount))}</b> <span class='muted'>(${effectiveAging.bucketOver30Count} nota)</span></div>")
-                append("<div style='flex:1;'><div class='muted'>Total Piutang Aktif</div><b>${esc(FormatUtils.formatRupiah(effectiveAging.totalActiveReceivable))}</b> <span class='muted'>(${effectiveAging.totalActiveNotes} nota)</span></div>")
-                append("</div>")
-                append("</div>")
-            }
-
-            if (summary.productBreakdown.isNotEmpty()) {
-                append("<h3>Rekapitulasi Penjualan per Produk</h3>")
-                append("<table><thead><tr><th>Produk</th><th class='right'>Galon</th><th class='right'>Transaksi</th><th class='right'>Omzet Nota</th><th class='right'>Porsi Omzet</th></tr></thead><tbody>")
-                summary.productBreakdown.forEach { p ->
-                    append("<tr>")
-                    append("<td>${esc(p.namaProduk)}</td>")
-                    append("<td class='right'>${p.totalGalon}</td>")
-                    append("<td class='right'>${p.totalTransaksi}</td>")
-                    append("<td class='right'>${esc(FormatUtils.formatRupiah(p.totalOmzet))}</td>")
-                    append("<td class='right'>${esc(FormatUtils.formatPercent(p.sharePercent))}</td>")
-                    append("</tr>")
-                }
-                append("</tbody></table>")
-            }
-
-            val effectiveDesaList = if (rankedDesaEntries.isNotEmpty()) {
-                rankedDesaEntries
-            } else if (summary.desaEntries.isNotEmpty()) {
-                RankingMetricsHelper.buildRankedEntries(summary.desaEntries, RankingSortMode.GALON)
-            } else {
-                emptyList()
-            }
-            if (effectiveDesaList.isNotEmpty()) {
-                append("<h3>Peringkat Penjualan per Wilayah</h3>")
-                append("<table><thead><tr><th>No</th><th>Wilayah</th><th class='right'>Total Galon</th><th class='right'>Jumlah Transaksi</th><th class='right'>Omzet Nota</th><th class='right'>Kontribusi</th></tr></thead><tbody>")
-                effectiveDesaList.forEachIndexed { idx, d ->
-                    append("<tr>")
-                    append("<td>${idx + 1}</td>")
-                    append("<td>${esc(d.title)}</td>")
-                    append("<td class='right'>${d.totalGalon}</td>")
-                    append("<td class='right'>${d.totalTransaksi}</td>")
-                    append("<td class='right'>${esc(FormatUtils.formatRupiah(d.totalPendapatan))}</td>")
-                    append("<td class='right'>${esc(FormatUtils.formatPercent(d.omzetSharePercent))}</td>")
-                    append("</tr>")
-                }
-                append("</tbody></table>")
-            }
-
-            if (isSummaryMode) {
-                val dailyRows = LaporanFinanceCalculator.buildDailySummaryRows(
-                    summary = summary,
-                    allTransaksi = allTransaksi,
-                    allKasbonLogs = allKasbonLogs
-                )
-                append("<h3>Ringkasan Arus Kas Harian (${dailyRows.size} Hari)</h3>")
-                append("<table><thead><tr><th>Tanggal</th><th class='right'>Galon</th><th class='right'>Omzet Nota</th><th class='right'>Pelunasan Kasbon</th><th class='right'>Total Kas Masuk</th><th class='right'>Beban &amp; Komisi</th><th class='right'>Laba Harian</th></tr></thead><tbody>")
-                dailyRows.forEach { row ->
-                    append("<tr>")
-                    append("<td>${esc(row.fullDateLabel)}</td>")
-                    append("<td class='right'>${row.totalGalon}</td>")
-                    append("<td class='right'>${esc(FormatUtils.formatRupiah(row.totalOmzet))}</td>")
-                    append("<td class='right'>${esc(FormatUtils.formatRupiah(row.kasbonMasuk))}</td>")
-                    append("<td class='right'>${esc(FormatUtils.formatRupiah(row.kasMasuk))}</td>")
-                    append("<td class='right'>${esc(FormatUtils.formatRupiah(row.bebanKeluar))}</td>")
-                    append("<td class='right'><b>${esc(FormatUtils.formatRupiah(row.labaBersih))}</b></td>")
-                    append("</tr>")
-                }
-                append("<tr class='total-row'>")
-                append("<td>Total Periode</td>")
-                append("<td class='right'>${summary.totalGalon}</td>")
-                append("<td class='right'>${esc(FormatUtils.formatRupiah(summary.totalOmzetPenjualan))}</td>")
-                append("<td class='right'>${esc(FormatUtils.formatRupiah(summary.pelunasanKasbonPeriode))}</td>")
-                append("<td class='right'>${esc(FormatUtils.formatRupiah(summary.totalKasMasuk))}</td>")
-                append("<td class='right'>${esc(FormatUtils.formatRupiah(summary.totalBebanKeluar))}</td>")
-                append("<td class='right'>${esc(FormatUtils.formatRupiah(summary.labaBersih))}</td>")
-                append("</tr>")
-                append("</tbody></table>")
-            } else {
-                append("<h3>Daftar Transaksi Penjualan (${summary.filteredTx.size})</h3>")
-                if (summary.filteredTx.isEmpty()) {
-                    append("<p class='muted'>Tidak ada transaksi pada periode ini.</p>")
-                } else {
-                    append("<table><thead><tr><th>No</th><th>Tanggal</th><th>Pelanggan</th><th>Produk</th><th class='right'>Jml</th><th class='right'>Total</th><th>Metode &amp; Status</th></tr></thead><tbody>")
-                    summary.filteredTx.forEachIndexed { idx, item ->
-                        val trx = item.transaksi
-                        val custName = item.pelanggan?.nama?.trim()?.ifBlank { "Umum" } ?: "Umum"
-                        val prodName = item.produk?.nama_produk ?: "Galon RO"
-                        val statusDetail = if (trx.status.equals("Kasbon", ignoreCase = true) && trx.uangMuka > 0L) {
-                            "Kasbon (Terbayar: ${FormatUtils.formatRupiah(trx.uangMuka.toDouble())} • Sisa: ${FormatUtils.formatRupiah(trx.remainingKasbonAmount())})"
-                        } else {
-                            "${FormatUtils.formatMetodeBayarLabel(trx.metode_bayar)} • ${trx.status}"
-                        }
-                        append("<tr>")
-                        append("<td>${idx + 1}</td>")
-                        append("<td>${esc(FormatUtils.formatDateTimeTable(trx.tanggal))}</td>")
-                        append("<td>${esc(custName)}</td>")
-                        append("<td>${esc(prodName)}</td>")
-                        append("<td class='right'>${trx.jumlah}</td>")
-                        append("<td class='right'>${esc(FormatUtils.formatRupiah(trx.total_harga))}</td>")
-                        append("<td>${esc(statusDetail)}</td>")
-                        append("</tr>")
-                    }
-                    append("</tbody></table>")
-                }
-            }
-
-            if (summary.filteredKasbonLogs.isNotEmpty()) {
-                append("<h3>Riwayat Pelunasan &amp; Cicilan Kasbon (${summary.filteredKasbonLogs.size})</h3>")
-                append("<table><thead><tr><th>No</th><th>Tanggal</th><th>Pelanggan</th><th>Metode</th><th class='right'>Nominal Bayar</th><th>Catatan</th></tr></thead><tbody>")
-                summary.filteredKasbonLogs.forEachIndexed { idx, item ->
-                    append("<tr>")
-                    append("<td>${idx + 1}</td>")
-                    append("<td>${esc(FormatUtils.formatDateTimeTable(item.log.tanggal))}</td>")
-                    append("<td>${esc(item.namaPelanggan)}</td>")
-                    append("<td>${esc(FormatUtils.formatMetodeBayarLabel(item.log.metode_bayar))}</td>")
-                    append("<td class='right'>${esc(FormatUtils.formatRupiah(item.log.jumlah_bayar))}</td>")
-                    append("<td>${esc(item.log.catatan)}</td>")
-                    append("</tr>")
-                }
-                append("</tbody></table>")
-            }
-
-            if (summary.filteredExp.isNotEmpty()) {
-                append("<h3>Rincian Pengeluaran Operasional (${summary.filteredExp.size})</h3>")
-                append("<table><thead><tr><th>No</th><th>Tanggal</th><th>Kategori</th><th>Item Pengeluaran</th><th class='right'>Nominal</th></tr></thead><tbody>")
-                summary.filteredExp.forEachIndexed { idx, exp ->
-                    append("<tr>")
-                    append("<td>${idx + 1}</td>")
-                    append("<td>${esc(FormatUtils.formatDateShort(exp.tanggal))}</td>")
-                    append("<td>${esc(exp.kategori)}</td>")
-                    append("<td>${esc(exp.nama_item)}</td>")
-                    append("<td class='right'>${esc(FormatUtils.formatRupiah(exp.nominal))}</td>")
-                    append("</tr>")
-                }
-                append("</tbody></table>")
-            }
-
-            if (summary.kurirEntries.isNotEmpty()) {
-                append("<h3>Rekapitulasi Komisi &amp; Pengiriman Kurir</h3>")
-                append("<table><thead><tr><th>Kurir</th><th class='right'>Galon</th><th class='right'>Jumlah Kirim</th><th class='right'>Omzet</th><th class='right'>Total Komisi</th></tr></thead><tbody>")
-                summary.kurirEntries.sortedByDescending { it.totalGalon }.forEach { k ->
-                    append("<tr>")
-                    append("<td>${esc(k.title)}</td>")
-                    append("<td class='right'>${k.totalGalon}</td>")
-                    append("<td class='right'>${k.totalTransaksi}</td>")
-                    append("<td class='right'>${esc(FormatUtils.formatRupiah(k.totalPendapatan))}</td>")
-                    append("<td class='right'>${esc(FormatUtils.formatRupiah(k.totalKomisi))}</td>")
-                    append("</tr>")
-                }
-                append("</tbody></table>")
-            }
-
-            append("<div class='signature-container'>")
-            append("<div class='signature-box'>")
-            append("<div class='signature-role'>Dibuat Oleh:</div>")
-            append("<div class='signature-space'></div>")
-            append("<div class='signature-line'></div>")
-            append("<div class='signature-name'>Admin / Kasir</div>")
-            append("</div>")
-            append("<div class='signature-box'>")
-            append("<div class='signature-role'>Disetujui Oleh:</div>")
-            append("<div class='signature-space'></div>")
-            append("<div class='signature-line'></div>")
-            append("<div class='signature-name'>${esc(ownerSignatureName)}</div>")
-            append("</div>")
-            append("</div>")
-
-            if (!isProUser) {
-                append("<div class='pdf-watermark'>${esc(DepotProfile.WATERMARK_TEXT)}</div>")
-            }
-
-            append("</body></html>")
-        }
-    }
+        isProUser: Boolean = depotProfile.isProUser(),
+        prevComparison: PreviousPeriodComparison? = null
+    ): String = ExportPdfHtmlBuilder.build(
+        summary = summary,
+        allTransaksi = allTransaksi,
+        allKasbonLogs = allKasbonLogs,
+        periodeLabel = periodeLabel,
+        isSummaryMode = isSummaryMode,
+        kasbonAgingSummary = kasbonAgingSummary,
+        rankedDesaEntries = rankedDesaEntries,
+        depotProfile = depotProfile,
+        isProUser = isProUser,
+        prevComparison = prevComparison
+    )
 
     fun shareExportFile(context: Context, filename: String, content: String, mimeType: String) {
+        shareExportBytes(
+            context = context,
+            filename = filename,
+            bytes = content.toByteArray(Charsets.UTF_8),
+            mimeType = mimeType
+        )
+    }
+
+    fun shareExportBytes(
+        context: Context,
+        filename: String,
+        bytes: ByteArray,
+        mimeType: String,
+        subject: String? = null,
+        chooserTitle: String? = null
+    ) {
         val backupDir = File(context.cacheDir, "backups")
         backupDir.mkdirs()
         pruneStaleBackupFiles(backupDir)
-        val safeFilename = File(filename).name.ifBlank { "Laporan_TOYA.txt" }
+        val safeFilename = File(filename).name.ifBlank { "Laporan_TOYA.xlsx" }
         val file = File(backupDir, safeFilename)
         FileOutputStream(file).use { fos ->
-            fos.write(content.toByteArray(Charsets.UTF_8))
+            fos.write(bytes)
             fos.flush()
         }
 
@@ -537,14 +319,17 @@ internal object ExportReportFormatter {
             file
         )
 
+        val resolvedSubject = subject ?: "Laporan TOYA: $safeFilename"
+        val resolvedChooser = chooserTitle ?: "Simpan / Bagikan Laporan"
+
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType
             putExtra(Intent.EXTRA_STREAM, contentUri)
-            putExtra(Intent.EXTRA_SUBJECT, "Cadangan Data TOYA: $safeFilename")
-            putExtra(Intent.EXTRA_TEXT, "Cadangan data TOYA ($safeFilename)")
+            putExtra(Intent.EXTRA_SUBJECT, resolvedSubject)
+            putExtra(Intent.EXTRA_TEXT, resolvedSubject)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        val chooser = Intent.createChooser(intent, "Simpan / Bagikan Cadangan")
+        val chooser = Intent.createChooser(intent, resolvedChooser)
         chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(chooser)
     }

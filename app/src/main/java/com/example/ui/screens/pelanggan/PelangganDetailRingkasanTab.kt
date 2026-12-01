@@ -56,6 +56,7 @@ import com.example.ui.icons.LocalShipping
 import com.example.ui.icons.LocationOn
 import com.example.ui.icons.Payments
 import com.example.ui.icons.Share
+import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
@@ -219,10 +220,10 @@ fun PelangganDetailRingkasanTab(
         // 2. Kartu Informasi Pelanggan (Kontak, Alamat, Harga Default, Kurir Langganan)
         item(key = "ringkasan_info_card") {
             Surface(
-                shape = RoundedCornerShape(ToyaRadius.bentoCard),
+                shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
                 color = toyaColors.surfaceContainerLowest,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 0.dp,
+                border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = ToyaCardDefaults.elevation,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -293,10 +294,10 @@ fun PelangganDetailRingkasanTab(
         // 3. Kartu Aksi Cepat (WhatsApp, Telepon / Tambah Kontak, Edit, Buat Transaksi)
         item(key = "ringkasan_quick_actions") {
             Surface(
-                shape = RoundedCornerShape(ToyaRadius.bentoCard),
+                shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
                 color = toyaColors.surfaceContainerLowest,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 0.dp,
+                border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = ToyaCardDefaults.elevation,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(

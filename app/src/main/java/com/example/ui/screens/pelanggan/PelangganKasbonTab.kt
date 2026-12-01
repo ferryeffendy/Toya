@@ -72,10 +72,12 @@ import com.example.ui.components.ToyaEmptyType
 import com.example.ui.components.ToyaIconBadge
 import com.example.ui.components.ToyaLoadingSkeleton
 import com.example.ui.theme.ToyaBreakpoint
+import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
+import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
 import com.example.util.FormatUtils
 import com.example.util.KaryawanScopeHelper
@@ -141,6 +143,9 @@ internal fun PelangganKasbonTab(
     }
     val totalPiutang = remember(sortedKasbon) {
         sortedKasbon.sumOf { it.sisa_kasbon }
+    }
+    val totalUnpaidNotes = remember(sortedKasbon, unpaidKasbonMap) {
+        sortedKasbon.sumOf { unpaidKasbonMap[it.id]?.size ?: 0 }
     }
 
     val resetFilters: () -> Unit = {
@@ -223,14 +228,9 @@ internal fun PelangganKasbonTab(
                     effectiveKurirId != null -> stringResource(R.string.pelanggan_empty_filter_title)
                     else -> stringResource(R.string.pelanggan_kasbon_empty_title)
                 },
-                subtitle = when {
-                    searchQuery.isNotBlank() ->
-                        stringResource(R.string.pelanggan_empty_search_subtitle, searchQuery.trim())
-                    effectiveKurirId != null ->
-                        stringResource(R.string.pelanggan_kasbon_empty_kurir_subtitle)
-                    else ->
-                        stringResource(R.string.pelanggan_kasbon_empty_subtitle)
-                },
+                subtitle = if (searchQuery.isNotBlank()) {
+                    stringResource(R.string.pelanggan_empty_search_subtitle, searchQuery.trim())
+                } else null,
                 secondaryActionTestTag = "btn_empty_reset_kasbon",
                 onResetSearch = if (hasCriteria) resetFilters else null
             )
@@ -253,74 +253,11 @@ internal fun PelangganKasbonTab(
                     verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
                 ) {
                     item(key = "kasbon_summary_banner", span = { GridItemSpan(maxLineSpan) }) {
-                        Surface(
-                            shape = RoundedCornerShape(ToyaRadius.lg),
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
-                            shadowElevation = 0.dp,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    ToyaIconBadge(
-                                        containerColor = MaterialTheme.colorScheme.error,
-                                        borderColor = Color.Transparent,
-                                        size = 38.dp,
-                                        cornerRadius = ToyaRadius.sm
-                                    ) {
-                                        HydroExpenseFlowIcon(
-                                            tint = MaterialTheme.colorScheme.onError,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(R.string.pelanggan_kasbon_total_piutang),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        ToyaAdaptiveCurrencyText(
-                                            amount = totalPiutang,
-                                            style = MaterialTheme.typography.headlineSmall.copy(
-                                                fontFamily = ToyaNumericFontFamily,
-                                                fontFeatureSettings = "tnum"
-                                            ),
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
-                                            minFontSize = 14.sp,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Surface(
-                                    shape = RoundedCornerShape(ToyaRadius.pill),
-                                    color = toyaColors.surfaceContainerLowest
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.pelanggan_kasbon_customer_count, sortedKasbon.size),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.error,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                    )
-                                }
-                            }
-                        }
+                        PelangganKasbonHeroCard(
+                            totalPiutang = totalPiutang,
+                            customerCount = sortedKasbon.size,
+                            totalUnpaidNotes = totalUnpaidNotes
+                        )
                     }
 
                     items(sortedKasbon, key = { it.syncId }, contentType = { "kasbon_customer_card" }) { cust ->
@@ -328,17 +265,22 @@ internal fun PelangganKasbonTab(
                         val isExpanded = expandedCustomerIds.contains(cust.id)
                         val displayedUnpaid = if (isExpanded) unpaid else unpaid.take(3)
                         val kurirName = cust.id_kurir_langganan?.let { kurirById[it] }
+                        val initials = remember(cust.nama) { customerInitials(cust.nama) }
+                        val cardShape = RoundedCornerShape(ToyaCardDefaults.cornerRadius)
 
                         Surface(
-                            shape = RoundedCornerShape(ToyaRadius.bentoCard),
+                            shape = cardShape,
                             color = MaterialTheme.toyaColors.surfaceContainerLowest,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            shadowElevation = 0.dp,
+                            border = androidx.compose.foundation.BorderStroke(
+                                ToyaCardDefaults.borderWidth,
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.24f)
+                            ),
+                            shadowElevation = ToyaCardDefaults.elevation,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .wrapContentHeight()
-                                .clip(RoundedCornerShape(ToyaRadius.bentoCard))
-                                .clickable(role = Role.Button) { onOpenDetail(cust) }
+                                .clip(cardShape)
+                                .pressClickEffect(onClick = { onOpenDetail(cust) })
                                 .animateContentSize()
                                 .testTag("kasbon_card_${cust.id}")
                         ) {
@@ -353,25 +295,49 @@ internal fun PelangganKasbonTab(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        HighlightedSearchText(
-                                            text = cust.nama,
-                                            query = searchQuery,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        val addrOrPhone = KaryawanScopeHelper.cleanPelangganAlamat(cust.alamat)
-                                            .ifBlank { cust.no_hp.ifBlank { fallbackNote } }
-                                        HighlightedSearchText(
-                                            text = if (kurirName != null) "$addrOrPhone • $kurirName" else addrOrPhone,
-                                            query = searchQuery,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.errorContainer,
+                                            border = androidx.compose.foundation.BorderStroke(
+                                                1.25.dp,
+                                                MaterialTheme.colorScheme.error.copy(alpha = 0.3f)
+                                            ),
+                                            modifier = Modifier.size(42.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(
+                                                    text = initials,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            HighlightedSearchText(
+                                                text = cust.nama,
+                                                query = searchQuery,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            val addrOrPhone = KaryawanScopeHelper.cleanPelangganAlamat(cust.alamat)
+                                                .ifBlank { cust.no_hp.ifBlank { fallbackNote } }
+                                            HighlightedSearchText(
+                                                text = if (kurirName != null) "$addrOrPhone • $kurirName" else addrOrPhone,
+                                                query = searchQuery,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Column(horizontalAlignment = Alignment.End) {
@@ -513,9 +479,12 @@ internal fun PelangganKasbonTab(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Surface(
-                                        shape = RoundedCornerShape(ToyaRadius.sm),
-                                        color = toyaColors.surfaceContainerLow,
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                        shape = CircleShape,
+                                        color = toyaColors.pastelBlueCard,
+                                        border = androidx.compose.foundation.BorderStroke(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                                        )
                                     ) {
                                         IconButton(
                                             onClick = {
@@ -548,15 +517,18 @@ internal fun PelangganKasbonTab(
                                             Icon(
                                                 imageVector = IconixtoIcons.Linear.Print,
                                                 contentDescription = stringResource(R.string.pelanggan_kasbon_print_cd),
-                                                tint = MaterialTheme.colorScheme.primary,
+                                                tint = toyaColors.onPastelCard,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
                                     }
                                     Surface(
-                                        shape = RoundedCornerShape(ToyaRadius.sm),
-                                        color = toyaColors.surfaceContainerLow,
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                        shape = CircleShape,
+                                        color = toyaColors.successContainer,
+                                        border = androidx.compose.foundation.BorderStroke(
+                                            1.dp,
+                                            toyaColors.success.copy(alpha = 0.3f)
+                                        )
                                     ) {
                                         IconButton(
                                             onClick = {
@@ -587,14 +559,14 @@ internal fun PelangganKasbonTab(
                                             Icon(
                                                 imageVector = IconixtoIcons.Linear.Share,
                                                 contentDescription = stringResource(R.string.pelanggan_kasbon_share_cd),
-                                                tint = toyaColors.success,
+                                                tint = toyaColors.onSuccessContainer,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
                                     }
                                     if (cust.no_hp.isBlank()) {
                                         Surface(
-                                            shape = RoundedCornerShape(ToyaRadius.sm),
+                                            shape = CircleShape,
                                             color = toyaColors.surfaceContainerLow,
                                             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                                         ) {
@@ -619,7 +591,7 @@ internal fun PelangganKasbonTab(
                                             containerColor = MaterialTheme.colorScheme.primary,
                                             contentColor = MaterialTheme.colorScheme.onPrimary
                                         ),
-                                        shape = RoundedCornerShape(ToyaRadius.sm),
+                                        shape = RoundedCornerShape(ToyaRadius.pill),
                                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                                         modifier = Modifier
                                             .weight(1f)

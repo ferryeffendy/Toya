@@ -513,3 +513,74 @@ val IconixtoIcons.Linear.Logout: ImageVector by lazy {
         }
     }
 }
+
+val IconixtoIcons.Linear.Mail: ImageVector by lazy {
+    iconixtoVector("Iconixto.Linear.Mail") {
+        linearStroke {
+            moveTo(5.8f, 5.2f)
+            lineTo(18.2f, 5.2f)
+            quadTo(20.6f, 5.2f, 20.6f, 7.6f)
+            lineTo(20.6f, 16.4f)
+            quadTo(20.6f, 18.8f, 18.2f, 18.8f)
+            lineTo(5.8f, 18.8f)
+            quadTo(3.4f, 18.8f, 3.4f, 16.4f)
+            lineTo(3.4f, 7.6f)
+            quadTo(3.4f, 5.2f, 5.8f, 5.2f)
+            close()
+        }
+        linearStroke {
+            moveTo(4.6f, 7.2f)
+            lineTo(10.8f, 12.1f)
+            quadTo(12f, 13.0f, 13.2f, 12.1f)
+            lineTo(19.4f, 7.2f)
+        }
+    }
+}
+
+val IconixtoIcons.Bulk.Mail: ImageVector by lazy {
+    iconixtoVector("Iconixto.Bulk.Mail") {
+        bulkFill {
+            moveTo(5.8f, 5.0f)
+            lineTo(18.2f, 5.0f)
+            quadTo(20.8f, 5.0f, 20.8f, 7.6f)
+            lineTo(20.8f, 16.4f)
+            quadTo(20.8f, 19.0f, 18.2f, 19.0f)
+            lineTo(5.8f, 19.0f)
+            quadTo(3.2f, 19.0f, 3.2f, 16.4f)
+            lineTo(3.2f, 7.6f)
+            quadTo(3.2f, 5.0f, 5.8f, 5.0f)
+            close()
+        }
+        solidFill {
+            moveTo(5.6f, 6.8f)
+            lineTo(18.4f, 6.8f)
+            quadTo(19.1f, 6.8f, 19.3f, 7.4f)
+            lineTo(13.1f, 12.3f)
+            quadTo(12f, 13.1f, 10.9f, 12.3f)
+            lineTo(4.7f, 7.4f)
+            quadTo(4.9f, 6.8f, 5.6f, 6.8f)
+            close()
+        }
+    }
+}
+
+val IconixtoIcons.Linear.Send: ImageVector by lazy {
+    iconixtoVector("Iconixto.Linear.Send", autoMirror = true) {
+        linearStroke {
+            moveTo(4.2f, 5.0f)
+            lineTo(20.0f, 11.4f)
+            quadTo(20.9f, 11.8f, 20.9f, 12.0f)
+            quadTo(20.9f, 12.2f, 20.0f, 12.6f)
+            lineTo(4.2f, 19.0f)
+            quadTo(3.5f, 19.3f, 3.8f, 18.4f)
+            lineTo(6.1f, 12.0f)
+            lineTo(3.8f, 5.6f)
+            quadTo(3.5f, 4.7f, 4.2f, 5.0f)
+            close()
+        }
+        linearStroke {
+            moveTo(6.2f, 12.0f)
+            lineTo(13.0f, 12.0f)
+        }
+    }
+}

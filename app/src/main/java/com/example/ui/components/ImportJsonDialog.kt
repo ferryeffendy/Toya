@@ -72,7 +72,6 @@ fun ImportJsonDialog(
 
     ToyaFormBottomSheet(
         title = stringResource(R.string.import_dialog_title),
-        subtitle = stringResource(R.string.import_dialog_subtitle),
         headerIcon = IconixtoIcons.Linear.FileUpload,
         onDismiss = onDismiss,
         confirmLabel = stringResource(R.string.tx_action_restore),

@@ -2,13 +2,12 @@ package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,65 +22,88 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.example.ui.icons.*
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.ui.theme.OnRankBronze
-import com.example.ui.theme.OnRankGold
-import com.example.ui.theme.OnRankSilver
-import com.example.ui.theme.ToyaMonoFontFamily
+import com.example.ui.icons.AccountBalance
+import com.example.ui.icons.ArrowForwardIos
+import com.example.ui.icons.ExpandLess
+import com.example.ui.icons.ExpandMore
+import com.example.ui.icons.IconixtoIcons
+import com.example.ui.icons.Payments
+import com.example.ui.icons.TrendingDown
+import com.example.ui.icons.TrendingUp
+import com.example.ui.theme.ToyaCardDefaults
+import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
+import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
-import com.example.util.FinancialTrendPoint
 import com.example.util.FormatUtils
-import com.example.util.KasbonAgingSummary
-import com.example.util.KasbonLogDetail
-import com.example.util.LaporanFinanceCalculator
 import com.example.util.LaporanPeriodSummary
-import com.example.util.RankingEntryUi
-import com.example.util.RankingMetricsHelper
-import com.example.util.RankingSortMode
 import kotlin.math.roundToInt
+
+/**
+ * Bar progres gradien membulat khas Pure Azure & Toska dengan animasi mulus.
+ */
+@Composable
+internal fun LaporanGradientProgressBar(
+    progress: Float,
+    startColor: Color,
+    endColor: Color,
+    trackColor: Color,
+    height: Dp = 7.dp,
+    modifier: Modifier = Modifier
+) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+        label = "laporan_gradient_progress"
+    )
+    val barShape = RoundedCornerShape(ToyaRadius.pill)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(barShape)
+            .background(trackColor)
+    ) {
+        if (animatedProgress > 0.005f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(animatedProgress.coerceAtLeast(0.03f))
+                    .fillMaxHeight()
+                    .clip(barShape)
+                    .background(Brush.horizontalGradient(listOf(startColor, endColor)))
+            )
+        }
+    }
+}
 
 /**
  * Titik legenda berwarna di dalam sub-panel Komposisi Arus Kas Hero Card.
@@ -102,7 +124,7 @@ fun LaporanCashflowLegendDot(
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontFamily = com.example.ui.theme.ToyaNumericFontFamily),
+            style = MaterialTheme.typography.labelSmall.copy(fontFamily = ToyaNumericFontFamily),
             color = labelColor,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -149,12 +171,12 @@ fun LaporanMonthlyComparisonBadge(
     }
 
     Surface(
-        shape = RoundedCornerShape(ToyaRadius.chip),
-        color = MaterialTheme.toyaColors.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shape = RoundedCornerShape(ToyaRadius.pill),
+        color = badgeColor.copy(alpha = if (MaterialTheme.toyaColors.isDark) 0.18f else 0.10f),
+        border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.24f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -162,11 +184,14 @@ fun LaporanMonthlyComparisonBadge(
                 imageVector = badgeIcon,
                 contentDescription = null,
                 tint = badgeColor,
-                modifier = Modifier.size(13.dp)
+                modifier = Modifier.size(12.dp)
             )
             Text(
                 text = badgeText,
-                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = ToyaNumericFontFamily,
+                    fontFeatureSettings = "tnum"
+                ),
                 fontWeight = FontWeight.Bold,
                 color = badgeColor,
                 maxLines = 1,
@@ -177,7 +202,7 @@ fun LaporanMonthlyComparisonBadge(
 }
 
 /**
- * Kolom ledger finansial Swiss untuk Total Pendapatan Kas Masuk dan Total Pengeluaran + Komisi.
+ * Kartu Bento Finansial Pure Azure untuk Total Pendapatan Kas Masuk & Total Pengeluaran + Komisi.
  */
 @Composable
 fun LaporanBentoFinancialCard(
@@ -197,12 +222,15 @@ fun LaporanBentoFinancialCard(
     val badgeText = badgePercentOverride ?: "${(progress.coerceIn(0f, 1f) * 100).toInt()}%"
     val toyaColors = MaterialTheme.toyaColors
     val badgeWellBg = accentColor.copy(alpha = if (toyaColors.isDark) 0.18f else 0.11f)
+    val barStart = gradientColors.firstOrNull() ?: accentColor
+    val barEnd = gradientColors.lastOrNull() ?: accentColor.copy(alpha = 0.72f)
     val trackBg = toyaColors.waterTrack
+
     val innerColumn: @Composable () -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(14.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -219,15 +247,16 @@ fun LaporanBentoFinancialCard(
                 }
                 Surface(
                     shape = RoundedCornerShape(ToyaRadius.pill),
-                    color = badgeWellBg
+                    color = badgeWellBg,
+                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.22f))
                 ) {
                     Text(
                         text = badgeText,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = com.example.ui.theme.ToyaNumericFontFamily,
+                            fontFamily = ToyaNumericFontFamily,
                             fontFeatureSettings = "tnum"
                         ),
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         color = accentColor,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                     )
@@ -245,7 +274,7 @@ fun LaporanBentoFinancialCard(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(3.dp))
 
             ToyaAdaptiveCurrencyText(
                 amount = 0.0,
@@ -273,16 +302,14 @@ fun LaporanBentoFinancialCard(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(7.dp))
 
-            LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(ToyaRadius.pill)),
-                color = accentColor,
-                trackColor = trackBg
+            LaporanGradientProgressBar(
+                progress = progress,
+                startColor = barStart,
+                endColor = barEnd,
+                trackColor = trackBg,
+                height = 7.dp
             )
         }
     }
@@ -293,10 +320,13 @@ fun LaporanBentoFinancialCard(
         }
     } else {
         Surface(
-            shape = RoundedCornerShape(ToyaRadius.bentoCard),
+            shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
             color = cardBackgroundColor ?: toyaColors.surfaceContainerLowest,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            shadowElevation = 0.dp,
+            border = BorderStroke(
+                ToyaCardDefaults.borderWidth,
+                accentColor.copy(alpha = if (toyaColors.isDark) 0.22f else 0.14f)
+            ),
+            shadowElevation = ToyaCardDefaults.elevation,
             modifier = modifier
         ) {
             innerColumn()
@@ -306,6 +336,7 @@ fun LaporanBentoFinancialCard(
 
 /**
  * Kotak Bento mini 2-kolom untuk rincian biaya operasional, komisi kurir, dan arus kasbon.
+ * Mendukung aksi ketuk opsional (drill-down langsung ke Tab Rincian) dengan umpan balik taktil.
  */
 @Composable
 fun LaporanBreakdownBentoTile(
@@ -315,15 +346,29 @@ fun LaporanBreakdownBentoTile(
     accentColor: Color,
     iconWellColor: Color,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    testTagValue: String? = null,
     iconContent: @Composable () -> Unit
 ) {
     val toyaColors = MaterialTheme.toyaColors
+    val tileShape = RoundedCornerShape(ToyaCardDefaults.cornerRadius)
+    val interactiveModifier = if (onClick != null) {
+        Modifier
+            .clip(tileShape)
+            .pressClickEffect(pressedScale = 0.98f, onClick = onClick)
+    } else {
+        Modifier
+    }
+    val tagModifier = if (testTagValue != null) Modifier.testTag(testTagValue) else Modifier
+
     Surface(
-        shape = RoundedCornerShape(ToyaRadius.bentoCard),
+        shape = tileShape,
         color = toyaColors.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 0.dp,
+        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = ToyaCardDefaults.elevation,
         modifier = modifier
+            .then(interactiveModifier)
+            .then(tagModifier)
     ) {
         Column(
             modifier = Modifier
@@ -340,7 +385,7 @@ fun LaporanBreakdownBentoTile(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(RoundedCornerShape(ToyaRadius.md))
+                        .clip(RoundedCornerShape(ToyaRadius.sm))
                         .background(iconWellColor)
                 ) {
                     iconContent()
@@ -354,6 +399,14 @@ fun LaporanBreakdownBentoTile(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                if (onClick != null) {
+                    Icon(
+                        imageVector = IconixtoIcons.Linear.ArrowForwardIos,
+                        contentDescription = stringResource(R.string.laporan_drilldown_hint),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                        modifier = Modifier.size(12.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -444,7 +497,10 @@ fun LaporanFinancialBreakdownRow(
 }
 
 /**
- * Kartu Arus Kas & Rekonsiliasi Pembayaran (Omzet Nota vs Kas Masuk Tunai/Transfer + Proporsi Kategori Biaya).
+ * Kartu Arus Kas & Rekonsiliasi Pembayaran bergaya Pure Azure & Toska:
+ * - Jembatan Omzet Nota vs Kas Masuk
+ * - Bar proporsi Tunai vs Transfer/QRIS teranimasi dengan persentase
+ * - Mini bar proporsi kategori biaya langsung terlihat + daftar lengkap yang dapat diperluas.
  */
 @Composable
 fun LaporanPaymentReconciliationCard(
@@ -455,11 +511,35 @@ fun LaporanPaymentReconciliationCard(
     val toyaColors = MaterialTheme.toyaColors
     var expandExpenseCategories by remember { mutableStateOf(false) }
 
+    val totalSplitBase = (summary.totalKasTunai + summary.totalKasNonTunai).coerceAtLeast(0.0)
+    val rawCashShare = if (totalSplitBase > 0.0) {
+        (summary.totalKasTunai / totalSplitBase).toFloat().coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val rawTransferShare = if (totalSplitBase > 0.0) {
+        (summary.totalKasNonTunai / totalSplitBase).toFloat().coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val animCashShare by animateFloatAsState(
+        targetValue = rawCashShare,
+        animationSpec = tween(420, easing = FastOutSlowInEasing),
+        label = "payment_cash_share"
+    )
+    val animTransferShare by animateFloatAsState(
+        targetValue = rawTransferShare,
+        animationSpec = tween(420, easing = FastOutSlowInEasing),
+        label = "payment_transfer_share"
+    )
+    val cashPct = (rawCashShare * 100f).roundToInt()
+    val transferPct = if (totalSplitBase > 0.0) (100 - cashPct).coerceAtLeast(0) else 0
+
     Surface(
-        shape = RoundedCornerShape(ToyaRadius.bentoCard),
+        shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
         color = toyaColors.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 0.dp,
+        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = ToyaCardDefaults.elevation,
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize()
@@ -508,7 +588,7 @@ fun LaporanPaymentReconciliationCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Omzet Nota (Akrual barang keluar) vs Kas Masuk Tunai & Transfer
+            // Omzet Nota (Akrual barang keluar) vs Kas Masuk Tunai & Transfer + Bar Proporsi
             Surface(
                 shape = RoundedCornerShape(ToyaRadius.lg),
                 color = toyaColors.surfaceContainerLow,
@@ -528,122 +608,119 @@ fun LaporanPaymentReconciliationCard(
                             text = stringResource(R.string.laporan_omzet_nota),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = FormatUtils.formatRupiah(summary.totalOmzetPenjualan),
-                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = ToyaNumericFontFamily,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    if (totalSplitBase > 0.0) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.laporan_payment_split_title),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.laporan_payment_split_cash_pct, cashPct),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = ToyaNumericFontFamily,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        fontWeight = FontWeight.Bold,
+                                        color = profitColor
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.laporan_payment_split_transfer_pct, transferPct),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = ToyaNumericFontFamily,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        fontWeight = FontWeight.Bold,
+                                        color = toyaColors.info
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(ToyaRadius.pill))
+                                    .background(toyaColors.waterTrack),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                if (animCashShare > 0.01f) {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(animCashShare.coerceAtLeast(0.03f))
+                                            .fillMaxHeight()
+                                            .clip(RoundedCornerShape(ToyaRadius.pill))
+                                            .background(profitColor)
+                                    )
+                                }
+                                if (animTransferShare > 0.01f) {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(animTransferShare.coerceAtLeast(0.03f))
+                                            .fillMaxHeight()
+                                            .clip(RoundedCornerShape(ToyaRadius.pill))
+                                            .background(toyaColors.info)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(ToyaRadius.lg),
-                            color = toyaColors.sheetSurface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        PaymentChannelTile(
+                            label = stringResource(R.string.laporan_kas_tunai),
+                            amount = summary.totalKasTunai,
+                            breakdown = stringResource(
+                                R.string.laporan_kas_source_breakdown,
+                                FormatUtils.formatRupiah(summary.kasTunaiDariJual),
+                                FormatUtils.formatRupiah(summary.kasTunaiDariKasbon)
+                            ),
+                            icon = IconixtoIcons.Linear.Payments,
+                            accentColor = profitColor,
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = IconixtoIcons.Linear.Payments,
-                                        contentDescription = null,
-                                        tint = profitColor,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.laporan_kas_tunai),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = toyaColors.onPastelCardMuted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                ToyaAdaptiveCurrencyText(
-                                    amount = summary.totalKasTunai,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = toyaColors.onPastelCard,
-                                    minFontSize = 12.sp,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Text(
-                                    text = stringResource(
-                                        R.string.laporan_kas_source_breakdown,
-                                        FormatUtils.formatRupiah(summary.kasTunaiDariJual),
-                                        FormatUtils.formatRupiah(summary.kasTunaiDariKasbon)
-                                    ),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = toyaColors.onPastelCardMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(ToyaRadius.lg),
-                            color = toyaColors.sheetSurface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        )
+                        PaymentChannelTile(
+                            label = stringResource(R.string.laporan_kas_transfer),
+                            amount = summary.totalKasNonTunai,
+                            breakdown = stringResource(
+                                R.string.laporan_kas_source_breakdown,
+                                FormatUtils.formatRupiah(summary.kasTransferDariJual),
+                                FormatUtils.formatRupiah(summary.kasTransferDariKasbon)
+                            ),
+                            icon = IconixtoIcons.Linear.AccountBalance,
+                            accentColor = toyaColors.info,
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = IconixtoIcons.Linear.AccountBalance,
-                                        contentDescription = null,
-                                        tint = toyaColors.info,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.laporan_kas_transfer),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = toyaColors.onPastelCardMuted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                ToyaAdaptiveCurrencyText(
-                                    amount = summary.totalKasNonTunai,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = toyaColors.onPastelCard,
-                                    minFontSize = 12.sp,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Text(
-                                    text = stringResource(
-                                        R.string.laporan_kas_source_breakdown,
-                                        FormatUtils.formatRupiah(summary.kasTransferDariJual),
-                                        FormatUtils.formatRupiah(summary.kasTransferDariKasbon)
-                                    ),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = toyaColors.onPastelCardMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
+                        )
                     }
                 }
             }
 
-            // Proporsi Kategori Pengeluaran (dapat diperluas jika ada pengeluaran)
+            // Proporsi Kategori Pengeluaran (dengan mini stacked bar langsung terlihat)
             if (summary.expenseCategories.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(10.dp))
                 val toggleShape = RoundedCornerShape(ToyaRadius.lg)
@@ -662,7 +739,7 @@ fun LaporanPaymentReconciliationCard(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 32.dp),
+                                .heightIn(min = 28.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -673,21 +750,47 @@ fun LaporanPaymentReconciliationCard(
                                     summary.expenseCategories.size
                                 ),
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Icon(
-                                imageVector = if (expandExpenseCategories) IconixtoIcons.Linear.ExpandLess else IconixtoIcons.Linear.ExpandMore,
+                                imageVector = if (expandExpenseCategories) {
+                                    IconixtoIcons.Linear.ExpandLess
+                                } else {
+                                    IconixtoIcons.Linear.ExpandMore
+                                },
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
 
+                        // Mini bar komposisi kategori biaya langsung terlihat saat ringkas
+                        Spacer(modifier = Modifier.height(7.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(ToyaRadius.pill))
+                                .background(toyaColors.waterTrack),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            summary.expenseCategories.forEach { cat ->
+                                val weight = (cat.sharePercent / 100.0).toFloat().coerceAtLeast(0.03f)
+                                Box(
+                                    modifier = Modifier
+                                        .weight(weight)
+                                        .fillMaxHeight()
+                                        .clip(RoundedCornerShape(ToyaRadius.pill))
+                                        .background(resolvePengeluaranCategoryColor(kategori = cat.kategori))
+                                )
+                            }
+                        }
+
                         AnimatedVisibility(visible = expandExpenseCategories) {
                             Column(
-                                modifier = Modifier.padding(top = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier.padding(top = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 summary.expenseCategories.forEach { cat ->
                                     val catColor = resolvePengeluaranCategoryColor(kategori = cat.kategori)
@@ -714,7 +817,7 @@ fun LaporanPaymentReconciliationCard(
                                                         cat.count
                                                     ),
                                                     style = MaterialTheme.typography.labelMedium,
-                                                    fontWeight = FontWeight.Medium,
+                                                    fontWeight = FontWeight.SemiBold,
                                                     color = MaterialTheme.colorScheme.onSurface,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -722,19 +825,20 @@ fun LaporanPaymentReconciliationCard(
                                             }
                                             Text(
                                                 text = "${FormatUtils.formatRupiah(cat.nominal)} • ${FormatUtils.formatPercent(cat.sharePercent, 0)}",
-                                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                                fontWeight = FontWeight.SemiBold,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = ToyaNumericFontFamily,
+                                                    fontFeatureSettings = "tnum"
+                                                ),
+                                                fontWeight = FontWeight.Bold,
                                                 color = lossColor
                                             )
                                         }
-                                        LinearProgressIndicator(
-                                            progress = { (cat.sharePercent / 100.0).toFloat().coerceIn(0f, 1f) },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(4.dp)
-                                                .clip(RoundedCornerShape(ToyaRadius.xs)),
-                                            color = catColor,
-                                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                        LaporanGradientProgressBar(
+                                            progress = (cat.sharePercent / 100.0).toFloat().coerceIn(0f, 1f),
+                                            startColor = catColor,
+                                            endColor = catColor.copy(alpha = 0.65f),
+                                            trackColor = toyaColors.waterTrack,
+                                            height = 5.dp
                                         )
                                     }
                                 }
@@ -747,4 +851,62 @@ fun LaporanPaymentReconciliationCard(
     }
 }
 
-
+@Composable
+private fun PaymentChannelTile(
+    label: String,
+    amount: Double,
+    breakdown: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val toyaColors = MaterialTheme.toyaColors
+    Surface(
+        shape = RoundedCornerShape(ToyaRadius.md),
+        color = toyaColors.surfaceContainerLowest,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.20f)),
+        modifier = modifier
+    ) {
+        Column(modifier = Modifier.padding(11.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            ToyaAdaptiveCurrencyText(
+                amount = amount,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                minFontSize = 12.sp,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = breakdown,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = ToyaNumericFontFamily,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}

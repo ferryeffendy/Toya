@@ -178,6 +178,8 @@ object IconixtoCatalog {
             IconixtoCatalogEntry("KeyboardArrowDown", IconixtoCategory.NAVIGATION_ACTIONS, IconixtoIcons.Linear.KeyboardArrowDown),
             IconixtoCatalogEntry("KeyboardArrowUp", IconixtoCategory.NAVIGATION_ACTIONS, IconixtoIcons.Linear.KeyboardArrowUp),
             IconixtoCatalogEntry("CompareArrows", IconixtoCategory.NAVIGATION_ACTIONS, IconixtoIcons.Linear.CompareArrows),
+            IconixtoCatalogEntry("Mail", IconixtoCategory.NAVIGATION_ACTIONS, IconixtoIcons.Linear.Mail, IconixtoIcons.Bulk.Mail),
+            IconixtoCatalogEntry("Send", IconixtoCategory.NAVIGATION_ACTIONS, IconixtoIcons.Linear.Send),
 
             // --- Commerce & POS ---
             IconixtoCatalogEntry("PointOfSale", IconixtoCategory.COMMERCE_POS, IconixtoIcons.Linear.PointOfSale, IconixtoIcons.Bulk.PointOfSale),

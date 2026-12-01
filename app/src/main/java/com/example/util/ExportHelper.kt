@@ -94,6 +94,30 @@ object ExportHelper {
         rankedDesaEntries = rankedDesaEntries
     )
 
+    fun generateExcelXlsx(
+        transaksiList: List<TransaksiDetail>,
+        pengeluaranList: List<Pengeluaran>,
+        kasbonLogList: List<KasbonLog> = emptyList(),
+        pelangganList: List<Pelanggan> = emptyList(),
+        startTime: Long = 0L,
+        endTime: Long = Long.MAX_VALUE,
+        periodeLabel: String = "Semua Waktu",
+        kasbonAgingSummary: KasbonAgingSummary? = null,
+        rankedDesaEntries: List<RankingEntryUi> = emptyList(),
+        depotProfile: DepotProfile = DepotProfile()
+    ): ByteArray = ExportReportFormatter.generateExcelXlsx(
+        transaksiList = transaksiList,
+        pengeluaranList = pengeluaranList,
+        kasbonLogList = kasbonLogList,
+        pelangganList = pelangganList,
+        startTime = startTime,
+        endTime = endTime,
+        periodeLabel = periodeLabel,
+        kasbonAgingSummary = kasbonAgingSummary,
+        rankedDesaEntries = rankedDesaEntries,
+        depotProfile = depotProfile
+    )
+
     fun generateLaporanHtml(
         summary: LaporanPeriodSummary,
         allTransaksi: List<TransaksiDetail>,
@@ -103,7 +127,8 @@ object ExportHelper {
         kasbonAgingSummary: KasbonAgingSummary? = null,
         rankedDesaEntries: List<RankingEntryUi> = emptyList(),
         depotProfile: DepotProfile = DepotProfile(),
-        isProUser: Boolean = depotProfile.isProUser()
+        isProUser: Boolean = depotProfile.isProUser(),
+        prevComparison: PreviousPeriodComparison? = null
     ): String = ExportReportFormatter.generateLaporanHtml(
         summary = summary,
         allTransaksi = allTransaksi,
@@ -113,11 +138,28 @@ object ExportHelper {
         kasbonAgingSummary = kasbonAgingSummary,
         rankedDesaEntries = rankedDesaEntries,
         depotProfile = depotProfile,
-        isProUser = isProUser
+        isProUser = isProUser,
+        prevComparison = prevComparison
     )
 
     fun shareExportFile(context: Context, filename: String, content: String, mimeType: String) =
         ExportReportFormatter.shareExportFile(context, filename, content, mimeType)
+
+    fun shareExportBytes(
+        context: Context,
+        filename: String,
+        bytes: ByteArray,
+        mimeType: String,
+        subject: String? = null,
+        chooserTitle: String? = null
+    ) = ExportReportFormatter.shareExportBytes(
+        context = context,
+        filename = filename,
+        bytes = bytes,
+        mimeType = mimeType,
+        subject = subject,
+        chooserTitle = chooserTitle
+    )
 
     fun readTextFromUri(
         context: Context,

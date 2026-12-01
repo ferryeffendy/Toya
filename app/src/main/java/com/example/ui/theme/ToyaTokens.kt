@@ -87,6 +87,7 @@ object ToyaRadius {
     val DEFAULT = 14.dp
     val chip = 12.dp
     val md = 16.dp
+    val input = 16.dp
     val squircle = 16.dp
     val card = 20.dp
     val lg = 20.dp

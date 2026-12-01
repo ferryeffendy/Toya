@@ -10,6 +10,7 @@ import com.example.data.entity.DepotProfile
 import com.example.ui.components.DepotQuickFillDialog
 import com.example.ui.components.LaporanAgingCard
 import com.example.ui.components.LaporanExportCard
+import com.example.ui.components.LaporanFinancialInsightCard
 import com.example.ui.components.LaporanFinancialOverviewSection
 import com.example.ui.components.LaporanMonthlyProjectionCard
 import com.example.ui.components.LaporanPaymentReconciliationCard
@@ -32,6 +33,7 @@ internal enum class LaporanSectionTab {
 internal fun LazyGridScope.laporanRingkasanSectionItems(
     isWide: Boolean,
     activeState: LaporanUiComputedState,
+    periodRangeLabel: String,
     showMonthlyComparison: Boolean,
     hasProjectionCard: Boolean,
     currentDay: Int,
@@ -40,13 +42,34 @@ internal fun LazyGridScope.laporanRingkasanSectionItems(
     lossColor: Color,
     isSummaryMode: Boolean,
     onSummaryModeChange: (Boolean) -> Unit,
+    onOpenOperationalExpenses: () -> Unit,
+    onOpenKasbonReceivables: () -> Unit,
+    onOpenKasbonPayments: () -> Unit,
+    onOpenKasbonCustomers: () -> Unit,
+    onOpenAnalytics: () -> Unit,
     onExportPdf: () -> Unit,
     onExportCsv: () -> Unit,
     onShareSummaryText: () -> Unit
 ) {
     val summary = activeState.summary
 
-    // Bento Grid & Rincian Beban/Kasbon
+    // Wawasan Keuangan Otomatis Berbasis Data Riil Periode Aktif
+    item(
+        key = "laporan_financial_insights",
+        span = { GridItemSpan(maxLineSpan) }
+    ) {
+        LaporanFinancialInsightCard(
+            activeState = activeState,
+            profitColor = profitColor,
+            lossColor = lossColor,
+            onOpenExpenses = onOpenOperationalExpenses,
+            onOpenKasbonTransactions = onOpenKasbonReceivables,
+            onOpenKasbonCustomers = onOpenKasbonCustomers,
+            onOpenAnalytics = onOpenAnalytics
+        )
+    }
+
+    // Bento Grid & Rincian Beban/Kasbon (dengan Pintasan Drill-Down ke Rincian)
     item(
         key = "laporan_financial_overview",
         span = { GridItemSpan(if (isWide) 1 else maxLineSpan) }
@@ -56,7 +79,10 @@ internal fun LazyGridScope.laporanRingkasanSectionItems(
             monthlyComparison = activeState.monthlyComparison,
             showMonthlyComparison = showMonthlyComparison,
             profitColor = profitColor,
-            lossColor = lossColor
+            lossColor = lossColor,
+            onOpenOperationalExpenses = onOpenOperationalExpenses,
+            onOpenKasbonReceivables = onOpenKasbonReceivables,
+            onOpenKasbonPayments = onOpenKasbonPayments
         )
     }
 
@@ -98,7 +124,8 @@ internal fun LazyGridScope.laporanRingkasanSectionItems(
             onSummaryModeChange = onSummaryModeChange,
             onExportPdf = onExportPdf,
             onExportCsv = onExportCsv,
-            onShareSummaryText = onShareSummaryText
+            onShareSummaryText = onShareSummaryText,
+            periodRangeLabel = periodRangeLabel
         )
     }
 }
@@ -189,8 +216,7 @@ internal fun LazyGridScope.laporanAnalitikSectionItems(
             ToyaEmptyState(
                 emptyType = ToyaEmptyType.LAPORAN,
                 compact = true,
-                title = stringResource(R.string.laporan_analitik_empty_title),
-                subtitle = stringResource(R.string.laporan_analitik_empty_subtitle)
+                title = stringResource(R.string.laporan_analitik_empty_title)
             )
         }
     }

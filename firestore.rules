@@ -39,6 +39,12 @@ service cloud.firestore {
              (request.auth.token.email.lower() in emailList);
     }
 
+    // Super Admin (khusus developer dengan email Google terverifikasi) — akses read-only untuk pemantauan rilis.
+    function isSuperAdmin() {
+      return hasVerifiedEmail() &&
+             request.auth.token.email.lower() == 'ferryeffendy@gmail.com';
+    }
+
     function depotData(depotId) {
       return get(/databases/$(database)/documents/depots/$(depotId)).data;
     }
@@ -217,6 +223,50 @@ service cloud.firestore {
              komisiValid && jumlahValid && hargaValid;
     }
 
+    // Validasi harga satuan & komisi untuk transaksi yang dibuat oleh karyawan/kurir:
+    // - Harga satuan wajib > 0 (karyawan tidak boleh membuat transaksi gratis Rp 0)
+    // - Jika pelanggan punya harga_khusus > 0, harga_satuan wajib cocok dengannya
+    // - Jika tidak ada harga_khusus dan produk aktif ada di Firestore, harga_satuan wajib cocok dengan produk.harga
+    // Menggunakan single get() + null check (rules v2) agar tidak memboroskan kuota 20 panggilan per WriteBatch.
+    function isValidStaffTransaksiPrice(depotId, data) {
+      let pelDoc = get(/databases/$(database)/documents/depots/$(depotId)/pelanggan/$(data.pelangganSyncId));
+      let hasCustomPrice = pelDoc != null &&
+                           ('harga_khusus' in pelDoc.data) &&
+                           pelDoc.data.harga_khusus is number &&
+                           pelDoc.data.harga_khusus > 0;
+      let hasProdId = ('produkSyncId' in data) &&
+                      data.produkSyncId is string &&
+                      data.produkSyncId.size() > 0;
+      let prodDoc = hasProdId
+        ? get(/databases/$(database)/documents/depots/$(depotId)/produk/$(data.produkSyncId))
+        : null;
+      return data.harga_satuan > 0 &&
+             (
+               hasCustomPrice
+                 ? (data.harga_satuan >= pelDoc.data.harga_khusus - 0.01 &&
+                    data.harga_satuan <= pelDoc.data.harga_khusus + 0.01)
+                 : (
+                     prodDoc == null ||
+                     prodDoc.data.isDeleted == true ||
+                     (data.harga_satuan >= prodDoc.data.harga - 0.01 &&
+                      data.harga_satuan <= prodDoc.data.harga + 0.01)
+                   )
+             );
+    }
+
+    // Mencegah karyawan menggelembungkan total_komisi di atas tarif TETAP pada dokumen kurir.
+    function isValidStaffTransaksiCommission(depotId, data) {
+      let hasKurirId = ('kurirSyncId' in data) &&
+                       data.kurirSyncId is string &&
+                       data.kurirSyncId.size() > 0;
+      let kurirDoc = hasKurirId
+        ? get(/databases/$(database)/documents/depots/$(depotId)/kurir/$(data.kurirSyncId))
+        : null;
+      return kurirDoc == null ||
+             kurirDoc.data.skema_komisi != 'TETAP' ||
+             data.total_komisi <= (data.jumlah * kurirDoc.data.komisi_per_galon) + 0.01;
+    }
+
     // Fungsi validasi untuk kasbon_log
     function isValidKasbonLogMath(data) {
       // 1. Jumlah bayar tidak boleh negatif
@@ -283,8 +333,8 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow get: if isSignedIn() && request.auth.uid == uid;
-      allow list: if false;
+      allow get: if isSuperAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow list: if isSuperAdmin();
       allow create: if isSignedIn() &&
                        request.auth.uid == uid &&
                        isValidUserProfile(incoming(), uid) &&
@@ -298,14 +348,16 @@ service cloud.firestore {
     }
 
     match /staff_links/{emailKey} {
-      allow get: if isSignedIn() &&
+      allow get: if isSuperAdmin() || (
+                    isSignedIn() &&
                     isValidEmailKey(emailKey) &&
                     (
                       (hasVerifiedEmail() && request.auth.token.email.lower() == emailKey) ||
                       (resource != null && existing().ownerUid == request.auth.uid)
-                    );
+                    )
+                  );
 
-      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow list: if isSuperAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
 
       allow create: if isSignedIn() &&
                        isValidEmailKey(emailKey) &&
@@ -348,18 +400,23 @@ service cloud.firestore {
     }
 
     match /depots/{depotId} {
-      allow get: if isSignedIn() &&
+      allow get: if isSuperAdmin() || (
+                    isSignedIn() &&
                     isValidId(depotId) &&
                     (
                       depotId == 'depot_' + request.auth.uid ||
                       (resource != null && (existing().ownerUid == request.auth.uid || isVerifiedEmailInList(existing().memberEmails)))
-                    );
+                    )
+                  );
 
-      allow list: if isSignedIn() &&
-                     (resource.data.ownerUid == request.auth.uid || isVerifiedEmailInList(resource.data.memberEmails));
+      allow list: if isSuperAdmin() || (
+                     isSignedIn() &&
+                     (resource.data.ownerUid == request.auth.uid || isVerifiedEmailInList(resource.data.memberEmails))
+                   );
 
       allow create: if isSignedIn() &&
                        isValidId(depotId) &&
+                       depotId == 'depot_' + request.auth.uid &&
                        isValidDepot(incoming()) &&
                        incoming().ownerUid == request.auth.uid &&
                        incoming().depotId == depotId &&
@@ -386,21 +443,21 @@ service cloud.firestore {
 
       match /produk/{docId} {
         allow get: if isValidId(docId) && isDepotMember(depotId);
-        allow list: if isDepotMember(depotId);
+        allow list: if isSuperAdmin() || isDepotMember(depotId);
         allow create, update: if isValidId(docId) && isValidProduk(incoming(), docId) && isDepotOwner(depotId);
         allow delete: if isValidId(docId) && isDepotOwner(depotId);
       }
 
       match /kurir/{docId} {
         allow get: if isValidId(docId) && isDepotMember(depotId);
-        allow list: if isDepotMember(depotId);
+        allow list: if isSuperAdmin() || isDepotMember(depotId);
         allow create, update: if isValidId(docId) && isValidKurir(incoming(), docId) && isDepotOwner(depotId);
         allow delete: if isValidId(docId) && isDepotOwner(depotId);
       }
 
       match /pelanggan/{docId} {
         allow get: if isValidId(docId) && isDepotMember(depotId);
-        allow list: if isDepotMember(depotId);
+        allow list: if isSuperAdmin() || isDepotMember(depotId);
         allow create: if isValidId(docId) &&
                          isValidPelanggan(incoming(), docId) &&
                          isDepotMember(depotId) &&
@@ -429,7 +486,7 @@ service cloud.firestore {
 
       match /transaksi/{docId} {
         allow get: if isValidId(docId) && isDepotMember(depotId);
-        allow list: if isDepotMember(depotId);
+        allow list: if isSuperAdmin() || isDepotMember(depotId);
 
         allow create: if isValidId(docId) &&
                          isValidTransaksi(incoming(), docId) &&
@@ -437,7 +494,13 @@ service cloud.firestore {
                          isDepotMember(depotId) &&
                          (
                            isDepotOwner(depotId) ||
-                           incoming().get('_hardDeleted', false) != true
+                           (
+                             incoming().get('_hardDeleted', false) != true &&
+                             incoming().isDeleted == false &&
+                             incoming().status != 'Dihapus' &&
+                             isValidStaffTransaksiPrice(depotId, incoming()) &&
+                             isValidStaffTransaksiCommission(depotId, incoming())
+                           )
                          );
 
         allow update: if isValidId(docId) &&
@@ -465,7 +528,7 @@ service cloud.firestore {
 
       match /kasbon_logs/{docId} {
         allow get: if isValidId(docId) && isDepotMember(depotId);
-        allow list: if isDepotMember(depotId);
+        allow list: if isSuperAdmin() || isDepotMember(depotId);
 
         allow create: if isValidId(docId) &&
                          isValidKasbonLog(incoming(), docId) &&
@@ -491,21 +554,21 @@ service cloud.firestore {
 
       match /pengeluaran/{docId} {
         allow get: if isValidId(docId) && isDepotOwner(depotId);
-        allow list: if isDepotOwner(depotId);
+        allow list: if isSuperAdmin() || isDepotOwner(depotId);
         allow create, update: if isValidId(docId) && isValidPengeluaran(incoming(), docId) && isDepotOwner(depotId);
         allow delete: if isValidId(docId) && isDepotOwner(depotId);
       }
 
       match /perawatan_jadwal/{docId} {
         allow get: if isValidId(docId) && isDepotOwner(depotId);
-        allow list: if isDepotOwner(depotId);
+        allow list: if isSuperAdmin() || isDepotOwner(depotId);
         allow create, update: if isValidId(docId) && isValidPerawatanJadwal(incoming(), docId) && isDepotOwner(depotId);
         allow delete: if isValidId(docId) && isDepotOwner(depotId);
       }
 
       match /perawatan_log/{docId} {
         allow get: if isValidId(docId) && isDepotOwner(depotId);
-        allow list: if isDepotOwner(depotId);
+        allow list: if isSuperAdmin() || isDepotOwner(depotId);
         allow create, update: if isValidId(docId) && isValidPerawatanLog(incoming(), docId) && isDepotOwner(depotId);
         allow delete: if isValidId(docId) && isDepotOwner(depotId);
       }

@@ -267,13 +267,13 @@ object CrmFollowUpHelper {
         depotName: String? = null,
         sisaKasbon: Double = 0.0
     ): String {
-        val cleanName = customerName.trim().ifBlank { "Kak" }
+        val cleanName = customerName.trim().ifBlank { "Bapak/Ibu" }
         val depotBrand = if (depotName.isNullOrBlank()) "depot kami" else formatDepotBrandForWhatsApp(depotName)
         val waterLabel = "air RO segar"
         val avgGallons = prediction.avgGallonsPerOrder?.takeIf { it > 0 }
         val galonSuffix = if (avgGallons != null) " (biasanya $avgGallons galon)" else ""
         val kasbonSuffix = if (sisaKasbon > 0.0) {
-            " Sekalian izin infokan ya Kak, masih ada catatan kasbon ${FormatUtils.formatRupiah(sisaKasbon)}."
+            " Sekaligus izin menginformasikan dengan hormat, terdapat catatan tagihan kasbon sebesar ${FormatUtils.formatRupiah(sisaKasbon)}. Terima kasih atas kepercayaannya."
         } else {
             ""
         }
@@ -281,13 +281,13 @@ object CrmFollowUpHelper {
         val baseMessage = when (followUpContext) {
             CrmFollowUpContext.JATUH_TEMPO -> {
                 val intervalPart = prediction.averageIntervalDays?.let {
-                    " Biasanya isi ulang tiap $it hari$galonSuffix."
+                    " Menurut catatan kami, jadwal isi ulang biasanya tiap $it hari$galonSuffix."
                 }.orEmpty()
-                "Halo Kak $cleanName, dari $depotBrand.$intervalPart Hari ini mau sekalian diantar isi ulang galon? Tinggal balas aja ya Kak, langsung kami kirim."
+                "Halo Bapak/Ibu $cleanName, salam hangat dari $depotBrand.$intervalPart Apakah hari ini ingin kami antarkan isi ulang galon $waterLabel? Silakan balas pesan ini agar kurir kami segera mengantar. Terima kasih."
             }
             CrmFollowUpContext.TERLAMBAT -> {
                 val overdueDays = (-(prediction.daysUntilExpected ?: -1)).coerceAtLeast(1)
-                "Halo Kak $cleanName, dari $depotBrand. Jadwal isi ulang galonnya sudah lewat $overdueDays hari$galonSuffix nih. Kalau airnya sudah habis, kabari ya biar langsung kami antar hari ini."
+                "Halo Bapak/Ibu $cleanName, salam hangat dari $depotBrand. Jadwal isi ulang galon sudah lewat $overdueDays hari$galonSuffix dari siklus biasanya. Apabila persediaan air minum di tempat Bapak/Ibu sudah mulai habis, silakan kabari kami agar segera kami antarkan hari ini."
             }
             CrmFollowUpContext.BERISIKO_CHURN -> {
                 val effectiveDays = passiveDays?.takeIf { it in 1L..998L }
@@ -295,21 +295,21 @@ object CrmFollowUpHelper {
                     ?: prediction.daysUntilExpected?.let { (prediction.averageIntervalDays ?: 0) + (-it).coerceAtLeast(1) }?.toLong()
                 val cycleNote = prediction.averageIntervalDays?.let { " (biasanya rutin tiap $it hari$galonSuffix)" }.orEmpty()
                 if (effectiveDays != null && effectiveDays > 0L) {
-                    "Halo Kak $cleanName, apa kabar? Dari $depotBrand. Sudah $effectiveDays hari nih belum isi ulang galon$cycleNote. Kalau stok $waterLabel di tempat Kakak sudah habis, kabari aja ya, kami siap antar hari ini!"
+                    "Halo Bapak/Ibu $cleanName, semoga sehat selalu. Kami dari $depotBrand ingin menyapa karena sudah $effectiveDays hari belum isi ulang galon$cycleNote. Apabila persediaan $waterLabel di tempat Bapak/Ibu sudah mulai habis, silakan hubungi kami. Kami siap mengantar hari ini."
                 } else {
-                    "Halo Kak $cleanName, apa kabar? Dari $depotBrand. Kalau stok $waterLabel di tempat Kakak lagi habis, kabari aja ya, kami siap antar hari ini!"
+                    "Halo Bapak/Ibu $cleanName, semoga sehat selalu. Kami dari $depotBrand ingin menyapa. Apabila persediaan $waterLabel di tempat Bapak/Ibu sudah mulai habis, silakan hubungi kami. Kami siap mengantar hari ini."
                 }
             }
             CrmFollowUpContext.PASIF -> {
                 val shortBrand = depotName?.trim()?.takeIf { it.isNotBlank() } ?: "depot kami"
                 if (passiveDays != null && passiveDays < 999L) {
-                    "Halo Kak $cleanName, apa kabar? Sudah $passiveDays hari belum pesan galon lagi di $shortBrand. Kalau butuh isi ulang $waterLabel siap antar, kabari kami ya Kak!"
+                    "Halo Bapak/Ibu $cleanName, semoga sehat selalu. Sudah $passiveDays hari belum pesan galon lagi di $shortBrand. Apabila membutuhkan isi ulang $waterLabel siap antar, silakan kabari kami. Terima kasih."
                 } else {
-                    "Halo Kak $cleanName, dari $depotBrand. Kalau butuh isi ulang $waterLabel siap antar ke lokasi, kabari kami ya Kak!"
+                    "Halo Bapak/Ibu $cleanName, salam hangat dari $depotBrand. Apabila membutuhkan isi ulang $waterLabel siap antar ke lokasi, silakan kabari kami. Terima kasih."
                 }
             }
             CrmFollowUpContext.UMUM -> {
-                "Halo Kak $cleanName, dari $depotBrand. Ada yang bisa kami bantu untuk pengantaran galon hari ini?"
+                "Halo Bapak/Ibu $cleanName, salam hangat dari $depotBrand. Apakah ada yang bisa kami bantu untuk pengantaran galon hari ini?"
             }
         }
         return baseMessage + kasbonSuffix

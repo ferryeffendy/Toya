@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -10,42 +9,23 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import com.example.ui.icons.*
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -55,62 +35,42 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.entity.Pengeluaran
-import com.example.ui.components.HydroExpenseFlowIcon
 import com.example.ui.components.ListCardSkeletonColumn
-import com.example.ui.components.PengeluaranCategoryIcon
 import com.example.ui.components.PengeluaranDateGroupHeader
 import com.example.ui.components.PengeluaranFormBottomSheet
 import com.example.ui.components.PengeluaranItemCard
+import com.example.ui.components.PengeluaranListToolbar
 import com.example.ui.components.PengeluaranProportionCard
 import com.example.ui.components.PengeluaranSummaryHeroCard
 import com.example.ui.components.SkeletonCrossfadeContainer
 import com.example.ui.components.ToyaConfirmDialog
+import com.example.ui.components.ToyaDateRangePickerDialog
 import com.example.ui.components.ToyaEmptyState
 import com.example.ui.components.ToyaEmptyType
-import com.example.ui.components.ToyaIconBadge
 import com.example.ui.components.ToyaKeycapFab
 import com.example.ui.components.ToyaSearchBar
 import com.example.ui.components.localizedExpenseCategoryLabel
 import com.example.ui.components.rememberIsImeVisible
-import com.example.ui.components.resolvePengeluaranCategoryColor
-import com.example.ui.components.resolvePengeluaranCategoryContainerColor
-import com.example.ui.components.resolvePengeluaranCategoryOnContainerColor
+import com.example.ui.components.toyaAmbientWaterGlow
+import com.example.ui.icons.*
 import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaCardDefaults
-import com.example.ui.theme.ToyaFieldDefaults
-import com.example.ui.theme.ToyaNumericFontFamily
-import com.example.ui.theme.ToyaRadius
-import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
 import com.example.ui.theme.toyaColors
+import com.example.util.ExpenseSortOrder
 import com.example.util.FormatUtils
 import com.example.util.PengeluaranHelper
-import com.example.util.PengeluaranThousandsFormatter
 import com.example.util.RupiahThousandsVisualTransformation
 import com.example.util.SearchField
 import com.example.util.SearchMatcher
@@ -118,6 +78,8 @@ import com.example.viewmodel.LaporanViewModel
 import com.example.viewmodel.ToyaScreen
 import com.example.viewmodel.ToyaViewModel
 import java.util.Calendar
+
+private const val ONE_DAY_MILLIS = 86_400_000L
 
 @Composable
 fun PengeluaranScreen(
@@ -141,14 +103,15 @@ fun PengeluaranScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategoryFilter by remember { mutableStateOf("Semua") }
     var selectedDateFilter by remember { mutableStateOf(PengeluaranDateFilter.SEMUA) }
+    var sortOrder by rememberSaveable { mutableStateOf(ExpenseSortOrder.TERBARU) }
     var customStartMillis by remember { mutableLongStateOf(FormatUtils.getStartOfMonth()) }
     var customEndMillis by remember { mutableLongStateOf(FormatUtils.getEndOfDay()) }
     var isProportionExpanded by rememberSaveable { mutableStateOf(false) }
     var isQuickAddExpanded by rememberSaveable { mutableStateOf(false) }
     var showFormSheet by remember { mutableStateOf(false) }
     var editingPengeluaran by remember { mutableStateOf<Pengeluaran?>(null) }
+    var repeatingPengeluaran by remember { mutableStateOf<Pengeluaran?>(null) }
     var itemToDelete by remember { mutableStateOf<Pengeluaran?>(null) }
-
     var showDateRangePicker by remember { mutableStateOf(false) }
 
     val openCustomDateRangePicker = {
@@ -158,11 +121,30 @@ fun PengeluaranScreen(
     val (startTime, endTime) = remember(selectedDateFilter, customStartMillis, customEndMillis) {
         val todayEnd = FormatUtils.getEndOfDay()
         when (selectedDateFilter) {
-            PengeluaranDateFilter.SEMUA -> Pair(0L, todayEnd + 86_400_000L)
+            PengeluaranDateFilter.SEMUA -> Pair(0L, todayEnd + ONE_DAY_MILLIS)
             PengeluaranDateFilter.HARI_INI -> Pair(FormatUtils.getStartOfDay(), todayEnd)
             PengeluaranDateFilter.MINGGU_INI -> Pair(FormatUtils.getStartOfWeek(), todayEnd)
             PengeluaranDateFilter.BULAN_INI -> Pair(FormatUtils.getStartOfMonth(), todayEnd)
             PengeluaranDateFilter.RENTANG -> Pair(customStartMillis, customEndMillis)
+        }
+    }
+
+    val previousPeriodBounds = remember(selectedDateFilter, startTime, endTime) {
+        when (selectedDateFilter) {
+            PengeluaranDateFilter.SEMUA -> null
+            PengeluaranDateFilter.HARI_INI -> Pair(startTime - ONE_DAY_MILLIS, startTime - 1L)
+            PengeluaranDateFilter.MINGGU_INI -> Pair(startTime - 7L * ONE_DAY_MILLIS, startTime - 1L)
+            PengeluaranDateFilter.BULAN_INI -> {
+                val calStart = Calendar.getInstance().apply {
+                    timeInMillis = startTime
+                    add(Calendar.MONTH, -1)
+                }
+                Pair(calStart.timeInMillis, startTime - 1L)
+            }
+            PengeluaranDateFilter.RENTANG -> {
+                val span = (endTime - startTime).coerceAtLeast(ONE_DAY_MILLIS)
+                Pair(startTime - span - 1L, startTime - 1L)
+            }
         }
     }
 
@@ -208,6 +190,42 @@ fun PengeluaranScreen(
         }
     }
 
+    val totalPengeluaran = remember(filteredList) { filteredList.sumOf { it.nominal } }
+
+    val periodComparison = remember(
+        previousPeriodBounds,
+        selectedCategoryFilter,
+        searchQuery,
+        displayList,
+        totalPengeluaran
+    ) {
+        val bounds = previousPeriodBounds
+        if (bounds == null || searchQuery.isNotBlank()) {
+            null
+        } else {
+            val prevTotal = displayList
+                .asSequence()
+                .filter { it.tanggal in bounds.first..bounds.second }
+                .filter {
+                    selectedCategoryFilter == "Semua" ||
+                        PengeluaranHelper.matchesCategoryFilter(it.kategori, selectedCategoryFilter)
+                }
+                .sumOf { it.nominal }
+            PengeluaranHelper.calculatePeriodComparison(
+                currentTotal = totalPengeluaran,
+                previousTotal = prevTotal
+            )
+        }
+    }
+
+    val comparisonPeriodLabel = when (selectedDateFilter) {
+        PengeluaranDateFilter.SEMUA -> null
+        PengeluaranDateFilter.HARI_INI -> stringResource(R.string.pengeluaran_hero_prev_yesterday)
+        PengeluaranDateFilter.MINGGU_INI -> stringResource(R.string.pengeluaran_hero_prev_week)
+        PengeluaranDateFilter.BULAN_INI -> stringResource(R.string.pengeluaran_hero_prev_month)
+        PengeluaranDateFilter.RENTANG -> stringResource(R.string.pengeluaran_hero_prev_range)
+    }
+
     val todayGroupLabel = stringResource(R.string.tx_filter_today)
     val yesterdayGroupLabel = stringResource(R.string.pengeluaran_group_yesterday)
 
@@ -219,7 +237,10 @@ fun PengeluaranScreen(
         )
     }
 
-    val totalPengeluaran = remember(filteredList) { filteredList.sumOf { it.nominal } }
+    val sortedFlatItems = remember(filteredList, sortOrder) {
+        PengeluaranHelper.sortItems(filteredList, sortOrder)
+    }
+
     val isImeVisible = rememberIsImeVisible()
 
     var quickNamaItem by rememberSaveable { mutableStateOf("") }
@@ -252,7 +273,7 @@ fun PengeluaranScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .toyaAmbientWaterGlow()
             .testTag("pengeluaran_screen"),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -264,259 +285,305 @@ fun PengeluaranScreen(
                 .fillMaxSize()
                 .widthIn(max = ToyaBreakpoint.contentMaxWidth)
         ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding()
-        ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = if (isCompactHeader) 4.dp else 6.dp, bottom = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(if (isCompactHeader) 2.dp else 4.dp)
+                    .fillMaxSize()
+                    .imePadding()
             ) {
-                Surface(
-                    shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
-                    color = toyaColors.surfaceContainerLowest,
-                    border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
-                    shadowElevation = ToyaCardDefaults.elevation,
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = ToyaSpacing.pageHorizontal)
+                        .padding(top = if (isCompactHeader) 6.dp else ToyaSpacing.pageTop, bottom = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeader) 2.dp else 4.dp)
                 ) {
-                    Column(
+                    Surface(
+                        shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
+                        color = toyaColors.surfaceContainerLowest,
+                        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+                        shadowElevation = ToyaCardDefaults.elevation,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(
-                                horizontal = 12.dp,
-                                vertical = if (isCompactHeader) 6.dp else 10.dp
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(if (isCompactHeader) 4.dp else 6.dp)
+                            .padding(horizontal = ToyaSpacing.pageHorizontal)
                     ) {
-                        ToyaSearchBar(
-                            query = searchQuery,
-                            onQueryChange = { searchQuery = it },
-                            placeholder = stringResource(R.string.pengeluaran_search_placeholder),
-                            testTag = "input_search_pengeluaran",
-                            resultCount = if (searchQuery.isNotBlank()) periodAndSearchFilteredList.size else null
-                        )
-
-                        AnimatedVisibility(
-                            visible = !isImeVisible,
-                            enter = fadeIn(tween(150)) + expandVertically(),
-                            exit = fadeOut(tween(120)) + shrinkVertically()
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    horizontal = 10.dp,
+                                    vertical = if (isCompactHeader) 6.dp else 8.dp
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(if (isCompactHeader) 4.dp else 6.dp)
                         ) {
-                            PengeluaranDateFilterRow(
-                                selectedFilter = selectedDateFilter,
-                                customStartMillis = customStartMillis,
-                                customEndMillis = customEndMillis,
-                                onSelectFilter = { filter ->
-                                    focusManager.clearFocus()
-                                    keyboardController?.hide()
-                                    if (filter == PengeluaranDateFilter.RENTANG) {
-                                        openCustomDateRangePicker()
-                                    } else {
-                                        selectedDateFilter = filter
-                                    }
-                                },
-                                onOpenCustomRangePicker = {
-                                    focusManager.clearFocus()
-                                    keyboardController?.hide()
-                                    openCustomDateRangePicker()
-                                },
-                                onResetCustomRange = {
-                                    selectedDateFilter = PengeluaranDateFilter.SEMUA
-                                }
+                            ToyaSearchBar(
+                                query = searchQuery,
+                                onQueryChange = { searchQuery = it },
+                                placeholder = stringResource(R.string.pengeluaran_search_placeholder),
+                                testTag = "input_search_pengeluaran",
+                                resultCount = if (searchQuery.isNotBlank()) periodAndSearchFilteredList.size else null
                             )
-                        }
-                    }
-                }
 
-                AnimatedVisibility(
-                    visible = !isImeVisible,
-                    enter = fadeIn(tween(150)) + expandVertically(),
-                    exit = fadeOut(tween(120)) + shrinkVertically()
-                ) {
-                    PengeluaranCategoryFilterRow(
-                        selectedCategory = selectedCategoryFilter,
-                        categoryCounts = categoryCounts,
-                        onSelectCategory = { cat ->
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-                            selectedCategoryFilter = cat
-                        }
-                    )
-                }
-            }
-
-            SkeletonCrossfadeContainer(
-                isLoading = !isInitialDataLoaded && displayList.isEmpty(),
-                skeletonContent = {
-                    ListCardSkeletonColumn(
-                        itemCount = 5,
-                        message = stringResource(R.string.skeleton_loading_pengeluaran)
-                    )
-                },
-                modifier = Modifier.fillMaxSize()
-            ) {
-                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val columns = if (maxWidth >= ToyaBreakpoint.compactMax) 2 else 1
-                    val periodSummaryLabel = when (selectedDateFilter) {
-                        PengeluaranDateFilter.SEMUA -> stringResource(R.string.filter_all)
-                        PengeluaranDateFilter.HARI_INI -> stringResource(R.string.tx_filter_today)
-                        PengeluaranDateFilter.MINGGU_INI -> stringResource(R.string.laporan_period_weekly)
-                        PengeluaranDateFilter.BULAN_INI -> stringResource(R.string.laporan_period_monthly)
-                        PengeluaranDateFilter.RENTANG -> {
-                            val s = FormatUtils.formatDateUi(customStartMillis)
-                            val e = FormatUtils.formatDateUi(customEndMillis)
-                            if (s == e) s else stringResource(R.string.pengeluaran_date_range_fmt, s, e)
-                        }
-                    }
-                    val localizedSelectedCat = localizedExpenseCategoryLabel(selectedCategoryFilter)
-                    val summaryTitle = if (searchQuery.isBlank()) {
-                        stringResource(R.string.pengeluaran_summary_total, localizedSelectedCat, periodSummaryLabel)
-                    } else {
-                        stringResource(R.string.pengeluaran_summary_search, localizedSelectedCat, periodSummaryLabel)
-                    }
-
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(columns),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .testTag("pengeluaran_grid"),
-                        contentPadding = PaddingValues(
-                            start = ToyaSpacing.pageHorizontal,
-                            end = ToyaSpacing.pageHorizontal,
-                            top = ToyaSpacing.xs,
-                            bottom = ToyaSpacing.listBottomWithFab
-                        ),
-                        horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
-                        verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
-                    ) {
-                        // 1. Kartu Hero Ringkasan Pengeluaran (Putih Pure Azure + Gelombang Lembut)
-                        item(span = { GridItemSpan(maxLineSpan) }, key = "hero_summary") {
-                            PengeluaranSummaryHeroCard(
-                                summaryTitle = summaryTitle,
-                                totalPengeluaran = totalPengeluaran,
-                                itemCount = filteredList.size,
-                                topCategoryShare = categoryShares.firstOrNull()
-                            )
-                        }
-
-                        // 2. Form Catat Biaya Cepat (Ringkas, Satu Tangan, Dapat Diciutkan)
-                        item(span = { GridItemSpan(maxLineSpan) }, key = "quick_expense_form") {
-                            PengeluaranQuickAddCard(
-                                isQuickAddExpanded = isQuickAddExpanded,
-                                onToggleExpanded = { isQuickAddExpanded = !isQuickAddExpanded },
-                                onOpenFullForm = {
-                                    editingPengeluaran = null
-                                    showFormSheet = true
-                                },
-                                quickKategori = quickKategori,
-                                onSelectQuickKategori = { kat ->
-                                    quickKategori = kat
-                                    quickErrorMessage = null
-                                },
-                                quickNominalStr = quickNominalStr,
-                                onQuickNominalChange = { sanitized ->
-                                    quickNominalStr = sanitized
-                                    quickErrorMessage = null
-                                },
-                                quickNamaItem = quickNamaItem,
-                                onQuickNamaItemChange = {
-                                    quickNamaItem = it
-                                    quickErrorMessage = null
-                                },
-                                quickErrorMessage = quickErrorMessage,
-                                thousandsTransformation = thousandsTransformation,
-                                onSubmitQuickExpense = { submitQuickExpense() }
-                            )
-                        }
-
-                        // 3. Kartu Proporsi Kategori
-                        if (categoryShares.isNotEmpty()) {
-                            item(span = { GridItemSpan(maxLineSpan) }, key = "proportion_card") {
-                                PengeluaranProportionCard(
-                                    shares = categoryShares,
-                                    selectedCategory = selectedCategoryFilter,
-                                    isExpanded = isProportionExpanded,
-                                    onToggleExpanded = { isProportionExpanded = !isProportionExpanded },
-                                    onSelectCategory = { tappedCat ->
+                            AnimatedVisibility(
+                                visible = !isImeVisible,
+                                enter = fadeIn(tween(150)) + expandVertically(),
+                                exit = fadeOut(tween(120)) + shrinkVertically()
+                            ) {
+                                PengeluaranDateFilterRow(
+                                    selectedFilter = selectedDateFilter,
+                                    customStartMillis = customStartMillis,
+                                    customEndMillis = customEndMillis,
+                                    onSelectFilter = { filter ->
                                         focusManager.clearFocus()
                                         keyboardController?.hide()
-                                        selectedCategoryFilter = if (selectedCategoryFilter.equals(tappedCat, ignoreCase = true)) {
-                                            "Semua"
+                                        if (filter == PengeluaranDateFilter.RENTANG) {
+                                            openCustomDateRangePicker()
                                         } else {
-                                            tappedCat
+                                            selectedDateFilter = filter
                                         }
+                                    },
+                                    onOpenCustomRangePicker = {
+                                        focusManager.clearFocus()
+                                        keyboardController?.hide()
+                                        openCustomDateRangePicker()
+                                    },
+                                    onResetCustomRange = {
+                                        selectedDateFilter = PengeluaranDateFilter.SEMUA
                                     }
                                 )
                             }
                         }
+                    }
 
-                        if (groupedByDate.isEmpty()) {
-                            item(span = { GridItemSpan(maxLineSpan) }, key = "empty_state") {
-                                val isUnfilteredEmpty = searchQuery.isBlank() &&
-                                    selectedCategoryFilter == "Semua" &&
-                                    selectedDateFilter == PengeluaranDateFilter.SEMUA
-                                ToyaEmptyState(
-                                    emptyType = ToyaEmptyType.LAPORAN,
-                                    title = if (isUnfilteredEmpty) {
-                                        stringResource(R.string.pengeluaran_empty_title)
-                                    } else {
-                                        stringResource(R.string.pengeluaran_empty_filtered_title)
-                                    },
-                                    subtitle = if (isUnfilteredEmpty) {
-                                        stringResource(R.string.pengeluaran_empty_subtitle)
-                                    } else {
-                                        stringResource(R.string.pengeluaran_empty_filtered_subtitle)
-                                    },
-                                    primaryActionLabel = if (isUnfilteredEmpty) stringResource(R.string.pengeluaran_sheet_title) else null,
-                                    primaryActionIcon = if (isUnfilteredEmpty) IconixtoIcons.Linear.Add else null,
-                                    onPrimaryAction = if (isUnfilteredEmpty) {
-                                        {
-                                            editingPengeluaran = null
-                                            showFormSheet = true
-                                        }
-                                    } else null,
-                                    primaryActionTestTag = if (isUnfilteredEmpty) "btn_empty_add_pengeluaran" else null,
-                                    secondaryActionLabel = if (!isUnfilteredEmpty) stringResource(R.string.laporan_filter_reset) else null,
-                                    secondaryActionIcon = if (!isUnfilteredEmpty) IconixtoIcons.Linear.Clear else null,
-                                    onSecondaryAction = if (!isUnfilteredEmpty) {
-                                        {
-                                            searchQuery = ""
-                                            selectedCategoryFilter = "Semua"
-                                            selectedDateFilter = PengeluaranDateFilter.SEMUA
-                                            focusManager.clearFocus()
-                                        }
-                                    } else null,
-                                    secondaryActionTestTag = if (!isUnfilteredEmpty) "btn_empty_reset_pengeluaran" else null,
-                                    modifier = Modifier.padding(top = ToyaSpacing.sm)
+                    AnimatedVisibility(
+                        visible = !isImeVisible,
+                        enter = fadeIn(tween(150)) + expandVertically(),
+                        exit = fadeOut(tween(120)) + shrinkVertically()
+                    ) {
+                        PengeluaranCategoryFilterRow(
+                            selectedCategory = selectedCategoryFilter,
+                            categoryCounts = categoryCounts,
+                            onSelectCategory = { cat ->
+                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                                selectedCategoryFilter = cat
+                            }
+                        )
+                    }
+                }
+
+                SkeletonCrossfadeContainer(
+                    isLoading = !isInitialDataLoaded && displayList.isEmpty(),
+                    skeletonContent = {
+                        ListCardSkeletonColumn(
+                            itemCount = 5,
+                            message = stringResource(R.string.skeleton_loading_pengeluaran)
+                        )
+                    },
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val columns = if (maxWidth >= ToyaBreakpoint.compactMax) 2 else 1
+                        val periodSummaryLabel = when (selectedDateFilter) {
+                            PengeluaranDateFilter.SEMUA -> stringResource(R.string.filter_all)
+                            PengeluaranDateFilter.HARI_INI -> stringResource(R.string.tx_filter_today)
+                            PengeluaranDateFilter.MINGGU_INI -> stringResource(R.string.laporan_period_weekly)
+                            PengeluaranDateFilter.BULAN_INI -> stringResource(R.string.laporan_period_monthly)
+                            PengeluaranDateFilter.RENTANG -> {
+                                val s = FormatUtils.formatDateUi(customStartMillis)
+                                val e = FormatUtils.formatDateUi(customEndMillis)
+                                if (s == e) s else stringResource(R.string.pengeluaran_date_range_fmt, s, e)
+                            }
+                        }
+                        val localizedSelectedCat = localizedExpenseCategoryLabel(selectedCategoryFilter)
+                        val summaryTitle = if (searchQuery.isBlank()) {
+                            stringResource(R.string.pengeluaran_summary_total, localizedSelectedCat, periodSummaryLabel)
+                        } else {
+                            stringResource(R.string.pengeluaran_summary_search, localizedSelectedCat, periodSummaryLabel)
+                        }
+
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(columns),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("pengeluaran_grid"),
+                            contentPadding = PaddingValues(
+                                start = ToyaSpacing.pageHorizontal,
+                                end = ToyaSpacing.pageHorizontal,
+                                top = ToyaSpacing.xs,
+                                bottom = ToyaSpacing.listBottomWithFab
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
+                            verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
+                        ) {
+                            // 1. Kartu Hero Ringkasan Pengeluaran (Pure Azure Wave + Trend Delta + KPI)
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "hero_summary") {
+                                PengeluaranSummaryHeroCard(
+                                    summaryTitle = summaryTitle,
+                                    totalPengeluaran = totalPengeluaran,
+                                    itemCount = filteredList.size,
+                                    topCategoryShare = categoryShares.firstOrNull(),
+                                    periodComparison = periodComparison,
+                                    comparisonPeriodLabel = comparisonPeriodLabel
                                 )
                             }
-                        } else {
-                            groupedByDate.forEach { group ->
-                                item(
-                                    span = { GridItemSpan(maxLineSpan) },
-                                    key = "header_${group.dayKey}",
-                                    contentType = { "pengeluaran_date_header" }
-                                ) {
-                                    PengeluaranDateGroupHeader(group = group)
+
+                            // 2. Form Catat Biaya Cepat (Ringkas + Pintasan Tutup Galon)
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "quick_expense_form") {
+                                PengeluaranQuickAddCard(
+                                    isQuickAddExpanded = isQuickAddExpanded,
+                                    onToggleExpanded = { isQuickAddExpanded = !isQuickAddExpanded },
+                                    onOpenFullForm = {
+                                        editingPengeluaran = null
+                                        repeatingPengeluaran = null
+                                        showFormSheet = true
+                                    },
+                                    quickKategori = quickKategori,
+                                    onSelectQuickKategori = { kat ->
+                                        quickKategori = kat
+                                        quickErrorMessage = null
+                                    },
+                                    quickNominalStr = quickNominalStr,
+                                    onQuickNominalChange = { sanitized ->
+                                        quickNominalStr = sanitized
+                                        quickErrorMessage = null
+                                    },
+                                    quickNamaItem = quickNamaItem,
+                                    onQuickNamaItemChange = {
+                                        quickNamaItem = it
+                                        quickErrorMessage = null
+                                    },
+                                    quickErrorMessage = quickErrorMessage,
+                                    thousandsTransformation = thousandsTransformation,
+                                    onSubmitQuickExpense = { submitQuickExpense() }
+                                )
+                            }
+
+                            if (filteredList.isEmpty()) {
+                                item(span = { GridItemSpan(maxLineSpan) }, key = "empty_state") {
+                                    val isUnfilteredEmpty = searchQuery.isBlank() &&
+                                        selectedCategoryFilter == "Semua" &&
+                                        selectedDateFilter == PengeluaranDateFilter.SEMUA
+                                    ToyaEmptyState(
+                                        emptyType = ToyaEmptyType.LAPORAN,
+                                        title = if (isUnfilteredEmpty) {
+                                            stringResource(R.string.pengeluaran_empty_title)
+                                        } else {
+                                            stringResource(R.string.pengeluaran_empty_filtered_title)
+                                        },
+                                        primaryActionLabel = if (isUnfilteredEmpty) stringResource(R.string.pengeluaran_sheet_title) else null,
+                                        primaryActionIcon = if (isUnfilteredEmpty) IconixtoIcons.Linear.Add else null,
+                                        onPrimaryAction = if (isUnfilteredEmpty) {
+                                            {
+                                                editingPengeluaran = null
+                                                repeatingPengeluaran = null
+                                                showFormSheet = true
+                                            }
+                                        } else null,
+                                        primaryActionTestTag = if (isUnfilteredEmpty) "btn_empty_add_pengeluaran" else null,
+                                        secondaryActionLabel = if (!isUnfilteredEmpty) stringResource(R.string.laporan_filter_reset) else null,
+                                        secondaryActionIcon = if (!isUnfilteredEmpty) IconixtoIcons.Linear.Clear else null,
+                                        onSecondaryAction = if (!isUnfilteredEmpty) {
+                                            {
+                                                searchQuery = ""
+                                                selectedCategoryFilter = "Semua"
+                                                selectedDateFilter = PengeluaranDateFilter.SEMUA
+                                                sortOrder = ExpenseSortOrder.TERBARU
+                                                focusManager.clearFocus()
+                                            }
+                                        } else null,
+                                        secondaryActionTestTag = if (!isUnfilteredEmpty) "btn_empty_reset_pengeluaran" else null,
+                                        modifier = Modifier.padding(top = ToyaSpacing.sm)
+                                    )
+                                }
+                            } else {
+                                // 3. Toolbar Riwayat & Daftar Pengeluaran (tampil langsung di atas lipatan)
+                                item(span = { GridItemSpan(maxLineSpan) }, key = "list_toolbar") {
+                                    PengeluaranListToolbar(
+                                        itemCount = filteredList.size,
+                                        sortOrder = sortOrder,
+                                        onCycleSortOrder = {
+                                            sortOrder = when (sortOrder) {
+                                                ExpenseSortOrder.TERBARU -> ExpenseSortOrder.NOMINAL_TERTINGGI
+                                                ExpenseSortOrder.NOMINAL_TERTINGGI -> ExpenseSortOrder.NOMINAL_TERENDAH
+                                                ExpenseSortOrder.NOMINAL_TERENDAH -> ExpenseSortOrder.TERBARU
+                                            }
+                                        }
+                                    )
                                 }
 
-                                items(
-                                    items = group.items,
-                                    key = { it.syncId },
-                                    contentType = { "pengeluaran_item" }
-                                ) { item ->
-                                    PengeluaranItemCard(
-                                        item = item,
-                                        searchQuery = searchQuery,
-                                        onEdit = {
-                                            editingPengeluaran = item
-                                            showFormSheet = true
-                                        },
-                                        onDelete = { itemToDelete = item }
+                                if (sortOrder == ExpenseSortOrder.TERBARU) {
+                                    groupedByDate.forEach { group ->
+                                        item(
+                                            span = { GridItemSpan(maxLineSpan) },
+                                            key = "header_${group.dayKey}",
+                                            contentType = { "pengeluaran_date_header" }
+                                        ) {
+                                            PengeluaranDateGroupHeader(group = group)
+                                        }
+
+                                        items(
+                                            items = group.items,
+                                            key = { it.syncId },
+                                            contentType = { "pengeluaran_item" }
+                                        ) { item ->
+                                            PengeluaranItemCard(
+                                                item = item,
+                                                searchQuery = searchQuery,
+                                                onRepeat = {
+                                                    editingPengeluaran = null
+                                                    repeatingPengeluaran = item
+                                                    showFormSheet = true
+                                                },
+                                                onEdit = {
+                                                    repeatingPengeluaran = null
+                                                    editingPengeluaran = item
+                                                    showFormSheet = true
+                                                },
+                                                onDelete = { itemToDelete = item }
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    items(
+                                        items = sortedFlatItems,
+                                        key = { it.syncId },
+                                        contentType = { "pengeluaran_item" }
+                                    ) { item ->
+                                        PengeluaranItemCard(
+                                            item = item,
+                                            searchQuery = searchQuery,
+                                            onRepeat = {
+                                                editingPengeluaran = null
+                                                repeatingPengeluaran = item
+                                                showFormSheet = true
+                                            },
+                                            onEdit = {
+                                                repeatingPengeluaran = null
+                                                editingPengeluaran = item
+                                                showFormSheet = true
+                                            },
+                                            onDelete = { itemToDelete = item }
+                                        )
+                                    }
+                                }
+                            }
+
+                            // 4. Kartu Proporsi Kategori (Stacked Bar + Top-3 Legend + Gradient Bars)
+                            if (categoryShares.isNotEmpty()) {
+                                item(span = { GridItemSpan(maxLineSpan) }, key = "proportion_card") {
+                                    PengeluaranProportionCard(
+                                        shares = categoryShares,
+                                        selectedCategory = selectedCategoryFilter,
+                                        isExpanded = isProportionExpanded,
+                                        onToggleExpanded = { isProportionExpanded = !isProportionExpanded },
+                                        onSelectCategory = { tappedCat ->
+                                            focusManager.clearFocus()
+                                            keyboardController?.hide()
+                                            selectedCategoryFilter = if (selectedCategoryFilter.equals(tappedCat, ignoreCase = true)) {
+                                                "Semua"
+                                            } else {
+                                                tappedCat
+                                            }
+                                        }
                                     )
                                 }
                             }
@@ -524,35 +591,37 @@ fun PengeluaranScreen(
                     }
                 }
             }
-        }
 
-        AnimatedVisibility(
-            visible = !isImeVisible,
-            enter = fadeIn() + scaleIn(),
-            exit = fadeOut() + scaleOut(),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(ToyaSpacing.pageHorizontal)
-        ) {
-            ToyaKeycapFab(
-                onClick = {
-                    editingPengeluaran = null
-                    showFormSheet = true
-                },
-                icon = IconixtoIcons.Linear.Add,
-                contentDescription = stringResource(R.string.pengeluaran_sheet_title),
-                modifier = Modifier.testTag("tambah_pengeluaran_fab")
-            )
-        }
+            AnimatedVisibility(
+                visible = !isImeVisible,
+                enter = fadeIn() + scaleIn(),
+                exit = fadeOut() + scaleOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(ToyaSpacing.pageHorizontal)
+            ) {
+                ToyaKeycapFab(
+                    onClick = {
+                        editingPengeluaran = null
+                        repeatingPengeluaran = null
+                        showFormSheet = true
+                    },
+                    icon = IconixtoIcons.Linear.Add,
+                    contentDescription = stringResource(R.string.pengeluaran_sheet_title),
+                    modifier = Modifier.testTag("tambah_pengeluaran_fab")
+                )
+            }
         }
     }
 
     if (showFormSheet) {
         PengeluaranFormBottomSheet(
             editingItem = editingPengeluaran,
+            prefillItem = repeatingPengeluaran,
             onDismiss = {
                 showFormSheet = false
                 editingPengeluaran = null
+                repeatingPengeluaran = null
             },
             onSaveNew = { nama, kategori, nominal, tanggal ->
                 laporanViewModel.addPengeluaran(
@@ -569,7 +638,7 @@ fun PengeluaranScreen(
     }
 
     if (showDateRangePicker) {
-        com.example.ui.components.ToyaDateRangePickerDialog(
+        ToyaDateRangePickerDialog(
             initialStartMillis = customStartMillis,
             initialEndMillis = customEndMillis,
             onRangeSelected = { pickedStart, pickedEnd ->

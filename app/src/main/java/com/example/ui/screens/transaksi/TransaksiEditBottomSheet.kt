@@ -2,7 +2,6 @@ package com.example.ui.screens.transaksi
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,7 +44,6 @@ import com.example.ui.icons.Edit
 import com.example.ui.icons.IconixtoIcons
 import com.example.ui.icons.Lock
 import com.example.ui.theme.ToyaFieldDefaults
-import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.toyaColors
 import com.example.util.FormatUtils
@@ -175,113 +173,146 @@ internal fun TransaksiEditBottomSheet(
             }
         }
 
-        OutlinedTextField(
-            value = editJumlah,
-            onValueChange = { editJumlah = it.filter { c -> c.isDigit() } },
-            textStyle = MaterialTheme.typography.bodyLarge,
-            label = {
-                Text(
-                    stringResource(R.string.tx_edit_qty_required),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            isError = parsedJumlah <= 0,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = if (isKaryawan) ImeAction.Done else ImeAction.Next
-            ),
-            keyboardActions = KeyboardActions(
-                onNext = { if (!isKaryawan) hargaFocus.requestFocus() },
-                onDone = {
-                    focusManager.clearFocus()
-                    keyboardController?.hide()
-                }
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(jumlahFocus)
-                .bringIntoViewOnFocus()
-                .testTag("input_edit_tx_jumlah"),
-            shape = RoundedCornerShape(ToyaRadius.lg),
-            colors = ToyaFieldDefaults.softOutlinedColors()
-        )
-
-        OutlinedTextField(
-            value = editHarga,
-            onValueChange = { if (!isKaryawan) editHarga = it.filter { c -> c.isDigit() } },
-            readOnly = isKaryawan,
-            prefix = {
-                Text(
-                    text = stringResource(R.string.currency_rp_prefix),
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                fontFeatureSettings = "tnum",
-                fontWeight = FontWeight.Bold,
-                color = if (isKaryawan) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-            ),
-            label = {
-                Text(
-                    stringResource(R.string.produk_price_label),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            trailingIcon = if (isKaryawan) {
-                {
-                    Icon(
-                        imageVector = IconixtoIcons.Linear.Lock,
-                        contentDescription = stringResource(R.string.tx_price_locked_owner),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            } else null,
-            supportingText = if (isKaryawan) {
-                {
+        // Susun Jumlah Galon & Harga Satuan berdampingan (2 kolom) agar form edit lebih ringkas
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            val isJumlahInvalid = parsedJumlah <= 0
+            OutlinedTextField(
+                value = editJumlah,
+                onValueChange = { editJumlah = it.filter { c -> c.isDigit() } },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    fontFeatureSettings = "tnum",
+                    fontWeight = FontWeight.SemiBold
+                ),
+                label = {
                     Text(
-                        text = stringResource(R.string.tx_price_locked_owner),
-                        style = MaterialTheme.typography.labelSmall,
+                        stringResource(R.string.tx_edit_qty_required),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
-            } else null,
-            colors = ToyaFieldDefaults.softOutlinedColors(
-                focusedContainerColor = if (isKaryawan) {
-                    toyaColors.softInputSurface.copy(alpha = 0.6f)
-                } else {
-                    toyaColors.softInputSurface
                 },
-                unfocusedContainerColor = if (isKaryawan) {
-                    toyaColors.softInputSurface.copy(alpha = 0.6f)
-                } else {
-                    toyaColors.softInputSurface
+                isError = isJumlahInvalid,
+                supportingText = if (isJumlahInvalid) {
+                    {
+                        Text(
+                            text = stringResource(R.string.tx_edit_qty_error_min),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                } else null,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = if (isKaryawan) ImeAction.Done else ImeAction.Next
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { if (!isKaryawan) hargaFocus.requestFocus() },
+                    onDone = {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                    }
+                ),
+                modifier = Modifier
+                    .weight(0.95f)
+                    .focusRequester(jumlahFocus)
+                    .bringIntoViewOnFocus()
+                    .testTag("input_edit_tx_jumlah"),
+                shape = RoundedCornerShape(ToyaRadius.lg),
+                colors = ToyaFieldDefaults.softOutlinedColors()
+            )
+
+            val isHargaInvalid = parsedHarga <= 0.0
+            OutlinedTextField(
+                value = editHarga,
+                onValueChange = { if (!isKaryawan) editHarga = it.filter { c -> c.isDigit() } },
+                readOnly = isKaryawan,
+                prefix = {
+                    Text(
+                        text = stringResource(R.string.currency_rp_prefix),
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 },
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline
-            ),
-            isError = parsedHarga <= 0.0,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Done
-            ),
-            keyboardActions = KeyboardActions(
-                onDone = {
-                    focusManager.clearFocus()
-                    keyboardController?.hide()
-                }
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(hargaFocus)
-                .bringIntoViewOnFocus()
-                .testTag("input_edit_tx_harga"),
-            shape = RoundedCornerShape(ToyaRadius.lg)
-        )
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    fontFeatureSettings = "tnum",
+                    fontWeight = FontWeight.Bold,
+                    color = if (isKaryawan) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                ),
+                label = {
+                    Text(
+                        stringResource(R.string.produk_price_label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                trailingIcon = if (isKaryawan) {
+                    {
+                        Icon(
+                            imageVector = IconixtoIcons.Linear.Lock,
+                            contentDescription = stringResource(R.string.tx_price_locked_owner),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                } else null,
+                supportingText = when {
+                    isHargaInvalid -> {
+                        {
+                            Text(
+                                text = stringResource(R.string.tx_edit_price_error_min),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                    isKaryawan -> {
+                        {
+                            Text(
+                                text = stringResource(R.string.tx_price_locked_owner),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    else -> null
+                },
+                colors = ToyaFieldDefaults.softOutlinedColors(
+                    focusedContainerColor = if (isKaryawan) {
+                        toyaColors.softInputSurface.copy(alpha = 0.6f)
+                    } else {
+                        toyaColors.softInputSurface
+                    },
+                    unfocusedContainerColor = if (isKaryawan) {
+                        toyaColors.softInputSurface.copy(alpha = 0.6f)
+                    } else {
+                        toyaColors.softInputSurface
+                    },
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                ),
+                isError = isHargaInvalid,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                    }
+                ),
+                modifier = Modifier
+                    .weight(1.25f)
+                    .focusRequester(hargaFocus)
+                    .bringIntoViewOnFocus()
+                    .testTag("input_edit_tx_harga"),
+                shape = RoundedCornerShape(ToyaRadius.lg)
+            )
+        }
 
         val editSelectedKurir = remember(kurirList, editKurirId) {
             kurirList.find { it.id == editKurirId }
@@ -292,67 +323,11 @@ internal fun TransaksiEditBottomSheet(
                 jumlah = parsedJumlah
             )
         }
-        Surface(
-            shape = RoundedCornerShape(ToyaRadius.lg),
-            color = toyaColors.surfaceContainerLow,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.tx_edit_new_total),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = toyaColors.onPastelCardMuted
-                    )
-                    Text(
-                        text = FormatUtils.formatRupiah(previewTotalHarga),
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = ToyaNumericFontFamily,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = toyaColors.onPastelCard
-                    )
-                }
-                if (editSelectedKurir != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(
-                                R.string.tx_edit_commission_fmt,
-                                editSelectedKurir.nama,
-                                FormatUtils.formatRupiah(editKomisiBreakdown.perGalonRate)
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = toyaColors.onPastelCardMuted
-                        )
-                        Text(
-                            text = FormatUtils.formatRupiah(
-                                editKomisiBreakdown.totalKomisi.coerceIn(0.0, previewTotalHarga.coerceAtLeast(0.0))
-                            ),
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = ToyaNumericFontFamily,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            }
-        }
+        TransaksiEditTotalAndCommissionCard(
+            previewTotalHarga = previewTotalHarga,
+            editSelectedKurir = editSelectedKurir,
+            editKomisiBreakdown = editKomisiBreakdown
+        )
 
         Text(
             stringResource(R.string.tx_edit_payment_label),
@@ -459,124 +434,15 @@ internal fun TransaksiEditBottomSheet(
         }
 
         if (isEditBayarSebagian) {
-            Text(
-                text = stringResource(R.string.tx_dp_method_label),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                val dpChannels = listOf(
-                    PaymentMethodHelper.METHOD_CASH to stringResource(R.string.payment_method_tunai),
-                    PaymentMethodHelper.METHOD_QRIS to stringResource(R.string.tx_method_qris),
-                    PaymentMethodHelper.METHOD_TRANSFER to stringResource(R.string.tx_method_transfer)
-                )
-                dpChannels.forEach { (rawChannel, label) ->
-                    ToyaFilterPill(
-                        label = label,
-                        selected = editDpChannel.equals(rawChannel, ignoreCase = true),
-                        onClick = {
-                            editMetode = PaymentMethodHelper.formatPartialStorageValue(rawChannel)
-                        },
-                        centerContent = true,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("chip_edit_tx_dp_method_${rawChannel.lowercase()}")
-                    )
-                }
-            }
-            val label25 = stringResource(R.string.tx_dp_preset_25)
-            val label50 = stringResource(R.string.tx_dp_preset_50)
-            val label10k = stringResource(R.string.tx_dp_preset_10k)
-            val label20k = stringResource(R.string.tx_dp_preset_20k)
-            val editDpPresets = remember(previewTotalLong, label25, label50, label10k, label20k) {
-                if (previewTotalLong <= 1L) emptyList()
-                else listOfNotNull(
-                    ((previewTotalLong * 25) / 100).takeIf { it in 1L until previewTotalLong }?.let { label25 to it },
-                    ((previewTotalLong * 50) / 100).takeIf { it in 1L until previewTotalLong }?.let { label50 to it },
-                    10_000L.takeIf { it in 1L until previewTotalLong }?.let { label10k to it },
-                    20_000L.takeIf { it in 1L until previewTotalLong }?.let { label20k to it }
-                ).distinctBy { it.second }
-            }
-            if (editDpPresets.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    editDpPresets.forEach { (label, presetAmount) ->
-                        val isSelected = parsedEditDp == presetAmount
-                        ToyaFilterPill(
-                            label = stringResource(
-                                R.string.tx_dp_preset_amount_fmt,
-                                label,
-                                FormatUtils.formatRupiah(presetAmount.toDouble())
-                            ),
-                            selected = isSelected,
-                            onClick = { editUangMuka = presetAmount.toString() },
-                            modifier = Modifier.testTag("chip_edit_tx_dp_${presetAmount}")
-                        )
-                    }
-                }
-            }
-
-            val editSisaPreview = (previewTotalLong - parsedEditDp).coerceAtLeast(0L)
-            val isEditDpOutOfRange = parsedEditDp <= 0L || parsedEditDp > previewTotalLong
-            val isEditDpTooHigh = parsedEditDp > previewTotalLong && previewTotalLong > 0L
-            OutlinedTextField(
-                value = editUangMuka,
-                onValueChange = { editUangMuka = it.filter { c -> c.isDigit() } },
-                prefix = {
-                    Text(
-                        text = stringResource(R.string.currency_rp_prefix),
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            TransaksiEditPartialDpSection(
+                editDpChannel = editDpChannel,
+                previewTotalLong = previewTotalLong,
+                parsedEditDp = parsedEditDp,
+                editUangMuka = editUangMuka,
+                onSelectDpChannel = { rawChannel ->
+                    editMetode = PaymentMethodHelper.formatPartialStorageValue(rawChannel)
                 },
-                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                    fontFeatureSettings = "tnum",
-                    fontWeight = FontWeight.SemiBold
-                ),
-                label = { Text(stringResource(R.string.tx_uang_muka_label)) },
-                isError = isEditDpOutOfRange,
-                supportingText = if (isEditDpTooHigh) {
-                    {
-                        Text(
-                            text = stringResource(
-                                R.string.tx_dp_exceeds_inline,
-                                FormatUtils.formatRupiah(previewTotalLong.toDouble())
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                } else null,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        focusManager.clearFocus()
-                        keyboardController?.hide()
-                    }
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .bringIntoViewOnFocus()
-                    .testTag("input_edit_tx_dp"),
-                shape = RoundedCornerShape(ToyaRadius.lg),
-                colors = ToyaFieldDefaults.softOutlinedColors()
-            )
-            Text(
-                text = stringResource(R.string.tx_dp_remaining_preview, FormatUtils.formatRupiah(editSisaPreview.toDouble())),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Bold,
-                color = toyaColors.onWarningContainer
+                onEditUangMukaChange = { editUangMuka = it }
             )
         }
 
@@ -602,7 +468,7 @@ internal fun TransaksiEditBottomSheet(
                         text = activeKaryawan.nama,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = toyaColors.onPastelCard
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = stringResource(R.string.staff_auto_courier_badge),

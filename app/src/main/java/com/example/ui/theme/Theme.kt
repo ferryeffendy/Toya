@@ -64,8 +64,14 @@ data class ToyaExtendedColors(
     val oceanWaveBack: Color,
     val oceanWaveFront: Color,
     val rankGold: Color,
+    val rankGoldContainer: Color,
+    val onRankGold: Color,
     val rankSilver: Color,
+    val rankSilverContainer: Color,
+    val onRankSilver: Color,
     val rankBronze: Color,
+    val rankBronzeContainer: Color,
+    val onRankBronze: Color,
     val onHero: Color,
     val onHeroMuted: Color,
     val heroEmeraldDot: Color,
@@ -141,8 +147,14 @@ private val LightExtendedColors = ToyaExtendedColors(
     oceanWaveBack = AquaOceanWaveBack,
     oceanWaveFront = AquaOceanWaveFront,
     rankGold = RankGold,
+    rankGoldContainer = RankGoldContainer,
+    onRankGold = OnRankGold,
     rankSilver = RankSilver,
+    rankSilverContainer = RankSilverContainer,
+    onRankSilver = OnRankSilver,
     rankBronze = RankBronze,
+    rankBronzeContainer = RankBronzeContainer,
+    onRankBronze = OnRankBronze,
     onHero = HeroOnSurface,
     onHeroMuted = HeroOnSurfaceMuted,
     heroEmeraldDot = HeroGlowEmeraldSoft,
@@ -218,8 +230,14 @@ private val DarkExtendedColors = ToyaExtendedColors(
     oceanWaveBack = AquaOceanWaveBackDark,
     oceanWaveFront = AquaOceanWaveFrontDark,
     rankGold = RankGoldDark,
+    rankGoldContainer = RankGoldContainerDark,
+    onRankGold = OnRankGoldDark,
     rankSilver = RankSilverDark,
+    rankSilverContainer = RankSilverContainerDark,
+    onRankSilver = OnRankSilverDark,
     rankBronze = RankBronzeDark,
+    rankBronzeContainer = RankBronzeContainerDark,
+    onRankBronze = OnRankBronzeDark,
     onHero = HeroOnSurface,
     onHeroMuted = HeroOnSurfaceMuted,
     heroEmeraldDot = SuccessDark,
@@ -502,6 +520,8 @@ private class PressScaleNode(
 fun ToyaTheme(
     darkTheme: Boolean = false,
     dynamicColor: Boolean = false,
+    lightStatusBarsOverride: Boolean? = null,
+    lightNavigationBarsOverride: Boolean? = null,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
@@ -514,8 +534,8 @@ fun ToyaTheme(
             if (window != null) {
                 window.decorView.setBackgroundColor(colorScheme.background.toArgb())
                 val insetsController = WindowCompat.getInsetsController(window, view)
-                insetsController.isAppearanceLightStatusBars = !darkTheme
-                insetsController.isAppearanceLightNavigationBars = !darkTheme
+                insetsController.isAppearanceLightStatusBars = lightStatusBarsOverride ?: !darkTheme
+                insetsController.isAppearanceLightNavigationBars = lightNavigationBarsOverride ?: !darkTheme
             }
         }
     }

@@ -156,8 +156,7 @@ internal fun PelangganDetailPaneHost(
             ) {
                 ToyaEmptyState(
                     emptyType = ToyaEmptyType.PELANGGAN,
-                    title = stringResource(R.string.pelanggan_list_detail_empty_title),
-                    subtitle = stringResource(R.string.pelanggan_list_detail_empty_subtitle)
+                    title = stringResource(R.string.pelanggan_list_detail_empty_title)
                 )
             }
         }

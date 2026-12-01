@@ -63,7 +63,11 @@ data class DashboardSevenDayPoint(
 )
 
 /**
- * Agregasi tren penjualan 7 hari terakhir (H-6 s.d. Hari Ini) beserta perbandingan 7 hari sebelumnya.
+ * Agregasi tren penjualan 7 hari terakhir untuk kartu Beranda.
+ * - [points], [totalKasMasuk7d], dan [totalGalon7d] mencakup jendela tampilan grafik H-6 s.d. Hari Ini.
+ * - [deltaPercent] dan [previous7dKasMasuk] membandingkan 7 hari lengkap terakhir (H-7 s.d. Kemarin)
+ *   terhadap 7 hari lengkap sebelumnya (H-14 s.d. H-8) agar indikator tren tidak turun semu di pagi hari
+ *   saat transaksi hari berjalan masih belum selesai.
  */
 data class DashboardSevenDayTrend(
     val points: List<DashboardSevenDayPoint> = emptyList(),

@@ -809,4 +809,51 @@ class LaporanFinanceCalculatorUnitTest {
             0.01
         )
     }
+
+    @Test
+    fun `buildSevenDayDashboardTrend compares 7 completed days against previous 7 completed days without morning drop`() {
+        val todayMorning = epochMillis(2026, 11, 30, 9) // 30 Nov 2026 09:00, hari ini masih 0 nota
+        val cust = sampleCustomer(id = 1, nama = "Depot Pelanggan", sisa = 0.0)
+        val prod = sampleProduk(harga = 10_000.0)
+
+        // Penjualan identik Rp 100.000/hari selama 14 hari penuh sebelum hari ini (16 Nov .. 29 Nov)
+        val txs = (1..14).map { daysAgo ->
+            val txDate = epochMillis(2026, 11, 30 - daysAgo, 12)
+            val tx = Transaksi(
+                id = 500 + daysAgo,
+                tanggal = txDate,
+                id_pelanggan = cust.id,
+                id_kurir = null,
+                id_produk = prod.id,
+                jumlah = 10,
+                harga_satuan = 10_000.0,
+                total_harga = 100_000.0,
+                total_komisi = 0.0,
+                metode_bayar = "Cash",
+                status = "Lunas",
+                uangMuka = 100_000L,
+                sisaKasbon = 0L,
+                tanggalBayar = txDate,
+                syncId = "tx_7d_flat_$daysAgo"
+            )
+            TransaksiDetail(tx, cust, null, prod)
+        }
+
+        val trend = LaporanFinanceCalculator.buildSevenDayDashboardTrend(
+            allTransaksi = txs,
+            allKasbonLogs = emptyList(),
+            nowMillis = todayMorning,
+            zoneId = zoneId
+        )
+
+        // Grafik tetap menampilkan 7 hari (H-6 s.d. Hari Ini = 6 hari x 100rb + hari ini 0 = 600rb)
+        assertEquals(7, trend.points.size)
+        assertTrue(trend.points.last().isToday)
+        assertEquals(0.0, trend.points.last().kasMasuk, 0.01)
+        assertEquals(600_000.0, trend.totalKasMasuk7d, 0.01)
+
+        // Pill tren membandingkan 7 hari lengkap (700rb) vs 7 hari lengkap sebelumnya (700rb) -> 0.0% (Stabil)
+        assertEquals(700_000.0, trend.previous7dKasMasuk, 0.01)
+        assertEquals(0.0, trend.deltaPercent ?: -999.0, 0.01)
+    }
 }

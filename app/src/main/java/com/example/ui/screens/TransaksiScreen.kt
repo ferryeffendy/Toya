@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -34,6 +34,7 @@ import com.example.data.entity.Produk
 import com.example.data.entity.TransaksiDetail
 import com.example.ui.components.ToyaAdaptiveTabPillRow
 import com.example.ui.components.ToyaTabPillItem
+import com.example.ui.components.toyaAmbientWaterGlow
 import com.example.ui.icons.IconixtoIcons
 import com.example.ui.icons.PointOfSale
 import com.example.ui.icons.ReceiptLong
@@ -126,13 +127,19 @@ fun TransaksiScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .toyaAmbientWaterGlow(
+                topYFraction = 0f,
+                primaryLightAlpha = 0.065f,
+                primaryDarkAlpha = 0.12f,
+                cyanLightAlpha = 0.045f,
+                cyanDarkAlpha = 0.08f
+            )
             .imePadding()
             .testTag("transaksi_screen")
     ) {
         // Tab Switcher terpusat di bawah shared TopAppBar MainActivity
         Surface(
-            color = MaterialTheme.colorScheme.background,
+            color = Color.Transparent,
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight(),
@@ -149,7 +156,7 @@ fun TransaksiScreen(
                         .fillMaxWidth()
                         .widthIn(max = ToyaBreakpoint.contentMaxWidth)
                         .wrapContentHeight()
-                        .padding(horizontal = ToyaSpacing.pageHorizontal, vertical = 8.dp)
+                        .padding(horizontal = ToyaSpacing.pageHorizontal, vertical = 5.dp)
                 ) {
                     val catatTabLabel = stringResource(R.string.tx_tab_catat_nota)
                     val riwayatTabLabel = stringResource(R.string.tx_tab_riwayat_count, activeTransaksiCount)

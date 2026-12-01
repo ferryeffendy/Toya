@@ -172,7 +172,8 @@ fun ToyaAdaptiveTabPillRow(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = ToyaSpacing.pageHorizontal,
-    verticalPadding: Dp = 6.dp
+    verticalPadding: Dp = 6.dp,
+    tonalSecondary: Boolean = false
 ) {
     if (items.isEmpty()) return
 
@@ -180,6 +181,7 @@ fun ToyaAdaptiveTabPillRow(
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val baseLabelStyle = MaterialTheme.typography.labelMedium
+    val trackBgColor = if (tonalSecondary) toyaColors.surfaceContainerLow else toyaColors.surfaceContainer
 
     Box(
         modifier = modifier
@@ -188,7 +190,7 @@ fun ToyaAdaptiveTabPillRow(
     ) {
         Surface(
             shape = RoundedCornerShape(ToyaRadius.pill),
-            color = toyaColors.surfaceContainer,
+            color = trackBgColor,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -212,8 +214,8 @@ fun ToyaAdaptiveTabPillRow(
                 val itemGapPx = with(density) { itemGap.toPx() }
                 val innerHorizontalPadding = when {
                     items.size <= 2 -> 12.dp
-                    isDenseBar && availableWidth < 360.dp -> 4.dp
-                    isDenseBar -> 5.dp
+                    isDenseBar && availableWidth < 340.dp -> 4.dp
+                    isDenseBar -> 5.5.dp
                     items.size >= 4 && availableWidth < 370.dp -> 4.dp
                     availableWidth < 340.dp -> 6.dp
                     availableWidth < 400.dp -> 8.dp
@@ -226,7 +228,7 @@ fun ToyaAdaptiveTabPillRow(
                     else -> 5.dp
                 }
                 val badgeHorizontalPadding = when {
-                    isDenseBar -> 4.5.dp
+                    isDenseBar -> 5.dp
                     items.size >= 4 && availableWidth < 365.dp -> 5.dp
                     else -> 6.dp
                 }
@@ -343,21 +345,23 @@ fun ToyaAdaptiveTabPillRow(
                             baseStateLabel
                         }
 
+                        val activeBg = if (tonalSecondary) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        }
+                        val activeFg = if (tonalSecondary) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onPrimary
+                        }
                         val containerColor by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                Color.Transparent
-                            },
+                            targetValue = if (isSelected) activeBg else Color.Transparent,
                             animationSpec = tween(160),
                             label = "tab_pill_bg"
                         )
                         val contentColor by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            targetValue = if (isSelected) activeFg else MaterialTheme.colorScheme.onSurfaceVariant,
                             animationSpec = tween(160),
                             label = "tab_pill_fg"
                         )
@@ -390,16 +394,21 @@ fun ToyaAdaptiveTabPillRow(
                             Surface(
                                 shape = shape,
                                 color = containerColor,
+                                border = if (tonalSecondary && isSelected) {
+                                    BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
+                                } else {
+                                    null
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 38.dp)
+                                    .heightIn(min = if (tonalSecondary) 34.dp else 38.dp)
                                     .clip(shape)
                                     .indication(interactionSource, LocalIndication.current)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(
                                         horizontal = innerHorizontalPadding,
-                                        vertical = 7.dp
+                                        vertical = if (tonalSecondary) 5.dp else 7.dp
                                     ),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center

@@ -12,6 +12,13 @@ object SyncBatchHelper {
     /** Batas operasi per WriteBatch agar responsif sekaligus jauh di bawah batas 500 operasi Firestore. */
     const val DEFAULT_BATCH_SIZE = 50
 
+    /**
+     * Batas konservatif WriteBatch untuk transaksi karyawan:
+     * Aturan Firestore memeriksa `pelanggan`, `produk`, dan `kurir` (maks 3 dokumen unik per nota)
+     * plus 1 dokumen `depot` bersama -> 1 + (5 * 3) = 16 akses dokumen (<= batas keras 20 per batch).
+     */
+    const val STAFF_TRANSAKSI_BATCH_SIZE = 5
+
     private val COLLECTION_PRIORITY: Map<String, Int> = mapOf(
         SyncCollections.PRODUK to 0,
         SyncCollections.KURIR to 1,
@@ -36,6 +43,22 @@ object SyncBatchHelper {
      */
     fun isOwnerOnlyCollection(collectionName: String): Boolean =
         collectionName in OWNER_ONLY_COLLECTIONS
+
+    /**
+     * Mengembalikan batas ukuran WriteBatch aman per koleksi dan peran.
+     */
+    fun maxBatchSizeFor(
+        collectionName: String,
+        role: DepotRole,
+        defaultMax: Int = DEFAULT_BATCH_SIZE
+    ): Int {
+        val safeDefault = defaultMax.coerceAtLeast(1)
+        return if (role == DepotRole.STAFF && collectionName == SyncCollections.TRANSAKSI) {
+            minOf(safeDefault, STAFF_TRANSAKSI_BATCH_SIZE)
+        } else {
+            safeDefault
+        }
+    }
 
     /**
      * Mengurutkan daftar antrean berdasarkan dependensi relasional koleksi:
@@ -75,21 +98,22 @@ object SyncBatchHelper {
 
     /**
      * Mempartisi daftar antrean terurut menjadi potongan-potongan homogen per koleksi dengan ukuran
-     * maksimal [maxBatchSize] agar urutan dependensi antar koleksi tetap terjaga ketat.
+     * maksimal aman sesuai [role] dan [maxBatchSize] agar urutan dependensi dan kuota rules terjaga.
      */
     fun partitionIntoBatches(
         orderedItems: List<PendingSyncEntity>,
-        maxBatchSize: Int = DEFAULT_BATCH_SIZE
+        maxBatchSize: Int = DEFAULT_BATCH_SIZE,
+        role: DepotRole = DepotRole.OWNER
     ): List<List<PendingSyncEntity>> {
         if (orderedItems.isEmpty()) return emptyList()
-        val safeMax = maxBatchSize.coerceAtLeast(1)
         val result = mutableListOf<List<PendingSyncEntity>>()
         var currentBatch = mutableListOf<PendingSyncEntity>()
         var currentCollection: String? = null
 
         for (item in orderedItems) {
             val collectionChanged = currentCollection != null && currentCollection != item.collectionName
-            if (collectionChanged || currentBatch.size >= safeMax) {
+            val activeLimit = maxBatchSizeFor(currentCollection ?: item.collectionName, role, maxBatchSize)
+            if (collectionChanged || currentBatch.size >= activeLimit) {
                 result.add(currentBatch)
                 currentBatch = mutableListOf()
             }

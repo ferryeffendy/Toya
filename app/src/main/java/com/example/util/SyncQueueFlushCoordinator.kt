@@ -3,6 +3,7 @@ package com.example.util
 import android.content.Context
 import com.example.R
 import com.example.data.database.AppDatabase
+import com.example.data.entity.FailedSyncEntity
 import com.example.data.entity.PendingSyncEntity
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -139,6 +140,7 @@ internal class SyncQueueFlushCoordinator(
                         }
                     }
                     db.pendingSyncDao().removeIfNotNewer(item.collectionName, item.syncId, item.updatedAt)
+                    db.failedSyncDao().remove(item.collectionName, item.syncId)
                     permissionDeniedAttempts.remove(itemKey)
                     anyWriteSucceeded = true
 
@@ -156,6 +158,18 @@ internal class SyncQueueFlushCoordinator(
                         code == FirebaseFirestoreException.Code.OUT_OF_RANGE ||
                         code == FirebaseFirestoreException.Code.DATA_LOSS
                     ) {
+                        db.failedSyncDao().upsert(
+                            FailedSyncEntity(
+                                collectionName = item.collectionName,
+                                syncId = item.syncId,
+                                operation = item.operation,
+                                updatedAt = item.updatedAt,
+                                failedAt = System.currentTimeMillis(),
+                                errorCode = code.name,
+                                errorMessage = e.message.orEmpty().take(300),
+                                attempts = 1
+                            )
+                        )
                         db.pendingSyncDao().removeIfNotNewer(item.collectionName, item.syncId, item.updatedAt)
                         permissionDeniedAttempts.remove(itemKey)
                         lastError = e
@@ -175,7 +189,7 @@ internal class SyncQueueFlushCoordinator(
                 }
             }
 
-            val batches = SyncBatchHelper.partitionIntoBatches(allowedOrdered)
+            val batches = SyncBatchHelper.partitionIntoBatches(allowedOrdered, role = targetRole)
             var processedCount = staffBlockedItems.size
 
             batchLoop@ for (batchItems in batches) {
@@ -254,6 +268,7 @@ internal class SyncQueueFlushCoordinator(
                         }
                     }
                     pendingSyncSupport.removePendingInBatches(prepared.map { it.first })
+                    db.failedSyncDao().removeByCollectionAndSyncIds(colName, prepared.map { it.first.syncId })
                     prepared.forEach { (item, _) ->
                         permissionDeniedAttempts.remove("${item.collectionName}:${item.syncId}")
                     }
@@ -284,20 +299,51 @@ internal class SyncQueueFlushCoordinator(
                 }
             }
 
-            if (skippedPermissionItems.isNotEmpty() && (anyWriteSucceeded || targetRole == DepotRole.OWNER)) {
+            val shouldPromotePermissionDenied = if (skippedPermissionItems.isEmpty()) {
+                false
+            } else if (anyWriteSucceeded || targetRole == DepotRole.OWNER) {
+                true
+            } else if (targetRole == DepotRole.STAFF) {
+                val stillActiveStaff = try {
+                    onRecheckStaffConnection()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    AppLogger.w(TAG, "Staff membership recheck failed: ${e.message}")
+                    false
+                }
+                stillActiveStaff && !isTerminalBlockingStatus(state.value.status)
+            } else {
+                false
+            }
+
+            if (shouldPromotePermissionDenied) {
                 for (badKey in skippedPermissionItems) {
                     val attempts = (permissionDeniedAttempts[badKey] ?: 0) + 1
                     permissionDeniedAttempts[badKey] = attempts
                     if (attempts >= 3) {
                         val parts = badKey.split(":", limit = 2)
                         if (parts.size == 2) {
-                            AppLogger.w(TAG, "Dropped blocked sync item after $attempts PERMISSION_DENIED attempts: $badKey")
+                            val pendingItem = db.pendingSyncDao().getByKey(parts[0], parts[1])
+                            db.failedSyncDao().upsert(
+                                FailedSyncEntity(
+                                    collectionName = parts[0],
+                                    syncId = parts[1],
+                                    operation = pendingItem?.operation ?: SyncOperations.UPSERT,
+                                    updatedAt = pendingItem?.updatedAt ?: System.currentTimeMillis(),
+                                    failedAt = System.currentTimeMillis(),
+                                    errorCode = FirebaseFirestoreException.Code.PERMISSION_DENIED.name,
+                                    errorMessage = lastPermissionError?.message.orEmpty().take(300),
+                                    attempts = attempts
+                                )
+                            )
+                            AppLogger.w(TAG, "Moved blocked sync item to failed_sync after $attempts PERMISSION_DENIED attempts: $badKey")
                             db.pendingSyncDao().remove(parts[0], parts[1])
                         }
                         permissionDeniedAttempts.remove(badKey)
                     }
                 }
-            } else if (!anyWriteSucceeded && lastPermissionError != null && targetRole == DepotRole.STAFF) {
+            } else if (!anyWriteSucceeded && lastPermissionError != null && targetRole == DepotRole.STAFF && skippedPermissionItems.isEmpty()) {
                 scope.launch { onRecheckStaffConnection() }
             }
 

@@ -115,6 +115,7 @@ internal object RealtimeSyncEngineSupport {
             db.kurirDao().deleteAll()
             db.produkDao().deleteAll()
             db.pendingSyncDao().deleteAll()
+            db.failedSyncDao().deleteAll()
         }
         listenerManager.clearCachedSnapshots()
         clearAllDeltaCursors()
@@ -134,8 +135,9 @@ internal object RealtimeSyncEngineSupport {
     ): Job = scope.launch {
         combine(
             db.pendingSyncDao().observeAllPending(),
+            db.failedSyncDao().observeAllFailed(),
             profileStore.pendingSyncFlow
-        ) { pendingItems, hasProfilePending ->
+        ) { pendingItems, failedItems, hasProfilePending ->
             val role = activeRoleProvider()
             val breakdown = LinkedHashMap<String, Int>()
             for (item in pendingItems) {
@@ -144,9 +146,14 @@ internal object RealtimeSyncEngineSupport {
             if (hasProfilePending && role == DepotRole.OWNER) {
                 breakdown[SyncCollections.PROFIL] = 1
             }
+            val failedBreakdown = LinkedHashMap<String, Int>()
+            for (item in failedItems) {
+                failedBreakdown[item.collectionName] = (failedBreakdown[item.collectionName] ?: 0) + 1
+            }
             val totalCount = pendingItems.size + (if (hasProfilePending && role == DepotRole.OWNER) 1 else 0)
-            totalCount to breakdown.toMap()
-        }.collect { (count, breakdown) ->
+            Triple(totalCount, breakdown.toMap(), failedItems.size to failedBreakdown.toMap())
+        }.collect { (count, breakdown, failedPair) ->
+            val (failedCount, failedBreakdown) = failedPair
             val isOnline = checkIsOnline()
             val isOfflineLocal = isOfflineLocalSession()
             val depotId = activeDepotIdProvider()
@@ -158,12 +165,15 @@ internal object RealtimeSyncEngineSupport {
                     isTerminalBlockingStatus(it.status) -> it.status
                     !isOnline -> SyncConnectionStatus.OFFLINE
                     count > 0 -> SyncConnectionStatus.SYNCING
+                    failedCount > 0 -> SyncConnectionStatus.ERROR
                     depotId.isNotBlank() && listenerManager.collectionListeners.isNotEmpty() -> SyncConnectionStatus.LIVE
                     else -> it.status
                 }
                 it.copy(
                     pendingCount = count,
                     pendingByCollection = breakdown,
+                    failedCount = failedCount,
+                    failedByCollection = failedBreakdown,
                     isOnline = isOnline,
                     status = nextStatus,
                     activeListenerCount = listenerManager.collectionListeners.size,

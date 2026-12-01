@@ -146,7 +146,6 @@ fun PelangganFormDialog(
 
     ToyaFormBottomSheet(
         title = title,
-        subtitle = stringResource(R.string.pelanggan_form_subtitle_simple),
         headerIconContent = {
             HydroCustomerDropIcon(
                 tint = MaterialTheme.colorScheme.primary,

@@ -77,7 +77,7 @@ internal object RoAndCipStateHelper {
                     wasLegacyAliasRemapped
                 )
             val resolvedGpd = when {
-                shouldRefreshStaleGpd -> matchedSpec!!.gpdPerUnit.toString()
+                matchedSpec != null && shouldRefreshStaleGpd -> matchedSpec.gpdPerUnit.toString()
                 savedGpd.isNotBlank() -> savedGpd
                 matchedSpec != null -> matchedSpec.gpdPerUnit.toString()
                 savedPresetId != null -> RoMembraneCalculator.findPresetById(savedPresetId)?.gpdPerUnit?.toString() ?: "2600"

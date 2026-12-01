@@ -78,6 +78,24 @@ class ToyaViewModel(
         }
     }
 
+    fun markFirstRunTourCompleted(completed: Boolean = true) {
+        viewModelScope.launch {
+            sharedDeps.appPreferencesRepository.setFirstRunTourCompleted(completed)
+        }
+    }
+
+    fun toggleHelpChecklistStep(stepId: String) {
+        viewModelScope.launch {
+            sharedDeps.appPreferencesRepository.toggleHelpChecklistStep(stepId)
+        }
+    }
+
+    fun markHelpChecklistStepDone(stepId: String) {
+        viewModelScope.launch {
+            sharedDeps.appPreferencesRepository.markHelpChecklistStepDone(stepId)
+        }
+    }
+
     val currentScreen: StateFlow<ToyaScreen> = sharedDeps.currentScreen
     val snackbarEvent: StateFlow<ToyaSnackbarEvent?> = sharedDeps.snackbarEvent
     val snackbarMessage: StateFlow<String?> = sharedDeps.snackbarMessage
@@ -321,6 +339,24 @@ class ToyaViewModel(
                 sharedDeps.setBusyOverlay(false)
             }
             onResult(remaining)
+        }
+    }
+
+    fun retryFailedSyncItems() {
+        viewModelScope.launch {
+            val count = syncEngine.retryFailedSyncItems()
+            if (count > 0) {
+                showSnackbar(sharedDeps.appString(R.string.sync_failed_retried_snackbar, count))
+            }
+        }
+    }
+
+    fun dismissFailedSyncItems() {
+        viewModelScope.launch {
+            val count = syncEngine.dismissFailedSyncItems()
+            if (count > 0) {
+                showSnackbar(sharedDeps.appString(R.string.sync_failed_dismissed_snackbar, count))
+            }
         }
     }
 

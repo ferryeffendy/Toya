@@ -24,6 +24,7 @@ fun resolvePengeluaranCategoryColor(
     return when (CategoryIconResolver.resolvePengeluaranIconType(kategori, namaItem)) {
         PengeluaranIconType.LISTRIK_AIR -> toyaColors.info
         PengeluaranIconType.FILTER_MEMBRAN -> MaterialTheme.colorScheme.primary
+        PengeluaranIconType.TUTUP_GALON -> toyaColors.waterCyan
         PengeluaranIconType.TUTUP_TISU_GALON -> toyaColors.success
         PengeluaranIconType.BENSIN_TRANSPORT -> toyaColors.warning
         PengeluaranIconType.PERAWATAN -> MaterialTheme.colorScheme.tertiary
@@ -44,6 +45,7 @@ fun resolvePengeluaranCategoryContainerColor(
     return when (CategoryIconResolver.resolvePengeluaranIconType(kategori, namaItem)) {
         PengeluaranIconType.LISTRIK_AIR -> toyaColors.infoContainer
         PengeluaranIconType.FILTER_MEMBRAN -> MaterialTheme.colorScheme.primaryContainer
+        PengeluaranIconType.TUTUP_GALON -> toyaColors.pastelBlueCard
         PengeluaranIconType.TUTUP_TISU_GALON -> toyaColors.successContainer
         PengeluaranIconType.BENSIN_TRANSPORT -> toyaColors.warningContainer
         PengeluaranIconType.PERAWATAN -> MaterialTheme.colorScheme.tertiaryContainer
@@ -64,6 +66,7 @@ fun resolvePengeluaranCategoryOnContainerColor(
     return when (CategoryIconResolver.resolvePengeluaranIconType(kategori, namaItem)) {
         PengeluaranIconType.LISTRIK_AIR -> toyaColors.onInfoContainer
         PengeluaranIconType.FILTER_MEMBRAN -> MaterialTheme.colorScheme.onPrimaryContainer
+        PengeluaranIconType.TUTUP_GALON -> toyaColors.onPastelCard
         PengeluaranIconType.TUTUP_TISU_GALON -> toyaColors.onSuccessContainer
         PengeluaranIconType.BENSIN_TRANSPORT -> toyaColors.onWarningContainer
         PengeluaranIconType.PERAWATAN -> MaterialTheme.colorScheme.onTertiaryContainer
@@ -82,6 +85,7 @@ fun PengeluaranCategoryIcon(
     when (CategoryIconResolver.resolvePengeluaranIconType(kategori, namaItem)) {
         PengeluaranIconType.LISTRIK_AIR -> HydroElectricityWaterIcon(tint = tint, modifier = modifier)
         PengeluaranIconType.FILTER_MEMBRAN -> HydroFilterCartridgeIcon(tint = tint, modifier = modifier)
+        PengeluaranIconType.TUTUP_GALON -> HydroGalonCapSealIcon(tint = tint, modifier = modifier)
         PengeluaranIconType.TUTUP_TISU_GALON -> HydroGalonCapSealIcon(tint = tint, modifier = modifier)
         PengeluaranIconType.BENSIN_TRANSPORT -> HydroFuelPumpIcon(tint = tint, modifier = modifier)
         PengeluaranIconType.PERAWATAN -> HydroMaintenanceWrenchIcon(tint = tint, modifier = modifier)

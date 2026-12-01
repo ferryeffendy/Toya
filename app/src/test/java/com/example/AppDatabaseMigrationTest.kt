@@ -195,7 +195,8 @@ class AppDatabaseMigrationTest {
                 AppDatabase.MIGRATION_21_22,
                 AppDatabase.MIGRATION_22_23,
                 AppDatabase.MIGRATION_23_24,
-                AppDatabase.MIGRATION_24_25
+                AppDatabase.MIGRATION_24_25,
+                AppDatabase.MIGRATION_25_26
             )
             .allowMainThreadQueries()
             .build()
@@ -249,7 +250,8 @@ class AppDatabaseMigrationTest {
                 AppDatabase.MIGRATION_21_22,
                 AppDatabase.MIGRATION_22_23,
                 AppDatabase.MIGRATION_23_24,
-                AppDatabase.MIGRATION_24_25
+                AppDatabase.MIGRATION_24_25,
+                AppDatabase.MIGRATION_25_26
             )
             .allowMainThreadQueries()
             .build()
@@ -337,7 +339,8 @@ class AppDatabaseMigrationTest {
                 AppDatabase.MIGRATION_21_22,
                 AppDatabase.MIGRATION_22_23,
                 AppDatabase.MIGRATION_23_24,
-                AppDatabase.MIGRATION_24_25
+                AppDatabase.MIGRATION_24_25,
+                AppDatabase.MIGRATION_25_26
             )
             .allowMainThreadQueries()
             .build()
@@ -551,7 +554,8 @@ class AppDatabaseMigrationTest {
                 AppDatabase.MIGRATION_21_22,
                 AppDatabase.MIGRATION_22_23,
                 AppDatabase.MIGRATION_23_24,
-                AppDatabase.MIGRATION_24_25
+                AppDatabase.MIGRATION_24_25,
+                AppDatabase.MIGRATION_25_26
             )
             .allowMainThreadQueries()
             .build()
@@ -619,7 +623,8 @@ class AppDatabaseMigrationTest {
                 AppDatabase.MIGRATION_21_22,
                 AppDatabase.MIGRATION_22_23,
                 AppDatabase.MIGRATION_23_24,
-                AppDatabase.MIGRATION_24_25
+                AppDatabase.MIGRATION_24_25,
+                AppDatabase.MIGRATION_25_26
             )
             .allowMainThreadQueries()
             .build()
@@ -658,7 +663,8 @@ class AppDatabaseMigrationTest {
                 AppDatabase.MIGRATION_21_22,
                 AppDatabase.MIGRATION_22_23,
                 AppDatabase.MIGRATION_23_24,
-                AppDatabase.MIGRATION_24_25
+                AppDatabase.MIGRATION_24_25,
+                AppDatabase.MIGRATION_25_26
             )
             .allowMainThreadQueries()
             .build()
@@ -807,7 +813,7 @@ class AppDatabaseMigrationTest {
         helperDbV23.close()
 
         val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-            .addMigrations(AppDatabase.MIGRATION_23_24, AppDatabase.MIGRATION_24_25)
+            .addMigrations(AppDatabase.MIGRATION_23_24, AppDatabase.MIGRATION_24_25, AppDatabase.MIGRATION_25_26)
             .allowMainThreadQueries()
             .build()
         roomDb = db
@@ -865,7 +871,8 @@ class AppDatabaseMigrationTest {
                 AppDatabase.MIGRATION_21_22,
                 AppDatabase.MIGRATION_22_23,
                 AppDatabase.MIGRATION_23_24,
-                AppDatabase.MIGRATION_24_25
+                AppDatabase.MIGRATION_24_25,
+                AppDatabase.MIGRATION_25_26
             )
             .allowMainThreadQueries()
             .build()
@@ -982,5 +989,104 @@ class AppDatabaseMigrationTest {
         )
         val editedLunas = requireNotNull(repo.getTransaksiDetailById(lunasId)).transaksi
         assertEquals(newDate, editedLunas.tanggalBayar)
+    }
+
+    @Test
+    fun `migration 25 to 26 creates failed_sync table, normalizes transaksi status casing, and supports index-friendly queries`() = runBlocking {
+        createV13DatabaseWithExistingData()
+
+        val helperDbV25 = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(dbName)
+                .callback(object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(25) {
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {}
+                    override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                        val migrations = listOf(
+                            AppDatabase.MIGRATION_13_14,
+                            AppDatabase.MIGRATION_14_15,
+                            AppDatabase.MIGRATION_15_16,
+                            AppDatabase.MIGRATION_16_17,
+                            AppDatabase.MIGRATION_17_18,
+                            AppDatabase.MIGRATION_18_19,
+                            AppDatabase.MIGRATION_19_20,
+                            AppDatabase.MIGRATION_20_21,
+                            AppDatabase.MIGRATION_21_22,
+                            AppDatabase.MIGRATION_22_23,
+                            AppDatabase.MIGRATION_23_24,
+                            AppDatabase.MIGRATION_24_25
+                        )
+                        var current = oldVersion
+                        for (m in migrations) {
+                            if (m.startVersion == current && m.endVersion <= newVersion) {
+                                m.migrate(db)
+                                current = m.endVersion
+                            }
+                        }
+                    }
+                })
+                .build()
+        )
+        helperDbV25.writableDatabase.use { sdb ->
+            sdb.execSQL(
+                "INSERT INTO `transaksi` (`id`, `tanggal`, `id_pelanggan`, `id_kurir`, `id_produk`, `jumlah`, `harga_satuan`, `total_harga`, `total_komisi`, `metode_bayar`, `status`, `uangMuka`, `sisaKasbon`, `tanggalBayar`, `updatedAt`, `syncId`, `isDeleted`, `deletedBy`) " +
+                    "VALUES (2, 1700000001000, 1, NULL, 1, 2, 6000.0, 12000.0, 0.0, '-', 'kasbon', 0, 12000, NULL, 1700000001000, 'tx_v25_kasbon', 0, NULL)"
+            )
+            sdb.execSQL(
+                "INSERT INTO `transaksi` (`id`, `tanggal`, `id_pelanggan`, `id_kurir`, `id_produk`, `jumlah`, `harga_satuan`, `total_harga`, `total_komisi`, `metode_bayar`, `status`, `uangMuka`, `sisaKasbon`, `tanggalBayar`, `updatedAt`, `syncId`, `isDeleted`, `deletedBy`) " +
+                    "VALUES (3, 1700000002000, 1, NULL, 1, 1, 6000.0, 6000.0, 0.0, 'Cash', 'LUNAS', 0, 0, 1700000002000, 1700000002000, 'tx_v25_lunas', 0, NULL)"
+            )
+            sdb.execSQL(
+                "INSERT INTO `transaksi` (`id`, `tanggal`, `id_pelanggan`, `id_kurir`, `id_produk`, `jumlah`, `harga_satuan`, `total_harga`, `total_komisi`, `metode_bayar`, `status`, `uangMuka`, `sisaKasbon`, `tanggalBayar`, `updatedAt`, `syncId`, `isDeleted`, `deletedBy`) " +
+                    "VALUES (4, 1700000003000, 1, NULL, 1, 1, 6000.0, 6000.0, 0.0, 'Cash', 'dihapus', 0, 0, NULL, 1700000003000, 'tx_v25_del', 1, 'Pemilik')"
+            )
+        }
+        helperDbV25.close()
+
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
+            .addMigrations(AppDatabase.MIGRATION_25_26)
+            .allowMainThreadQueries()
+            .build()
+        roomDb = db
+
+        // 1. failed_sync table & index created
+        val tables = mutableSetOf<String>()
+        db.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE type = 'table'").use { cursor ->
+            while (cursor.moveToNext()) tables.add(cursor.getString(0))
+        }
+        assertTrue(tables.contains("failed_sync"))
+
+        val indices = mutableSetOf<String>()
+        db.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE type = 'index'").use { cursor ->
+            while (cursor.moveToNext()) indices.add(cursor.getString(0))
+        }
+        assertTrue(indices.contains("index_failed_sync_failedAt"))
+
+        // 2. transaksi.status casing normalized
+        val allTx = db.transaksiDao().getAllOnce().associateBy { it.syncId }
+        assertEquals("Kasbon", allTx["tx_v25_kasbon"]?.status)
+        assertEquals("Lunas", allTx["tx_v25_lunas"]?.status)
+        assertEquals("Dihapus", allTx["tx_v25_del"]?.status)
+
+        // 3. Index-friendly TransaksiDao queries match expected records
+        val unpaidByPelanggan = db.transaksiDao().getUnpaidByPelanggan(1)
+        assertEquals(listOf("tx_v25_kasbon"), unpaidByPelanggan.map { it.syncId })
+        assertEquals(1, db.transaksiDao().getAllUnpaidOnce().size)
+
+        // 4. FailedSyncDao CRUD works cleanly
+        db.failedSyncDao().upsert(
+            com.example.data.entity.FailedSyncEntity(
+                collectionName = SyncCollections.TRANSAKSI,
+                syncId = "tx_v25_kasbon",
+                operation = "UPSERT",
+                errorCode = "PERMISSION_DENIED",
+                errorMessage = "Rule rejected",
+                updatedAt = 1_700_000_004_000L,
+                failedAt = 1_700_000_005_000L
+            )
+        )
+        assertEquals(1, db.failedSyncDao().getFailedCount())
+        assertEquals("PERMISSION_DENIED", db.failedSyncDao().getAllFailed().first().errorCode)
+        db.failedSyncDao().remove(SyncCollections.TRANSAKSI, "tx_v25_kasbon")
+        assertEquals(0, db.failedSyncDao().getFailedCount())
     }
 }

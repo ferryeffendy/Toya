@@ -74,150 +74,157 @@ internal fun PengeluaranDateFilterRow(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val availableWidth = maxWidth
-            val availableWidthPx = with(density) { availableWidth.toPx() }
-            val gap = when {
-                availableWidth < 340.dp -> 3.dp
-                availableWidth < 400.dp -> 5.dp
-                else -> 6.dp
-            }
-            val innerHorizontal = when {
-                availableWidth < 340.dp -> 4.dp
-                availableWidth < 400.dp -> 6.dp
-                else -> 8.dp
-            }
-            val baseFontSize = 12.sp
-            val weights = remember {
-                PengeluaranDateFilter.entries.map { option ->
-                    when (option) {
-                        PengeluaranDateFilter.SEMUA -> 0.88f
-                        PengeluaranDateFilter.HARI_INI -> 0.96f
-                        PengeluaranDateFilter.MINGGU_INI -> 1.14f
-                        PengeluaranDateFilter.BULAN_INI -> 1.04f
-                        PengeluaranDateFilter.RENTANG -> 1.15f
-                    }
-                }
-            }
-            val totalWeight = remember { weights.sum() }
-            val totalGapsPx = with(density) { gap.toPx() * (PengeluaranDateFilter.entries.size - 1) }
-            val usableTrackPx = (availableWidthPx - totalGapsPx).coerceAtLeast(0f)
-            val innerPadPx = with(density) { (innerHorizontal * 2).toPx() }
-            val iconExtraPx = with(density) {
-                (if (availableWidth < 360.dp) 12.dp else 13.dp).toPx() + 3.dp.toPx()
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(gap),
-                verticalAlignment = Alignment.CenterVertically
+        Surface(
+            shape = RoundedCornerShape(ToyaRadius.pill),
+            color = toyaColors.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 3.dp, vertical = 2.dp)
             ) {
-                PengeluaranDateFilter.entries.forEachIndexed { idx, option ->
-                    val isSelected = selectedFilter == option
-                    val itemWeight = weights[idx]
-                    val labelText = stringResource(option.labelRes)
-
-                    val containerColor by animateColorAsState(
-                        targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            toyaColors.surfaceContainerLow
-                        },
-                        animationSpec = tween(160),
-                        label = "exp_date_bg"
-                    )
-                    val contentColor by animateColorAsState(
-                        targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        animationSpec = tween(160),
-                        label = "exp_date_fg"
-                    )
-
-                    val slotWidthPx = usableTrackPx * (itemWeight / totalWeight)
-                    val decorPx = innerPadPx + if (option == PengeluaranDateFilter.RENTANG) iconExtraPx else 0f
-                    val labelBudgetPx = (slotWidthPx - decorPx).toInt().coerceAtLeast(0)
-                    val initialFont = baseFontSize.value.coerceAtLeast(12f).sp
-                    val labelFontSize = remember(labelText, labelBudgetPx, initialFont, baseLabelStyle) {
-                        if (labelBudgetPx <= 0) {
-                            initialFont
-                        } else {
-                            var candidate = initialFont.value
-                            var step = 0
-                            while (candidate > 12f && step < 4) {
-                                val measured = textMeasurer.measure(
-                                    text = labelText,
-                                    style = baseLabelStyle.copy(
-                                        fontSize = candidate.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    constraints = Constraints(maxWidth = Int.MAX_VALUE)
-                                )
-                                if (measured.size.width <= labelBudgetPx) break
-                                candidate = (candidate - 0.5f).coerceAtLeast(12f)
-                                step++
-                            }
-                            candidate.sp
+                val availableWidth = maxWidth
+                val availableWidthPx = with(density) { availableWidth.toPx() }
+                val gap = when {
+                    availableWidth < 340.dp -> 2.dp
+                    availableWidth < 400.dp -> 3.dp
+                    else -> 4.dp
+                }
+                val innerHorizontal = when {
+                    availableWidth < 340.dp -> 4.dp
+                    availableWidth < 400.dp -> 6.dp
+                    else -> 8.dp
+                }
+                val baseFontSize = 12.sp
+                val weights = remember {
+                    PengeluaranDateFilter.entries.map { option ->
+                        when (option) {
+                            PengeluaranDateFilter.SEMUA -> 0.88f
+                            PengeluaranDateFilter.HARI_INI -> 0.96f
+                            PengeluaranDateFilter.MINGGU_INI -> 1.14f
+                            PengeluaranDateFilter.BULAN_INI -> 1.04f
+                            PengeluaranDateFilter.RENTANG -> 1.15f
                         }
                     }
+                }
+                val totalWeight = remember { weights.sum() }
+                val totalGapsPx = with(density) { gap.toPx() * (PengeluaranDateFilter.entries.size - 1) }
+                val usableTrackPx = (availableWidthPx - totalGapsPx).coerceAtLeast(0f)
+                val innerPadPx = with(density) { (innerHorizontal * 2).toPx() }
+                val iconExtraPx = with(density) {
+                    (if (availableWidth < 360.dp) 12.dp else 13.dp).toPx() + 3.dp.toPx()
+                }
 
-                    val shape = RoundedCornerShape(ToyaRadius.pill)
-                    Box(
-                        modifier = Modifier
-                            .weight(itemWeight)
-                            .heightIn(min = ToyaSize.touchTarget)
-                            .clip(shape)
-                            .semantics {
-                                this.selected = isSelected
-                            }
-                            .clickable(role = Role.RadioButton) { onSelectFilter(option) }
-                            .testTag("filter_date_${option.name.lowercase()}"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Surface(
-                            shape = shape,
-                            color = containerColor,
-                            border = if (isSelected) {
-                                null
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PengeluaranDateFilter.entries.forEachIndexed { idx, option ->
+                        val isSelected = selectedFilter == option
+                        val itemWeight = weights[idx]
+                        val labelText = stringResource(option.labelRes)
+
+                        val containerColor by animateColorAsState(
+                            targetValue = if (isSelected) {
+                                MaterialTheme.colorScheme.primary
                             } else {
-                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                Color.Transparent
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 36.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = innerHorizontal, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                if (option == PengeluaranDateFilter.RENTANG) {
-                                    Icon(
-                                        imageVector = IconixtoIcons.Linear.DateRange,
-                                        contentDescription = null,
-                                        tint = contentColor,
-                                        modifier = Modifier.size(if (availableWidth < 360.dp) 12.dp else 13.dp)
+                            animationSpec = tween(160),
+                            label = "exp_date_bg"
+                        )
+                        val contentColor by animateColorAsState(
+                            targetValue = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            animationSpec = tween(160),
+                            label = "exp_date_fg"
+                        )
+
+                        val slotWidthPx = usableTrackPx * (itemWeight / totalWeight)
+                        val decorPx = innerPadPx + if (option == PengeluaranDateFilter.RENTANG) iconExtraPx else 0f
+                        val labelBudgetPx = (slotWidthPx - decorPx).toInt().coerceAtLeast(0)
+                        val initialFont = baseFontSize.value.coerceAtLeast(12f).sp
+                        val labelFontSize = remember(labelText, labelBudgetPx, initialFont, baseLabelStyle) {
+                            if (labelBudgetPx <= 0) {
+                                initialFont
+                            } else {
+                                var candidate = initialFont.value
+                                var step = 0
+                                while (candidate > 12f && step < 4) {
+                                    val measured = textMeasurer.measure(
+                                        text = labelText,
+                                        style = baseLabelStyle.copy(
+                                            fontSize = candidate.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        constraints = Constraints(maxWidth = Int.MAX_VALUE)
                                     )
-                                    Spacer(modifier = Modifier.width(3.dp))
+                                    if (measured.size.width <= labelBudgetPx) break
+                                    candidate = (candidate - 0.5f).coerceAtLeast(12f)
+                                    step++
                                 }
-                                Text(
-                                    text = labelText,
-                                    style = baseLabelStyle.copy(
-                                        fontSize = labelFontSize,
-                                        lineHeight = (labelFontSize.value + 2f).sp
-                                    ),
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = contentColor,
-                                    maxLines = 2,
-                                    softWrap = true,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                candidate.sp
+                            }
+                        }
+
+                        val shape = RoundedCornerShape(ToyaRadius.pill)
+                        Box(
+                            modifier = Modifier
+                                .weight(itemWeight)
+                                .heightIn(min = ToyaSize.touchTarget)
+                                .clip(shape)
+                                .semantics {
+                                    this.selected = isSelected
+                                }
+                                .clickable(role = Role.RadioButton) { onSelectFilter(option) }
+                                .testTag("filter_date_${option.name.lowercase()}"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Surface(
+                                shape = shape,
+                                color = containerColor,
+                                shadowElevation = if (isSelected) 1.dp else 0.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 38.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = innerHorizontal, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    if (option == PengeluaranDateFilter.RENTANG) {
+                                        Icon(
+                                            imageVector = IconixtoIcons.Linear.DateRange,
+                                            contentDescription = null,
+                                            tint = contentColor,
+                                            modifier = Modifier.size(if (availableWidth < 360.dp) 12.dp else 13.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                    }
+                                    Text(
+                                        text = labelText,
+                                        style = baseLabelStyle.copy(
+                                            fontSize = labelFontSize,
+                                            lineHeight = (labelFontSize.value + 2f).sp
+                                        ),
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = contentColor,
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -343,12 +350,12 @@ internal fun PengeluaranCategoryFilterRow(
 
             val toyaColors = MaterialTheme.toyaColors
             val containerColor by animateColorAsState(
-                targetValue = if (isSelected) catContainer else toyaColors.surfaceContainerLow,
+                targetValue = if (isSelected) catContainer else toyaColors.surfaceContainerLowest,
                 animationSpec = tween(160),
                 label = "cat_pill_bg"
             )
             val contentColor by animateColorAsState(
-                targetValue = if (isSelected) catOnContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                targetValue = if (isSelected) catOnContainer else MaterialTheme.colorScheme.onSurface,
                 animationSpec = tween(160),
                 label = "cat_pill_fg"
             )
@@ -374,15 +381,16 @@ internal fun PengeluaranCategoryFilterRow(
             ) {
                 Surface(
                     shape = shape,
-                    color = if (isSelected) containerColor else toyaColors.surfaceContainerLowest,
+                    color = containerColor,
                     border = BorderStroke(
                         1.dp,
                         when {
                             isSelected && isAll -> MaterialTheme.colorScheme.primary
-                            isSelected -> accentColor.copy(alpha = 0.36f)
+                            isSelected -> accentColor.copy(alpha = 0.42f)
                             else -> MaterialTheme.colorScheme.outlineVariant
                         }
                     ),
+                    shadowElevation = if (isSelected) 1.dp else 0.dp,
                     modifier = Modifier.heightIn(min = 36.dp)
                 ) {
                     Row(
@@ -392,20 +400,20 @@ internal fun PengeluaranCategoryFilterRow(
                     ) {
                         if (isAll) {
                             HydroExpenseFlowIcon(
-                                tint = contentColor,
+                                tint = if (isSelected) contentColor else MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(16.dp)
                             )
                         } else {
                             PengeluaranCategoryIcon(
                                 kategori = cat,
-                                tint = contentColor,
+                                tint = if (isSelected) contentColor else accentColor,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
                         Text(
                             text = localizedExpenseCategoryLabel(cat),
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = contentColor,
                             maxLines = 1,
                             softWrap = false
@@ -416,7 +424,7 @@ internal fun PengeluaranCategoryFilterRow(
                                 color = when {
                                     isSelected && isAll -> MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f)
                                     isSelected -> accentColor.copy(alpha = 0.2f)
-                                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)
+                                    else -> toyaColors.surfaceContainerLow
                                 }
                             ) {
                                 Text(

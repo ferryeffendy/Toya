@@ -38,12 +38,14 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.entity.KasbonLog
 import com.example.ui.components.ToyaAdaptiveCurrencyText
+import com.example.ui.components.pureAzureHeroWaves
 import com.example.ui.icons.AddShoppingCart
 import com.example.ui.icons.IconixtoIcons
 import com.example.ui.icons.Payments
 import com.example.ui.icons.Print
 import com.example.ui.icons.ReceiptLong
 import com.example.ui.icons.Share
+import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
@@ -87,23 +89,25 @@ fun PelangganDetailKasbonTab(
     ) {
         // 1. Kartu Saldo Piutang & Aksi Kasbon
         item(key = "kasbon_summary_card") {
+            val waveAccent = if (hasDebt) MaterialTheme.colorScheme.error else toyaColors.success
             Surface(
-                shape = RoundedCornerShape(ToyaRadius.bentoCard),
-                color = toyaColors.surfaceContainerLowest,
+                shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
+                color = toyaColors.heroCardSurface,
                 border = BorderStroke(
-                    1.dp,
+                    ToyaCardDefaults.borderWidth,
                     if (hasDebt) {
-                        MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
+                        MaterialTheme.colorScheme.error.copy(alpha = 0.3f)
                     } else {
-                        MaterialTheme.colorScheme.outlineVariant
+                        toyaColors.success.copy(alpha = 0.25f)
                     }
                 ),
-                shadowElevation = 0.dp,
+                shadowElevation = ToyaCardDefaults.heroElevation,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .pureAzureHeroWaves(waveAccent)
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -159,16 +163,6 @@ fun PelangganDetailKasbonTab(
                         opticalPrefixSplit = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-
-                    if (!hasDebt) {
-                        Text(
-                            text = stringResource(R.string.pelanggan_detail_kasbon_zero_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
 
                     if (hasDebt) {
                         Button(
@@ -327,9 +321,10 @@ fun PelangganDetailKasbonTab(
         if (sortedLogs.isEmpty()) {
             item(key = "kasbon_logs_empty") {
                 Surface(
-                    shape = RoundedCornerShape(ToyaRadius.bentoCard),
+                    shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
                     color = toyaColors.surfaceContainerLowest,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+                    shadowElevation = ToyaCardDefaults.elevation,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Box(
@@ -362,9 +357,10 @@ fun PelangganDetailKasbonTab(
 private fun DetailKasbonLogItemCard(log: KasbonLog) {
     val toyaColors = MaterialTheme.toyaColors
     Surface(
-        shape = RoundedCornerShape(ToyaRadius.lg),
+        shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
         color = toyaColors.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = ToyaCardDefaults.elevation,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(

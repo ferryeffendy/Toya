@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,11 +12,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,12 +33,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.repository.ToyaThemeMode
 import com.example.ui.components.HydroCourierWaveIcon
 import com.example.ui.components.HydroGalonIcon
 import com.example.ui.components.HydroMaintenanceWrenchIcon
-import com.example.ui.icons.*
+import com.example.ui.icons.DarkMode
+import com.example.ui.icons.IconixtoIcons
+import com.example.ui.icons.LightMode
+import com.example.ui.icons.PhoneAndroid
+import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.toyaColors
@@ -57,82 +59,76 @@ fun SettingsOperationsCard(
     onOpenPerawatan: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val toyaColors = MaterialTheme.toyaColors
     Card(
-        shape = RoundedCornerShape(ToyaRadius.bentoCard),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.toyaColors.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
+        colors = CardDefaults.cardColors(containerColor = toyaColors.surfaceContainerLowest),
+        border = settingsCardBorder(),
+        elevation = CardDefaults.cardElevation(defaultElevation = ToyaCardDefaults.elevation),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SettingsMenuRow(
                 title = stringResource(R.string.settings_menu_produk_title),
-                subtitle = stringResource(R.string.settings_menu_produk_subtitle, produkCount),
-                iconColor = MaterialTheme.toyaColors.success,
-                iconContainerColor = MaterialTheme.toyaColors.successContainer,
-                iconContentColor = MaterialTheme.toyaColors.onSuccessContainer,
+                subtitle = "",
+                iconColor = MaterialTheme.colorScheme.primary,
+                iconContainerColor = toyaColors.pastelBlueCard,
+                iconContentColor = MaterialTheme.colorScheme.primary,
+                trailingCount = produkCount,
                 onClick = onOpenProduk,
                 modifier = Modifier.testTag("settings_nav_produk_button"),
                 iconContent = {
                     HydroGalonIcon(
-                        tint = MaterialTheme.toyaColors.onSuccessContainer,
-                        modifier = Modifier.size(24.dp)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             )
 
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
-            )
+            SettingsInsetDivider()
 
             SettingsMenuRow(
                 title = stringResource(R.string.settings_menu_kurir_title),
-                subtitle = stringResource(R.string.settings_menu_kurir_subtitle, kurirCount),
+                subtitle = "",
                 iconColor = MaterialTheme.colorScheme.primary,
-                iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                iconContainerColor = toyaColors.pastelBlueCard,
+                iconContentColor = MaterialTheme.colorScheme.primary,
+                trailingCount = kurirCount,
                 onClick = onOpenKurir,
                 modifier = Modifier.testTag("settings_nav_kurir_button"),
                 iconContent = {
                     HydroCourierWaveIcon(
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             )
 
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
-            )
+            SettingsInsetDivider()
 
+            val hasDueMaintenance = perawatanDueCount > 0
             SettingsMenuRow(
                 title = stringResource(R.string.settings_menu_perawatan_title),
-                subtitle = if (perawatanDueCount > 0) {
+                subtitle = if (hasDueMaintenance) {
                     stringResource(
                         R.string.settings_menu_perawatan_subtitle_alert,
                         perawatanTotalCount,
                         perawatanDueCount
                     )
                 } else {
-                    stringResource(
-                        R.string.settings_menu_perawatan_subtitle_normal,
-                        perawatanTotalCount
-                    )
+                    ""
                 },
-                iconColor = MaterialTheme.toyaColors.warning,
-                iconContainerColor = MaterialTheme.toyaColors.warningContainer,
-                iconContentColor = MaterialTheme.toyaColors.onWarningContainer,
+                iconColor = if (hasDueMaintenance) toyaColors.warning else toyaColors.success,
+                iconContainerColor = if (hasDueMaintenance) toyaColors.warningContainer else toyaColors.pastelGreenCard,
+                iconContentColor = if (hasDueMaintenance) toyaColors.onWarningContainer else toyaColors.success,
                 badgeCount = perawatanDueCount,
+                trailingCount = if (!hasDueMaintenance) perawatanTotalCount else null,
                 onClick = onOpenPerawatan,
                 modifier = Modifier.testTag("settings_nav_perawatan_button"),
                 iconContent = {
                     HydroMaintenanceWrenchIcon(
-                        tint = MaterialTheme.toyaColors.onWarningContainer,
-                        modifier = Modifier.size(22.dp)
+                        tint = if (hasDueMaintenance) toyaColors.onWarningContainer else toyaColors.success,
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             )
@@ -147,11 +143,22 @@ fun SettingsAppearanceCard(
     modifier: Modifier = Modifier
 ) {
     val toyaColors = MaterialTheme.toyaColors
+    val activeModeLabel = when (selectedMode) {
+        ToyaThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
+        ToyaThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
+        ToyaThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
+    }
+    val headerIcon = when (selectedMode) {
+        ToyaThemeMode.LIGHT -> IconixtoIcons.Linear.LightMode
+        ToyaThemeMode.DARK -> IconixtoIcons.Linear.DarkMode
+        ToyaThemeMode.SYSTEM -> IconixtoIcons.Linear.DarkMode
+    }
+
     Card(
-        shape = RoundedCornerShape(ToyaRadius.bentoCard),
+        shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
         colors = CardDefaults.cardColors(containerColor = toyaColors.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = settingsCardBorder(),
+        elevation = CardDefaults.cardElevation(defaultElevation = ToyaCardDefaults.elevation),
         modifier = modifier
             .fillMaxWidth()
             .testTag("card_settings_appearance")
@@ -159,50 +166,56 @@ fun SettingsAppearanceCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(44.dp)
+                SettingsIconSquircle(
+                    containerColor = toyaColors.pastelBlueCard,
+                    size = 38.dp,
+                    cornerRadius = ToyaRadius.pill
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = IconixtoIcons.Linear.Palette,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.settings_theme_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    Icon(
+                        imageVector = headerIcon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(19.dp)
                     )
+                }
+                Text(
+                    text = stringResource(R.string.settings_theme_title),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontSize = 15.sp,
+                        lineHeight = 20.sp
+                    ),
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    shape = RoundedCornerShape(ToyaRadius.pill),
+                    color = toyaColors.pastelBlueCard
+                ) {
                     Text(
-                        text = stringResource(R.string.settings_theme_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        text = activeModeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
 
             Surface(
-                shape = RoundedCornerShape(ToyaRadius.lg),
-                color = toyaColors.surfaceContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+                shape = RoundedCornerShape(ToyaRadius.pill),
+                color = toyaColors.surfaceContainerLow,
+                border = BorderStroke(0.85.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -246,7 +259,7 @@ fun SettingsAppearanceCard(
                         )
                         Surface(
                             onClick = { onSelectMode(mode) },
-                            shape = RoundedCornerShape(ToyaRadius.md),
+                            shape = RoundedCornerShape(ToyaRadius.pill),
                             color = pillContainerColor,
                             shadowElevation = if (isSelected) 1.dp else 0.dp,
                             modifier = Modifier
@@ -261,7 +274,7 @@ fun SettingsAppearanceCard(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                                    .padding(horizontal = 6.dp, vertical = 10.dp),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -271,7 +284,7 @@ fun SettingsAppearanceCard(
                                     tint = pillContentColor,
                                     modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(5.dp))
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelMedium,

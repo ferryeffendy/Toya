@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,6 +60,7 @@ import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
+import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
 import com.example.util.CrmFollowUpHelper
 import com.example.util.CrmLoyaltyTier
@@ -244,33 +246,36 @@ internal fun PelangganRankingTab(
                     Box(
                         modifier = Modifier
                             .heightIn(min = ToyaSize.touchTarget)
-                            .clip(RoundedCornerShape(ToyaRadius.sm))
-                            .clickable(role = Role.Button) {
+                            .clip(RoundedCornerShape(ToyaRadius.pill))
+                            .pressClickEffect(onClick = {
                                 val next = if (selectedSort == CrmRankingSort.GALON) {
                                     CrmRankingSort.OMZET
                                 } else {
                                     CrmRankingSort.GALON
                                 }
                                 selectedSortName = next.name
-                            }
+                            })
                             .testTag("btn_toggle_ranking_sort"),
                         contentAlignment = Alignment.Center
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(ToyaRadius.sm),
-                            color = toyaColors.surfaceContainerLow,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            shape = RoundedCornerShape(ToyaRadius.pill),
+                            color = toyaColors.pastelBlueCard,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                            ),
                             modifier = Modifier.heightIn(min = 34.dp)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Icon(
                                     imageVector = IconixtoIcons.Linear.Sort,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = toyaColors.onPastelCard,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Text(
@@ -281,7 +286,7 @@ internal fun PelangganRankingTab(
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = toyaColors.onPastelCard,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -316,9 +321,12 @@ internal fun PelangganRankingTab(
                     if (activeRankingSummary.top3SharePercent > 0 && activeRankingSummary.totalCustomers >= 2) {
                         Spacer(modifier = Modifier.width(6.dp))
                         Surface(
-                            shape = RoundedCornerShape(ToyaRadius.xs),
-                            color = toyaColors.surfaceContainerLow,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            shape = RoundedCornerShape(ToyaRadius.pill),
+                            color = toyaColors.pastelBlueCard,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                            ),
                             modifier = Modifier.testTag("ranking_top3_share_badge")
                         ) {
                             Text(
@@ -335,10 +343,10 @@ internal fun PelangganRankingTab(
                                 },
                                 style = ToyaNumericTypography.badgeCounter,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = toyaColors.onPastelCard,
                                 maxLines = 1,
                                 softWrap = false,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                             )
                         }
                     }
@@ -398,7 +406,6 @@ internal fun PelangganRankingTab(
             PelangganEmptyListState(
                 icon = IconixtoIcons.Linear.EmojiEvents,
                 title = stringResource(R.string.crm_ranking_empty_title),
-                subtitle = stringResource(R.string.crm_ranking_empty_subtitle),
                 secondaryActionTestTag = "btn_empty_reset_ranking",
                 onResetSearch = if (selectedPeriod != CrmRankingPeriod.SEMUA) {
                     { selectedPeriodName = CrmRankingPeriod.SEMUA.name }
@@ -414,14 +421,20 @@ internal fun PelangganRankingTab(
                 },
                 subtitle = if (searchQuery.isNotBlank()) {
                     stringResource(R.string.pelanggan_empty_search_subtitle, searchQuery.trim())
-                } else {
-                    stringResource(R.string.pelanggan_empty_filter_subtitle)
-                },
+                } else null,
                 secondaryActionTestTag = "btn_empty_reset_ranking",
                 onResetSearch = resetAllFilters
             )
         } else {
             val fallbackAddress = stringResource(R.string.crm_ranking_fallback_address)
+            val leaderMetric = remember(filteredRanking, selectedSort) {
+                val first = filteredRanking.firstOrNull()
+                if (selectedSort == CrmRankingSort.OMZET) {
+                    first?.totalOmzet?.coerceAtLeast(1.0) ?: 1.0
+                } else {
+                    first?.totalGalon?.toDouble()?.coerceAtLeast(1.0) ?: 1.0
+                }
+            }
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val columns = if (maxWidth >= ToyaBreakpoint.compactMax) 2 else 1
                 LazyVerticalGrid(
@@ -436,13 +449,29 @@ internal fun PelangganRankingTab(
                     horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
                     verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
                 ) {
+                    if (filteredRanking.size >= 3 && searchQuery.isBlank()) {
+                        item(key = "ranking_podium_hero", span = { GridItemSpan(maxLineSpan) }) {
+                            PelangganRankingPodiumHeroCard(
+                                topThree = filteredRanking.take(3),
+                                selectedSort = selectedSort,
+                                vipCount = activeRankingSummary.vipCount,
+                                onOpenDetail = onOpenDetail
+                            )
+                        }
+                    }
                     items(filteredRanking, key = { it.pelanggan.syncId }, contentType = { "ranking_customer_card" }) { entry ->
+                        val ratio = if (selectedSort == CrmRankingSort.OMZET) {
+                            (entry.totalOmzet / leaderMetric).toFloat().coerceIn(0.06f, 1f)
+                        } else {
+                            (entry.totalGalon.toDouble() / leaderMetric).toFloat().coerceIn(0.06f, 1f)
+                        }
                         PelangganRankingItemCard(
                             entry = entry,
                             selectedSort = selectedSort,
                             searchQuery = searchQuery,
                             kurirById = kurirById,
                             fallbackAddress = fallbackAddress,
+                            relativeScoreRatio = ratio,
                             onOpenDetail = onOpenDetail
                         )
                     }

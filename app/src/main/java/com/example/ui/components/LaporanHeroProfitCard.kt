@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,17 +24,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,7 +42,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.ui.icons.*
+import com.example.ui.icons.IconixtoIcons
+import com.example.ui.icons.Share
+import com.example.ui.icons.TrendingDown
+import com.example.ui.icons.TrendingUp
 import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaNumericTypography
@@ -55,9 +59,10 @@ import com.example.util.PreviousPeriodComparison
 import kotlin.math.roundToInt
 
 /**
- * Kartu Hero Laba/Rugi Bersih bergaya Pure Azure & Leaf (kartu putih bersih + aksen biru air),
- * dilengkapi tombol bagikan ringkas, lencana perbandingan periode sebelumnya,
- * chip rata-rata harian, serta visualisasi komposisi arus kas.
+ * Kartu Hero Laba/Rugi Bersih bergaya Pure Azure & Toska (menggunakan `heroCardSurface` +
+ * `pureAzureHeroWaves` yang konsisten dengan Dashboard & Pelanggan), dilengkapi tombol
+ * bagikan ringkas, lencana margin & perbandingan periode sebelumnya, metrik unit ekonomis
+ * (Laba/Galon & Rata-rata/Nota), serta bar komposisi arus kas teranimasi.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -71,13 +76,11 @@ fun LaporanHeroProfitCard(
 ) {
     val isProfit = summary.labaBersih >= 0.0
     val toyaColors = MaterialTheme.toyaColors
-    val azureTint = MaterialTheme.colorScheme.primary
-    val waveBack = azureTint.copy(alpha = 0.04f)
-    val waveFront = azureTint.copy(alpha = 0.075f)
+    val waveAccent = if (isProfit) MaterialTheme.colorScheme.primary else lossColor
+    val semanticAccent = if (isProfit) profitColor else lossColor
 
     val heroIconBg = if (isProfit) toyaColors.successContainer else MaterialTheme.colorScheme.errorContainer
-    val heroIconBorder = if (isProfit) profitColor.copy(alpha = 0.24f) else lossColor.copy(alpha = 0.24f)
-    val heroIconTint = if (isProfit) profitColor else lossColor
+    val heroIconBorder = semanticAccent.copy(alpha = 0.28f)
     val heroAmountColor = if (isProfit) MaterialTheme.colorScheme.onSurface else lossColor
     val subPanelBg = toyaColors.surfaceContainerLow
     val subPanelBorder = MaterialTheme.colorScheme.outlineVariant
@@ -85,48 +88,32 @@ fun LaporanHeroProfitCard(
     val statusContentColor = if (isProfit) toyaColors.onSuccessContainer else MaterialTheme.colorScheme.onErrorContainer
     val formattedMargin = FormatUtils.formatPercent(summary.marginLabaPersen)
 
+    val profitPerGalon = if (summary.totalGalon > 0) summary.labaBersih / summary.totalGalon.toDouble() else null
+    val avgPerNota = if (summary.filteredTx.isNotEmpty()) {
+        summary.totalOmzetPenjualan / summary.filteredTx.size.toDouble()
+    } else {
+        null
+    }
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .testTag("card_laporan_hero_profit"),
         shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
-        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(
+            ToyaCardDefaults.borderWidth,
+            waveAccent.copy(alpha = if (toyaColors.isDark) 0.34f else 0.22f)
+        ),
         shadowElevation = ToyaCardDefaults.heroElevation,
-        color = toyaColors.surfaceContainerLowest
+        color = toyaColors.heroCardSurface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .drawBehind {
-                    val w = size.width
-                    val h = size.height
-                    val backWave = Path().apply {
-                        moveTo(0f, h * 0.66f)
-                        cubicTo(
-                            w * 0.28f, h * 0.54f,
-                            w * 0.68f, h * 0.80f,
-                            w, h * 0.60f
-                        )
-                        lineTo(w, h)
-                        lineTo(0f, h)
-                        close()
-                    }
-                    drawPath(path = backWave, color = waveBack)
-                    val frontWave = Path().apply {
-                        moveTo(0f, h * 0.80f)
-                        cubicTo(
-                            w * 0.34f, h * 0.90f,
-                            w * 0.66f, h * 0.70f,
-                            w, h * 0.78f
-                        )
-                        lineTo(w, h)
-                        lineTo(0f, h)
-                        close()
-                    }
-                    drawPath(path = frontWave, color = waveFront)
-                }
+                .pureAzureHeroWaves(waveAccent)
                 .padding(16.dp)
         ) {
+            // Header: Icon Badge + Judul + Status Pill + Pintasan Bagikan
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
@@ -134,28 +121,51 @@ fun LaporanHeroProfitCard(
                 ToyaIconBadge(
                     containerColor = heroIconBg,
                     borderColor = heroIconBorder,
-                    size = 40.dp,
+                    size = 42.dp,
                     cornerRadius = ToyaRadius.sm
                 ) {
                     HydroReportChartIcon(
-                        tint = heroIconTint,
-                        modifier = Modifier.size(20.dp)
+                        tint = semanticAccent,
+                        modifier = Modifier.size(21.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (isProfit) {
-                            stringResource(R.string.laporan_profit_label)
-                        } else {
-                            stringResource(R.string.laporan_loss_label)
-                        },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = if (isProfit) {
+                                stringResource(R.string.laporan_profit_label)
+                            } else {
+                                stringResource(R.string.laporan_loss_label)
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(ToyaRadius.pill),
+                            color = statusContainerColor,
+                            border = BorderStroke(1.dp, heroIconBorder)
+                        ) {
+                            Text(
+                                text = if (isProfit) {
+                                    stringResource(R.string.laporan_surplus)
+                                } else {
+                                    stringResource(R.string.laporan_deficit)
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = statusContentColor,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                     Text(
                         text = stringResource(R.string.laporan_profit_desc),
                         style = MaterialTheme.typography.labelSmall,
@@ -179,6 +189,7 @@ fun LaporanHeroProfitCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            // Nominal Utama Laba/Rugi Bersih dengan Animasi Ticker
             AnimatedContent(
                 targetState = summary.labaBersih,
                 transitionSpec = {
@@ -200,93 +211,12 @@ fun LaporanHeroProfitCard(
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // Ringkasan Cepat 3 Kolom: Omzet Kotor, Total Pengeluaran, Total Galon Terjual
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(ToyaRadius.md),
-                    color = subPanelBg,
-                    border = BorderStroke(1.dp, subPanelBorder),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                        Text(
-                            text = stringResource(R.string.laporan_gross_revenue_label),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        ToyaAdaptiveCurrencyText(
-                            amount = summary.totalOmzetPenjualan,
-                            style = ToyaNumericTypography.metricCompact,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            minFontSize = 12.sp
-                        )
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(ToyaRadius.md),
-                    color = subPanelBg,
-                    border = BorderStroke(1.dp, subPanelBorder),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                        Text(
-                            text = stringResource(R.string.laporan_total_expense_label),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        ToyaAdaptiveCurrencyText(
-                            amount = summary.totalBebanKeluar,
-                            style = ToyaNumericTypography.metricCompact,
-                            fontWeight = FontWeight.Bold,
-                            color = lossColor,
-                            minFontSize = 12.sp
-                        )
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(ToyaRadius.md),
-                    color = subPanelBg,
-                    border = BorderStroke(1.dp, subPanelBorder),
-                    modifier = Modifier.weight(0.85f)
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                        Text(
-                            text = stringResource(R.string.laporan_sold_gallon_label),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(R.string.laporan_gallon_short_fmt, FormatUtils.formatNumber(summary.totalGalon)),
-                            style = ToyaNumericTypography.metricCompact,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
+            // Lencana Margin & Perbandingan Periode Sebelumnya
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Surface(
                     shape = RoundedCornerShape(ToyaRadius.pill),
@@ -301,25 +231,7 @@ fun LaporanHeroProfitCard(
                         ),
                         fontWeight = FontWeight.Bold,
                         color = statusContentColor,
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
-                    )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(ToyaRadius.pill),
-                    color = statusContainerColor,
-                    border = BorderStroke(1.dp, heroIconBorder)
-                ) {
-                    Text(
-                        text = if (isProfit) {
-                            stringResource(R.string.laporan_surplus)
-                        } else {
-                            stringResource(R.string.laporan_deficit)
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = statusContentColor,
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
 
@@ -369,7 +281,7 @@ fun LaporanHeroProfitCard(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             if (prevComparison.hasPreviousActivity) {
                                 Icon(
@@ -380,7 +292,7 @@ fun LaporanHeroProfitCard(
                                     },
                                     contentDescription = null,
                                     tint = deltaContentColor,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(13.dp)
                                 )
                             }
                             Text(
@@ -399,51 +311,134 @@ fun LaporanHeroProfitCard(
                 }
             }
 
-            if (prevComparison != null && prevComparison.periodDayCount > 1) {
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Ringkasan Cepat 3 Kolom: Omzet Kotor, Total Beban, Total Galon Terjual
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HeroMetricTile(
+                    label = stringResource(R.string.laporan_gross_revenue_label),
+                    backgroundColor = subPanelBg,
+                    borderColor = subPanelBorder,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    ToyaAdaptiveCurrencyText(
+                        amount = summary.totalOmzetPenjualan,
+                        style = ToyaNumericTypography.metricCompact,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        minFontSize = 12.sp
+                    )
+                }
+                HeroMetricTile(
+                    label = stringResource(R.string.laporan_total_expense_label),
+                    backgroundColor = subPanelBg,
+                    borderColor = subPanelBorder,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    ToyaAdaptiveCurrencyText(
+                        amount = summary.totalBebanKeluar,
+                        style = ToyaNumericTypography.metricCompact,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = lossColor,
+                        minFontSize = 12.sp
+                    )
+                }
+                HeroMetricTile(
+                    label = stringResource(R.string.laporan_sold_gallon_label),
+                    backgroundColor = toyaColors.pastelBlueCard,
+                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
+                    modifier = Modifier.weight(0.86f)
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.laporan_gallon_short_fmt,
+                            FormatUtils.formatNumber(summary.totalGalon)
+                        ),
+                        style = ToyaNumericTypography.metricCompact,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            // Metrik Unit Ekonomis (Laba/Galon & Rata-rata/Nota) + Rata-rata Harian (jika multi-hari)
+            val showUnitStrip = profitPerGalon != null || avgPerNota != null ||
+                (prevComparison != null && prevComparison.periodDayCount > 1)
+            if (showUnitStrip) {
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.testTag("row_laporan_daily_averages")
                 ) {
-                    val avgGalonFormatted = if (prevComparison.dailyAvgGalon >= 10.0) {
-                        FormatUtils.formatNumber(prevComparison.dailyAvgGalon.roundToInt())
-                    } else {
-                        String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f", prevComparison.dailyAvgGalon)
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = toyaColors.pastelBlueCard,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
-                    ) {
-                        Text(
-                            text = stringResource(R.string.laporan_daily_avg_galon, avgGalonFormatted),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = ToyaNumericFontFamily,
-                                fontFeatureSettings = "tnum"
+                    if (profitPerGalon != null) {
+                        HeroMicroPill(
+                            text = stringResource(
+                                R.string.laporan_unit_profit_per_galon,
+                                FormatUtils.formatRupiah(profitPerGalon)
                             ),
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            containerColor = if (profitPerGalon >= 0.0) {
+                                toyaColors.successContainer
+                            } else {
+                                MaterialTheme.colorScheme.errorContainer
+                            },
+                            borderColor = if (profitPerGalon >= 0.0) {
+                                profitColor.copy(alpha = 0.22f)
+                            } else {
+                                lossColor.copy(alpha = 0.22f)
+                            },
+                            textColor = if (profitPerGalon >= 0.0) {
+                                toyaColors.onSuccessContainer
+                            } else {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            }
                         )
                     }
-                    Surface(
-                        shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = toyaColors.pastelBlueCard,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
-                    ) {
-                        Text(
+                    if (avgPerNota != null) {
+                        HeroMicroPill(
+                            text = stringResource(
+                                R.string.laporan_unit_avg_per_nota,
+                                FormatUtils.formatRupiah(avgPerNota)
+                            ),
+                            containerColor = toyaColors.surfaceContainerLow,
+                            borderColor = subPanelBorder,
+                            textColor = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    if (prevComparison != null && prevComparison.periodDayCount > 1) {
+                        val avgGalonFormatted = if (prevComparison.dailyAvgGalon >= 10.0) {
+                            FormatUtils.formatNumber(prevComparison.dailyAvgGalon.roundToInt())
+                        } else {
+                            String.format(
+                                java.util.Locale.forLanguageTag("id-ID"),
+                                "%.1f",
+                                prevComparison.dailyAvgGalon
+                            )
+                        }
+                        HeroMicroPill(
+                            text = stringResource(R.string.laporan_daily_avg_galon, avgGalonFormatted),
+                            containerColor = toyaColors.pastelBlueCard,
+                            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                            textColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        HeroMicroPill(
                             text = stringResource(
                                 R.string.laporan_daily_avg_cash,
                                 FormatUtils.formatRupiah(prevComparison.dailyAvgKasMasuk)
                             ),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = ToyaNumericFontFamily,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            containerColor = toyaColors.pastelBlueCard,
+                            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                            textColor = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 }
@@ -451,15 +446,32 @@ fun LaporanHeroProfitCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            // Sub-Panel Komposisi Arus Kas Teranimasi
             val positiveProfit = summary.labaBersih.coerceAtLeast(0.0)
             val totalFlowBase = (positiveProfit + summary.totalPengeluaran + summary.totalKomisiKurir).coerceAtLeast(1.0)
-            val profitShare = (positiveProfit / totalFlowBase).toFloat().coerceIn(0f, 1f)
-            val opShare = (summary.totalPengeluaran / totalFlowBase).toFloat().coerceIn(0f, 1f)
-            val komisiShare = (summary.totalKomisiKurir / totalFlowBase).toFloat().coerceIn(0f, 1f)
+            val rawProfitShare = (positiveProfit / totalFlowBase).toFloat().coerceIn(0f, 1f)
+            val rawOpShare = (summary.totalPengeluaran / totalFlowBase).toFloat().coerceIn(0f, 1f)
+            val rawKomisiShare = (summary.totalKomisiKurir / totalFlowBase).toFloat().coerceIn(0f, 1f)
 
-            val profitPct = (profitShare * 100).roundToInt()
-            val opPct = (opShare * 100).roundToInt()
-            val komisiPct = (komisiShare * 100).roundToInt()
+            val animProfitShare by animateFloatAsState(
+                targetValue = rawProfitShare,
+                animationSpec = tween(420, easing = FastOutSlowInEasing),
+                label = "hero_profit_share"
+            )
+            val animOpShare by animateFloatAsState(
+                targetValue = rawOpShare,
+                animationSpec = tween(420, easing = FastOutSlowInEasing),
+                label = "hero_op_share"
+            )
+            val animKomisiShare by animateFloatAsState(
+                targetValue = rawKomisiShare,
+                animationSpec = tween(420, easing = FastOutSlowInEasing),
+                label = "hero_komisi_share"
+            )
+
+            val profitPct = (rawProfitShare * 100).roundToInt()
+            val opPct = (rawOpShare * 100).roundToInt()
+            val komisiPct = (rawKomisiShare * 100).roundToInt()
 
             Surface(
                 shape = RoundedCornerShape(ToyaRadius.lg),
@@ -476,7 +488,7 @@ fun LaporanHeroProfitCard(
                         Text(
                             text = stringResource(R.string.laporan_cashflow_title),
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
@@ -502,31 +514,35 @@ fun LaporanHeroProfitCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(8.dp)
+                            .height(10.dp)
                             .clip(RoundedCornerShape(ToyaRadius.pill))
-                            .background(toyaColors.waterTrack)
+                            .background(toyaColors.waterTrack),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        if (profitShare > 0.01f) {
+                        if (animProfitShare > 0.01f) {
                             Box(
                                 modifier = Modifier
-                                    .weight(profitShare.coerceAtLeast(0.03f))
-                                    .height(8.dp)
+                                    .weight(animProfitShare.coerceAtLeast(0.03f))
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(ToyaRadius.pill))
                                     .background(profitColor)
                             )
                         }
-                        if (opShare > 0.01f) {
+                        if (animOpShare > 0.01f) {
                             Box(
                                 modifier = Modifier
-                                    .weight(opShare.coerceAtLeast(0.03f))
-                                    .height(8.dp)
+                                    .weight(animOpShare.coerceAtLeast(0.03f))
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(ToyaRadius.pill))
                                     .background(lossColor)
                             )
                         }
-                        if (komisiShare > 0.01f) {
+                        if (animKomisiShare > 0.01f) {
                             Box(
                                 modifier = Modifier
-                                    .weight(komisiShare.coerceAtLeast(0.03f))
-                                    .height(8.dp)
+                                    .weight(animKomisiShare.coerceAtLeast(0.03f))
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(ToyaRadius.pill))
                                     .background(toyaColors.warning)
                             )
                         }
@@ -558,5 +574,60 @@ fun LaporanHeroProfitCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HeroMetricTile(
+    label: String,
+    backgroundColor: Color,
+    borderColor: Color,
+    modifier: Modifier = Modifier,
+    valueContent: @Composable () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(ToyaRadius.md),
+        color = backgroundColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = modifier
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            valueContent()
+        }
+    }
+}
+
+@Composable
+private fun HeroMicroPill(
+    text: String,
+    containerColor: Color,
+    borderColor: Color,
+    textColor: Color
+) {
+    Surface(
+        shape = RoundedCornerShape(ToyaRadius.pill),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = ToyaNumericFontFamily,
+                fontFeatureSettings = "tnum"
+            ),
+            fontWeight = FontWeight.SemiBold,
+            color = textColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+        )
     }
 }

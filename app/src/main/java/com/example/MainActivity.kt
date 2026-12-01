@@ -10,15 +10,12 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.view.WindowCompat
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -26,6 +23,7 @@ import com.example.data.repository.ToyaThemeMode
 import com.example.ui.navigation.ToyaAppShell
 import com.example.ui.screens.AuthScreen
 import com.example.ui.theme.ToyaTheme
+import com.example.util.AppCheckInitializer
 import com.example.util.OfflineSessionManager
 import com.example.viewmodel.LaporanViewModel
 import com.example.viewmodel.PelangganViewModel
@@ -61,6 +59,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        AppCheckInitializer.configureAppCheck(this, intent)
         // Evaluasi kondisi splash setelah super.onCreate agar ViewModel siap diakses
         splashScreen.setKeepOnScreenCondition {
             !splashTimeoutElapsed &&
@@ -89,14 +88,6 @@ class MainActivity : ComponentActivity() {
                 ToyaThemeMode.LIGHT -> false
             }
             ToyaTheme(darkTheme = isDarkTheme) {
-                val hostView = LocalView.current
-                if (!hostView.isInEditMode) {
-                    SideEffect {
-                        val insetsController = WindowCompat.getInsetsController(window, hostView)
-                        insetsController.isAppearanceLightStatusBars = !isDarkTheme
-                        insetsController.isAppearanceLightNavigationBars = !isDarkTheme
-                    }
-                }
                 val credentialManager = remember(this@MainActivity) {
                     CredentialManager.create(this@MainActivity)
                 }
@@ -140,7 +131,12 @@ class MainActivity : ComponentActivity() {
                         },
                         offlineSummary = offlineSummary,
                         lastSession = lastSession,
-                        credentialManager = credentialManager
+                        credentialManager = credentialManager,
+                        onToggleThemeMode = {
+                            viewModel.setThemeMode(
+                                if (isDarkTheme) ToyaThemeMode.LIGHT else ToyaThemeMode.DARK
+                            )
+                        }
                     )
                 } else {
                     val isOfflineMode = currentUser == null && isOfflineSessionActive

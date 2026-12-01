@@ -452,11 +452,11 @@ fun PerawatanWizardNavFooter(
 @Composable
 fun PerawatanWizardEmptyResultCard(
     title: String,
-    subtitle: String,
     ctaLabel: String,
     onCtaClick: () -> Unit,
     testTag: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    subtitle: String? = null
 ) {
     val toyaColors = MaterialTheme.toyaColors
     Surface(
@@ -496,12 +496,14 @@ fun PerawatanWizardEmptyResultCard(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { heading() }
             )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
             Button(
                 onClick = onCtaClick,
                 shape = RoundedCornerShape(ToyaRadius.pill),

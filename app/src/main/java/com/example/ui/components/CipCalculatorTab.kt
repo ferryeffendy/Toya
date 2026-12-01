@@ -315,7 +315,6 @@ fun CipCalculatorTab(
                                     } else {
                                         PerawatanWizardEmptyResultCard(
                                             title = stringResource(R.string.cip_wizard_empty_result_title),
-                                            subtitle = stringResource(R.string.cip_wizard_empty_result_subtitle),
                                             ctaLabel = stringResource(R.string.cip_wizard_empty_result_cta),
                                             onCtaClick = { currentStep = 1 },
                                             testTag = "card_cip_wizard_empty_result"

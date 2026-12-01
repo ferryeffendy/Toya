@@ -38,8 +38,10 @@ import com.example.data.entity.Kurir
 import com.example.data.entity.Pelanggan
 import com.example.data.entity.Produk
 import com.example.data.entity.TransaksiDetail
+import com.example.ui.components.ContactDeveloperBottomSheet
 import com.example.ui.components.DepotProfileEditSheet
 import com.example.ui.components.ImportJsonDialog
+import com.example.ui.components.SuperAdminSettingsEntryCard
 import com.example.ui.screens.settings.SettingsAboutCard
 import com.example.ui.screens.settings.SettingsAppearanceCard
 import com.example.ui.screens.settings.SettingsBackupCard
@@ -48,12 +50,17 @@ import com.example.ui.screens.settings.SettingsIdentityHeroCard
 import com.example.ui.screens.settings.SettingsOperationsCard
 import com.example.ui.screens.settings.SettingsPrivacyPolicyDialog
 import com.example.ui.screens.settings.SettingsSectionTitle
+import com.example.ui.screens.settings.SettingsSignOutButton
 import com.example.ui.screens.settings.SettingsSignOutDialog
+import com.example.ui.screens.settings.SettingsSupportCard
 import com.example.ui.screens.settings.SettingsSyncCard
 import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaSpacing
+import com.example.util.DeveloperSupportFormatter
 import com.example.util.ExportHelper
 import com.example.util.GoogleSignInHelper
+import com.example.util.SuperAdminConfig
+import com.example.util.SupportCategory
 import com.example.viewmodel.PelangganViewModel
 import com.example.viewmodel.PerawatanViewModel
 import com.example.viewmodel.ToyaScreen
@@ -108,6 +115,8 @@ fun SettingsScreen(
     var showDepotProfileSheet by remember { mutableStateOf(false) }
     var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var showContactDeveloperSheet by remember { mutableStateOf(false) }
+    var selectedContactCategory by remember { mutableStateOf(SupportCategory.BUG) }
 
     val depotProfile by viewModel.depotProfile.collectAsStateWithLifecycle()
     val hasPendingProfileSync by viewModel.hasPendingProfileSync.collectAsStateWithLifecycle()
@@ -121,6 +130,9 @@ fun SettingsScreen(
     val perawatanEvaluations by perawatanViewModel.allPerawatanEvaluations.collectAsStateWithLifecycle()
 
     val currentUser = remember(isOfflineMode) { if (isOfflineMode) null else Firebase.auth.currentUser }
+    val isSuperAdmin = remember(isOfflineMode, currentUser?.email, currentUser?.isEmailVerified) {
+        !isOfflineMode && SuperAdminConfig.isSuperAdminUser(currentUser)
+    }
     val isOwnerProfile = !isKaryawan && depotProfile.isOwnerRole()
     val perawatanDueCount = remember(perawatanEvaluations) {
         perawatanEvaluations.count { it.isReminderDue }
@@ -129,30 +141,38 @@ fun SettingsScreen(
         ExportHelper.getAutoBackupInfo(context)
     }
 
+    val triggerSignOut: () -> Unit = {
+        if (isOfflineMode) showExitOfflineDialog = true else showSignOutDialog = true
+    }
+
     val identitySection: @Composable () -> Unit = {
-        Column {
-            SettingsSectionTitle(stringResource(R.string.settings_section_identity))
-            Spacer(modifier = Modifier.height(8.dp))
-            SettingsIdentityHeroCard(
-                profile = depotProfile,
-                accountName = currentUser?.displayName,
-                accountEmail = currentUser?.email,
-                isOfflineMode = isOfflineMode,
-                hasPendingProfileSync = hasPendingProfileSync,
-                pelangganCount = effectivePelangganList.size,
-                produkCount = effectiveProdukList.size,
-                transaksiCount = effectiveTransaksiList.size,
-                onEditDepotProfile = { showDepotProfileSheet = true },
-                onCopyProfile = { summaryText ->
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    if (clipboard != null) {
-                        clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.settings_section_identity), summaryText))
-                        viewModel.showSnackbar(context.getString(R.string.depot_profile_copied_snackbar))
-                    }
-                },
-                onSignOutClick = {
-                    if (isOfflineMode) showExitOfflineDialog = true else showSignOutDialog = true
+        SettingsIdentityHeroCard(
+            profile = depotProfile,
+            accountName = currentUser?.displayName,
+            accountEmail = currentUser?.email,
+            isOfflineMode = isOfflineMode,
+            hasPendingProfileSync = hasPendingProfileSync,
+            pelangganCount = effectivePelangganList.size,
+            produkCount = effectiveProdukList.size,
+            transaksiCount = effectiveTransaksiList.size,
+            onEditDepotProfile = { showDepotProfileSheet = true },
+            onCopyProfile = { summaryText ->
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.settings_section_identity), summaryText))
+                    viewModel.showSnackbar(context.getString(R.string.depot_profile_copied_snackbar))
                 }
+            },
+            onSignOutClick = triggerSignOut
+        )
+    }
+
+    val superAdminSection: @Composable () -> Unit = {
+        Column {
+            SettingsSectionTitle(stringResource(R.string.settings_section_super_admin))
+            Spacer(modifier = Modifier.height(10.dp))
+            SuperAdminSettingsEntryCard(
+                onClick = { viewModel.navigateTo(ToyaScreen.SUPER_ADMIN) }
             )
         }
     }
@@ -160,7 +180,7 @@ fun SettingsScreen(
     val operationsSection: @Composable () -> Unit = {
         Column {
             SettingsSectionTitle(stringResource(R.string.settings_section_depot))
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             SettingsOperationsCard(
                 produkCount = effectiveProdukList.size,
                 kurirCount = effectiveKurirList.size,
@@ -176,7 +196,7 @@ fun SettingsScreen(
     val appearanceSection: @Composable () -> Unit = {
         Column {
             SettingsSectionTitle(stringResource(R.string.settings_section_appearance))
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             SettingsAppearanceCard(
                 selectedMode = appPreferences.themeMode,
                 onSelectMode = { mode -> viewModel.setThemeMode(mode) }
@@ -187,7 +207,7 @@ fun SettingsScreen(
     val syncSection: @Composable () -> Unit = {
         Column {
             SettingsSectionTitle(stringResource(R.string.settings_section_sync))
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             SettingsSyncCard(
                 syncState = syncState,
                 isOfflineMode = isOfflineMode,
@@ -224,7 +244,13 @@ fun SettingsScreen(
                     }
                 },
                 onRestoreFromCloudClick = { showRestoreCloudDialog = true },
-                onForcePushAllClick = { showForcePushCloudDialog = true }
+                onForcePushAllClick = { showForcePushCloudDialog = true },
+                onRetryFailedItems = if (!isOfflineMode && syncState.failedCount > 0) {
+                    { viewModel.retryFailedSyncItems() }
+                } else null,
+                onDismissFailedItems = if (!isOfflineMode && syncState.failedCount > 0) {
+                    { viewModel.dismissFailedSyncItems() }
+                } else null
             )
         }
     }
@@ -232,7 +258,7 @@ fun SettingsScreen(
     val backupSection: @Composable () -> Unit = {
         Column {
             SettingsSectionTitle(stringResource(R.string.settings_section_backup))
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             SettingsBackupCard(
                 autoBackupInfo = autoBackupInfo,
                 onExportJson = {
@@ -257,10 +283,34 @@ fun SettingsScreen(
         }
     }
 
+    val supportSection: @Composable () -> Unit = {
+        Column {
+            SettingsSectionTitle(stringResource(R.string.settings_section_support))
+            Spacer(modifier = Modifier.height(10.dp))
+            SettingsSupportCard(
+                onOpenContactDeveloper = { category ->
+                    selectedContactCategory = category
+                    showContactDeveloperSheet = true
+                },
+                onCopyDeveloperEmail = { email ->
+                    DeveloperSupportFormatter.copyToClipboard(
+                        context = context,
+                        label = context.getString(R.string.settings_contact_developer),
+                        text = email
+                    )
+                    viewModel.showSnackbar(context.getString(R.string.contact_dev_email_copied))
+                },
+                onOpenHelpCenter = {
+                    viewModel.navigateTo(ToyaScreen.HELP_CENTER)
+                }
+            )
+        }
+    }
+
     val aboutSection: @Composable () -> Unit = {
         Column {
             SettingsSectionTitle(stringResource(R.string.settings_section_about))
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             SettingsAboutCard(
                 isOfflineMode = isOfflineMode,
                 hasActiveUser = currentUser != null,
@@ -268,6 +318,13 @@ fun SettingsScreen(
                 onDeleteAccountClick = { showDeleteAccountDialog = true }
             )
         }
+    }
+
+    val signOutSection: @Composable () -> Unit = {
+        SettingsSignOutButton(
+            onClick = triggerSignOut,
+            modifier = Modifier.padding(top = 4.dp)
+        )
     }
 
     BoxWithConstraints(
@@ -283,24 +340,29 @@ fun SettingsScreen(
                     .padding(horizontal = ToyaSpacing.pageHorizontal)
                     .verticalScroll(rememberScrollState())
                     .padding(top = ToyaSpacing.pageTop, bottom = ToyaSpacing.listBottom),
-                horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.md),
+                horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.lg),
                 verticalAlignment = Alignment.Top
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(ToyaSpacing.md)
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     identitySection()
+                    if (isSuperAdmin) {
+                        superAdminSection()
+                    }
                     operationsSection()
                     appearanceSection()
                     aboutSection()
+                    signOutSection()
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(ToyaSpacing.md)
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     syncSection()
                     backupSection()
+                    supportSection()
                 }
             }
         } else {
@@ -311,14 +373,19 @@ fun SettingsScreen(
                     .padding(horizontal = ToyaSpacing.pageHorizontal)
                     .testTag("settings_list"),
                 contentPadding = PaddingValues(top = ToyaSpacing.pageTop, bottom = ToyaSpacing.listBottom),
-                verticalArrangement = Arrangement.spacedBy(ToyaSpacing.md)
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 item(key = "settings_identity", contentType = "settings_section") { identitySection() }
+                if (isSuperAdmin) {
+                    item(key = "settings_super_admin", contentType = "settings_section") { superAdminSection() }
+                }
                 item(key = "settings_operations", contentType = "settings_section") { operationsSection() }
-                item(key = "settings_appearance", contentType = "settings_section") { appearanceSection() }
                 item(key = "settings_sync", contentType = "settings_section") { syncSection() }
                 item(key = "settings_backup", contentType = "settings_section") { backupSection() }
+                item(key = "settings_appearance", contentType = "settings_section") { appearanceSection() }
+                item(key = "settings_support", contentType = "settings_section") { supportSection() }
                 item(key = "settings_about", contentType = "settings_section") { aboutSection() }
+                item(key = "settings_sign_out", contentType = "settings_section") { signOutSection() }
             }
         }
     }
@@ -507,6 +574,17 @@ fun SettingsScreen(
                 )
             },
             onDismiss = { showDeleteAccountDialog = false }
+        )
+    }
+
+    if (showContactDeveloperSheet) {
+        ContactDeveloperBottomSheet(
+            initialCategory = selectedContactCategory,
+            depotProfile = depotProfile,
+            isOfflineMode = isOfflineMode,
+            syncState = syncState,
+            onShowSnackbar = { msg -> viewModel.showSnackbar(msg) },
+            onDismiss = { showContactDeveloperSheet = false }
         )
     }
 }

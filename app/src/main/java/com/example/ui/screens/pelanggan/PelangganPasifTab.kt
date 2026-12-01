@@ -3,6 +3,7 @@ package com.example.ui.screens.pelanggan
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,8 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.ui.icons.*
 import androidx.compose.material3.Icon
@@ -46,9 +49,9 @@ import com.example.data.entity.Kurir
 import com.example.data.entity.Pelanggan
 import com.example.data.entity.TransaksiDetail
 import com.example.ui.components.CompactPelangganSearchBar
+import com.example.ui.components.CrmCompactActionPill
 import com.example.ui.components.CrmContactedBadge
 import com.example.ui.components.HighlightedSearchText
-import com.example.ui.components.HydroCustomerDropIcon
 import com.example.ui.components.PelangganActiveFilterChip
 import com.example.ui.components.PelangganActiveFilterChipsRow
 import com.example.ui.components.PelangganEmptyListState
@@ -56,16 +59,18 @@ import com.example.ui.components.PelangganFilterSortBarContainer
 import com.example.ui.components.PelangganFilterTriggerChip
 import com.example.ui.components.PelangganPasifFilterSheet
 import com.example.ui.components.ToyaFilterPill
-import com.example.ui.components.ToyaIconBadge
 import com.example.ui.theme.ToyaBreakpoint
+import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSpacing
+import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
 import com.example.util.CrmFollowUpHelper
 import com.example.util.CrmPasifSegment
 import com.example.util.CrmPasifSort
 import com.example.util.FormatUtils
 import com.example.util.KaryawanScopeHelper
+import com.example.util.PasifPelangganEntry
 import com.example.util.SearchField
 import com.example.util.SearchMatcher
 
@@ -84,6 +89,8 @@ internal fun PelangganPasifTab(
     kurirById: Map<Int, String> = emptyMap(),
     isKaryawan: Boolean = false,
     onOpenDetail: (Pelanggan) -> Unit,
+    onLaunchWhatsApp: (PasifPelangganEntry) -> Unit = {},
+    onAddContactPhone: (Pelanggan) -> Unit = {},
     onClearContacted: (Int) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
@@ -136,6 +143,21 @@ internal fun PelangganPasifTab(
                 )
             }
         }
+    }
+    val pasifHeroCounts = remember(filteredPasif, contactedTimestamps) {
+        var churnCount = 0
+        var contactedCount = 0
+        filteredPasif.forEach { entry ->
+            if (entry.isChurnRisk) churnCount++
+            if (CrmFollowUpHelper.isContactedInCurrentCycle(
+                    lastContactedMillis = contactedTimestamps[entry.pelanggan.id],
+                    lastOrderMillis = entry.lastOrderMillis
+                )
+            ) {
+                contactedCount++
+            }
+        }
+        churnCount to contactedCount
     }
 
     val activeFilterCount = remember(selectedSegment, selectedSort, effectiveKurirId) {
@@ -279,14 +301,9 @@ internal fun PelangganPasifTab(
                     activeFilterCount > 0 -> stringResource(R.string.pelanggan_empty_filter_title)
                     else -> stringResource(R.string.crm_pasif_empty_title)
                 },
-                subtitle = when {
-                    searchQuery.isNotBlank() ->
-                        stringResource(R.string.pelanggan_empty_search_subtitle, searchQuery.trim())
-                    activeFilterCount > 0 ->
-                        stringResource(R.string.pelanggan_empty_filter_subtitle)
-                    else ->
-                        stringResource(R.string.crm_pasif_empty_subtitle, selectedDaysFilter)
-                },
+                subtitle = if (searchQuery.isNotBlank()) {
+                    stringResource(R.string.pelanggan_empty_search_subtitle, searchQuery.trim())
+                } else null,
                 secondaryActionTestTag = "btn_empty_reset_pasif",
                 onResetSearch = if (hasFilters) resetFilters else null
             )
@@ -305,6 +322,17 @@ internal fun PelangganPasifTab(
                     horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
                     verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
                 ) {
+                    item(key = "pasif_summary_hero", span = { GridItemSpan(maxLineSpan) }) {
+                        PelangganPasifHeroCard(
+                            daysThreshold = selectedDaysFilter,
+                            totalPasif = filteredPasif.size,
+                            churnRiskCount = pasifHeroCounts.first,
+                            contactedCount = pasifHeroCounts.second,
+                            onSelectChurnRisk = {
+                                selectedSegmentName = CrmPasifSegment.BERISIKO_CHURN.name
+                            }
+                        )
+                    }
                     items(filteredPasif, key = { it.pelanggan.syncId }, contentType = { "pasif_customer_card" }) { entry ->
                         val cust = entry.pelanggan
                         val days = entry.daysPassive
@@ -326,20 +354,40 @@ internal fun PelangganPasifTab(
                                 else -> ""
                             }
                         }
+                        val initials = remember(cust.nama) { customerInitials(cust.nama) }
+                        val hasPhone = cust.no_hp.isNotBlank()
+                        val cardShape = RoundedCornerShape(ToyaCardDefaults.cornerRadius)
+
+                        val avatarContainer = when {
+                            isContacted -> toyaColors.successContainer
+                            entry.isChurnRisk -> toyaColors.warningContainer
+                            else -> MaterialTheme.colorScheme.errorContainer
+                        }
+                        val avatarContent = when {
+                            isContacted -> toyaColors.onSuccessContainer
+                            entry.isChurnRisk -> toyaColors.onWarningContainer
+                            else -> MaterialTheme.colorScheme.onErrorContainer
+                        }
 
                         Surface(
-                            shape = RoundedCornerShape(ToyaRadius.lg),
+                            shape = cardShape,
                             color = toyaColors.surfaceContainerLowest,
                             border = androidx.compose.foundation.BorderStroke(
-                                width = 1.dp,
-                                color = if (isContacted) toyaColors.success.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant
+                                width = ToyaCardDefaults.borderWidth,
+                                color = if (isContacted) {
+                                    toyaColors.success.copy(alpha = 0.35f)
+                                } else if (entry.isChurnRisk) {
+                                    toyaColors.warning.copy(alpha = 0.35f)
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
+                                }
                             ),
-                            shadowElevation = 0.dp,
+                            shadowElevation = ToyaCardDefaults.elevation,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .wrapContentHeight()
-                                .clip(RoundedCornerShape(ToyaRadius.lg))
-                                .clickable(role = Role.Button) { onOpenDetail(cust) }
+                                .clip(cardShape)
+                                .pressClickEffect(onClick = { onOpenDetail(cust) })
                                 .animateContentSize()
                                 .testTag("pasif_card_${cust.id}")
                         ) {
@@ -347,28 +395,26 @@ internal fun PelangganPasifTab(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    val badgeColor = if (isContacted) {
-                                        toyaColors.successContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.errorContainer
-                                    }
-                                    ToyaIconBadge(
-                                        containerColor = badgeColor,
-                                        borderColor = Color.Transparent,
-                                        size = 38.dp,
-                                        cornerRadius = ToyaRadius.sm
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = avatarContainer,
+                                        modifier = Modifier.size(40.dp)
                                     ) {
-                                        HydroCustomerDropIcon(
-                                            tint = if (isContacted) toyaColors.onSuccessContainer else MaterialTheme.colorScheme.onErrorContainer,
-                                            modifier = Modifier.size(18.dp)
-                                        )
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = initials,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = avatarContent
+                                            )
+                                        }
                                     }
                                     Column(modifier = Modifier.weight(1f)) {
                                         HighlightedSearchText(
@@ -390,6 +436,20 @@ internal fun PelangganPasifTab(
                                             )
                                         }
                                     }
+                                    CrmCompactActionPill(
+                                        hasPhone = hasPhone,
+                                        isContacted = isContacted,
+                                        accentColor = toyaColors.success,
+                                        filledContentColor = toyaColors.onSuccess,
+                                        onClick = {
+                                            if (hasPhone) {
+                                                onLaunchWhatsApp(entry)
+                                            } else {
+                                                onAddContactPhone(cust)
+                                            }
+                                        },
+                                        testTag = "btn_pasif_action_${cust.id}"
+                                    )
                                 }
 
                                 FlowRow(

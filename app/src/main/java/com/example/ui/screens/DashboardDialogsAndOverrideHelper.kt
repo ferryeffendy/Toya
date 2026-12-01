@@ -235,7 +235,7 @@ internal fun DashboardDialogsAndSheetsHost(
     perawatanViewModel: PerawatanViewModel
 ) {
     if (showQuickTdsDialog && !isKaryawan) {
-        val roSnapshot = remember { perawatanViewModel.roMembraneUiState.value }
+        val roSnapshot by perawatanViewModel.roMembraneUiState.collectAsStateWithLifecycle()
         val initialBaku = tdsSnapshot.tdsBakuPpm?.let { RoMembraneCalculator.formatDecimalId(it, 0) }
             ?: roSnapshot.tdsBakuInput
         val initialJadi = tdsSnapshot.tdsJadiPpm?.let { RoMembraneCalculator.formatDecimalId(it, 1) }
@@ -398,6 +398,16 @@ internal fun DashboardDialogsAndSheetsHost(
                     onDismissSyncInfoSheet()
                     viewModel.switchToStaffWaitingMode()
                 }
+            } else {
+                null
+            },
+            onRetryFailedItems = if (!isOfflineMode && syncState.failedCount > 0) {
+                { viewModel.retryFailedSyncItems() }
+            } else {
+                null
+            },
+            onDismissFailedItems = if (!isOfflineMode && syncState.failedCount > 0) {
+                { viewModel.dismissFailedSyncItems() }
             } else {
                 null
             }

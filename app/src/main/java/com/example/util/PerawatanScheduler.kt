@@ -498,44 +498,44 @@ object PerawatanScheduler {
         val lower = "${syncId.lowercase()} ${nama.lowercase()}"
         return when {
             lower.contains("tds") -> listOf(
-                "Ukur TDS air baku & jadi",
+                "Ukur TDS air baku & air RO",
                 "Rasa dan kejernihan air normal",
-                "Kalibrasi TDS meter dicek"
+                "Kalibrasi alat TDS meter diperiksa"
             )
             lower.contains("sedimen") -> listOf(
-                "Ganti cartridge filter baru",
-                "Bilas tabung housing bersih",
-                "Cek seal O-ring tidak bocor"
+                "Ganti katrid filter sedimen baru",
+                "Bilas tabung filter hingga bersih",
+                "Pastikan karet sil tidak bocor"
             )
             lower.contains("karbon") -> listOf(
-                "Ganti / backwash media karbon",
-                "Bilas air awal hingga jernih",
-                "Cek bau dan rasa air normal"
+                "Ganti / cuci balik media karbon",
+                "Bilas aliran awal hingga jernih",
+                "Periksa bau dan rasa air normal"
             )
             lower.contains("tangki") || lower.contains("toren") -> listOf(
                 "Sikat dinding & dasar toren",
-                "Bilas bersih hingga air bening",
-                "Cek pelampung & tutup rapat"
+                "Bilas bersih hingga air jernih",
+                "Periksa pelampung & tutup rapat"
             )
             lower.contains("membran") -> listOf(
-                "Flushing / cuci CIP selesai",
-                "Cek tekanan pompa normal",
-                "Debit & TDS air jadi stabil"
+                "Bilas membran / cuci CIP selesai",
+                "Periksa tekanan pompa normal",
+                "Aliran & TDS air RO stabil"
             )
             lower.contains("uv") || lower.contains("lampu") -> listOf(
-                "Bersihkan kaca sleeve kuarsa",
-                "Indikator lampu/ballast menyala",
-                "Tidak ada rembesan air di housing"
+                "Bersihkan selongsong kaca kuarsa UV",
+                "Indikator lampu & adaptor UV menyala",
+                "Tidak ada rembesan air pada tabung UV"
             )
             lower.contains("pompa") -> listOf(
                 "Suara & getaran pompa halus",
-                "Tekanan kerja stabil",
-                "Sambungan pipa & seal aman"
+                "Tekanan kerja pompa stabil",
+                "Sambungan pipa & sil karet aman"
             )
             else -> listOf(
-                "Komponen dibersihkan / dicek",
+                "Komponen dibersihkan & diperiksa",
                 "Tidak ada kebocoran",
-                "Berfungsi normal setelah uji"
+                "Berfungsi normal setelah uji coba"
             )
         }
     }

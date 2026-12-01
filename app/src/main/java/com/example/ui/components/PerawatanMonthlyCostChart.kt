@@ -86,12 +86,6 @@ internal fun MonthlyCostChartSection(
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
-                Text(
-                    text = stringResource(R.string.perawatan_cost_empty_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
             }
         }
         return

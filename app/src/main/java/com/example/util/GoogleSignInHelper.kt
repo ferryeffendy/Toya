@@ -3,6 +3,7 @@ package com.example.util
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.util.Base64
 import android.util.Log
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -27,12 +28,62 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 /**
  * Helper terpusat untuk alur masuk Google menggunakan Jetpack Credential Manager
  * (`GetSignInWithGoogleOption`), dipakai bersama oleh layar login, pengaturan, dan panel sinkronisasi.
  */
 object GoogleSignInHelper {
+
+    internal data class NoncePair(
+        val rawNonce: String,
+        val hashedNonce: String
+    )
+
+    internal fun generateNoncePair(): NoncePair {
+        val rawBytes = ByteArray(32)
+        SecureRandom().nextBytes(rawBytes)
+        val rawNonce = rawBytes.joinToString(separator = "") { "%02x".format(it) }
+        val hashedNonce = sha256Hex(rawNonce)
+        return NoncePair(rawNonce = rawNonce, hashedNonce = hashedNonce)
+    }
+
+    internal fun generateHashedNonce(): String = generateNoncePair().hashedNonce
+
+    internal fun sha256Hex(input: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(input.toByteArray(StandardCharsets.UTF_8))
+        return digest.joinToString(separator = "") { "%02x".format(it) }
+    }
+
+    /**
+     * Memverifikasi klaim `nonce` pada payload JWT ID Token Google terhadap [expectedHashedNonce]
+     * secara constant-time untuk mencegah serangan replay token sebelum menautkan sesi ke Firebase Auth.
+     */
+    internal fun verifyIdTokenNonce(idToken: String, expectedHashedNonce: String): Boolean {
+        if (idToken.isBlank() || expectedHashedNonce.isBlank()) return false
+        val parts = idToken.split('.')
+        if (parts.size != 3 || parts[1].isBlank()) return false
+        return try {
+            val payloadBytes = Base64.decode(
+                parts[1],
+                Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+            )
+            val payloadJson = JSONObject(String(payloadBytes, StandardCharsets.UTF_8))
+            val tokenNonce = payloadJson.optString("nonce", "")
+            if (tokenNonce.isBlank()) return false
+            MessageDigest.isEqual(
+                tokenNonce.toByteArray(StandardCharsets.UTF_8),
+                expectedHashedNonce.toByteArray(StandardCharsets.UTF_8)
+            )
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     /**
      * Memicu proses autentikasi Google interaktif dan menautkannya ke Firebase Auth.
@@ -79,7 +130,10 @@ object GoogleSignInHelper {
             return
         }
 
-        val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
+        val noncePair = generateNoncePair()
+        val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId)
+            .setNonce(noncePair.hashedNonce)
+            .build()
         val request = GetCredentialRequest.Builder().addCredentialOption(signInOption).build()
 
         coroutineScope.launch {
@@ -89,6 +143,11 @@ object GoogleSignInHelper {
                 val credential = result.credential
                 if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                     val googleIdToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+                    if (!verifyIdTokenNonce(googleIdToken, noncePair.hashedNonce)) {
+                        Log.w("Auth", "Verifikasi nonce Google ID Token gagal; proses login dibatalkan")
+                        onError(context.getString(R.string.auth_err_google_unreadable))
+                        return@launch
+                    }
                     val authCredential = GoogleAuthProvider.getCredential(googleIdToken, null)
                     withTimeout(20_000L) {
                         Firebase.auth.signInWithCredential(authCredential).await()

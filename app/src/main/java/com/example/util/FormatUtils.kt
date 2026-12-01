@@ -9,7 +9,7 @@ import java.util.concurrent.TimeUnit
 
 object FormatUtils {
 
-    private val idLocale = Locale("id", "ID")
+    private val idLocale = Locale.forLanguageTag("id-ID")
     private val idSymbols = java.text.DecimalFormatSymbols(idLocale).apply {
         groupingSeparator = '.'
         decimalSeparator = ','
@@ -216,9 +216,9 @@ object FormatUtils {
         } ?: "depot kami"
         return if (isKasbonReminder && sisaKasbon > 0.0) {
             val notaText = if (unpaidCount > 0) " ($unpaidCount nota)" else ""
-            "Halo $cleanName, izin mengingatkan catatan kasbon galon di $cleanDepot masih ${formatRupiah(sisaKasbon)}$notaText ya. Terima kasih."
+            "Halo $cleanName, salam hangat dari $cleanDepot. Izin menginformasikan catatan tagihan kasbon air galon sebesar ${formatRupiah(sisaKasbon)}$notaText. Terima kasih atas kepercayaannya."
         } else {
-            "Halo $cleanName, dari $cleanDepot. Galonnya mau diantar hari ini?"
+            "Halo $cleanName, salam hangat dari $cleanDepot. Galonnya mau diantar hari ini? Kami siap mengantarkan pesanan air minum segar ke tempat Anda."
         }
     }
 
@@ -536,7 +536,7 @@ object FormatUtils {
             EmployeeScheduleBucket.BESOK -> "Jadwal Besok"
             EmployeeScheduleBucket.JADWAL_NANTI -> "Jadwal: ${prediction.nextExpectedDateFormatted ?: "-"}"
             EmployeeScheduleBucket.BELUM_TERPREDIKSI -> {
-                if (validCount > 0) "Baru ${validCount}x order" else "Langganan Baru"
+                if (validCount > 0) "Baru ${validCount}x Pesan" else "Pelanggan Baru"
             }
         }
 

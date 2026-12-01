@@ -22,12 +22,12 @@
     <string name="sync_auto_retry_scheduled_note">Otomatis dicoba kirim ulang di latar belakang (Percobaan %1$d/%2$d)</string>
     <string name="sync_btn_force_push_all">Kirim Semua</string>
     <string name="sync_btn_retry_queue_now">Kirim Sekarang</string>
-    <string name="sync_force_push_dialog_title">Kirim Ulang Semua Data HP?</string>
-    <string name="sync_force_push_dialog_msg">Semua data di perangkat ini akan dikirim ulang ke online dengan aturan data terbaru sebagai acuan. Data terbaru di online tidak akan hilang. Lanjut?</string>
+    <string name="sync_force_push_dialog_title">Kirim Ulang Semua Data Perangkat?</string>
+    <string name="sync_force_push_dialog_msg">Semua data di perangkat ini akan dikirim ulang ke cloud dengan aturan data terbaru sebagai acuan. Data terbaru di cloud tidak akan hilang. Lanjutkan?</string>
     <string name="sync_force_push_dialog_confirm">Kirim Ulang Sekarang</string>
-    <string name="sync_force_push_progress">Mengirim ulang semua data perangkat ke online…</string>
-    <string name="sync_force_push_success_snackbar">Semua data perangkat berhasil dikirim ulang (%1$d pelanggan, %2$d nota)</string>
-    <string name="settings_sync_summary_recap_full">Tersimpan Online: %1$d Pelanggan • %2$d Nota • %3$d Produk • %4$d Karyawan • %5$d Pengeluaran</string>
+    <string name="sync_force_push_progress">Mengirim ulang semua data perangkat ke cloud…</string>
+    <string name="sync_force_push_success_snackbar">Semua data perangkat berhasil dikirim ulang (%1$d pelanggan, %2$d transaksi)</string>
+    <string name="settings_sync_summary_recap_full">Tersimpan di Cloud: %1$d Pelanggan • %2$d Transaksi • %3$d Produk • %4$d Karyawan • %5$d Pengeluaran</string>
 
     <!-- Perlindungan Antrean Sinkronisasi Saat Keluar Akun / Pindah Peran (Fix H2) -->
     <string name="sign_out_pending_warning_title">Masih Ada %1$d Data Belum Terkirim!</string>
@@ -47,19 +47,19 @@
     <string name="tx_edit_cancel_uang_muka_warning">Perhatian: Transaksi ini sebelumnya memiliki Uang Muka %1$s. Memilih Kasbon Penuh akan membatalkan Uang Muka ini.</string>
     <string name="pelanggan_kasbon_nominal_label">Nominal Bayar (Rp) *</string>
     <string name="pelanggan_kasbon_uang_muka_summary">Uang Muka %1$s • Sisa %2$s</string>
-    <string name="pelanggan_kasbon_note_with_uang_muka">• %1$s (%2$d gln • Uang Muka %3$s)</string>
+    <string name="pelanggan_kasbon_note_with_uang_muka">• %1$s (%2$d Galon • Uang Muka %3$s)</string>
     <string name="kurir_name_placeholder">Contoh: Fitri, Budi</string>
     <string name="kurir_komisi_label">Komisi per Galon (Rp) *</string>
     <string name="kurir_komisi_helper">Dihitung otomatis per galon yang diantar.</string>
     <string name="kurir_google_section_title">Akun Google Karyawan (Opsional)</string>
     <string name="kurir_google_email_label">Email Google Karyawan</string>
     <string name="kurir_google_email_placeholder">contoh: fitri@gmail.com</string>
-    <string name="kurir_google_email_helper">Masukkan email Google kurir supaya datanya tersambung ke HP-nya.</string>
+    <string name="kurir_google_email_helper">Masukkan email Google kurir agar data pengantaran tersambung ke ponselnya.</string>
 
     <!-- Penyempurnaan Menu Perawatan: Cek Membran, CIP & Stopwatch Live -->
     <string name="perawatan_btn_quick_check_tds">Cek TDS</string>
     <string name="perawatan_btn_quick_cip">Cuci CIP</string>
-    <string name="ro_calc_btn_reset">Reset Angka</string>
+    <string name="ro_calc_btn_reset">Atur Ulang Angka</string>
     <string name="ro_calc_btn_copy_result">Salin Hasil</string>
     <string name="ro_calc_copied_snackbar">Hasil diagnosis membran disalin</string>
     <string name="ro_calc_last_check_title">Riwayat Cek Membran Terakhir</string>
@@ -72,16 +72,16 @@
     <string name="ro_calc_stopwatch_or_manual">Atau isi durasi manual di bawah</string>
     <string name="cip_calc_btn_copy_recipe">Salin Resep</string>
     <string name="cip_calc_copied_snackbar">Resep takaran CIP berhasil disalin</string>
-    <string name="cip_calc_btn_reset">Reset Takaran</string>
-    <string name="cip_calc_err_volume_required">Volume air sirkulasi wajib diisi</string>
-    <string name="cip_calc_err_volume_positive">Volume air harus lebih besar dari 0 Liter</string>
-    <string name="cip_calc_err_volume_negative">Volume air tidak boleh negatif</string>
-    <string name="cip_calc_err_volume_invalid">Masukkan angka volume air yang valid</string>
-    <string name="cip_calc_err_volume_exceeds">Volume air terlalu besar untuk 1 tabung (maks. %1$s Liter)</string>
-    <string name="cip_calc_err_conc_required">Konsentrasi wajib diisi</string>
-    <string name="cip_calc_err_conc_positive">Konsentrasi harus lebih besar dari 0%%</string>
-    <string name="cip_calc_err_conc_negative">Konsentrasi tidak boleh negatif</string>
-    <string name="cip_calc_err_conc_invalid">Masukkan angka konsentrasi yang valid</string>
+    <string name="cip_calc_btn_reset">Atur Ulang Takaran</string>
+    <string name="cip_calc_err_volume_required">Volume air sirkulasi belum diisi. Silakan isi volume air dalam satuan Liter.</string>
+    <string name="cip_calc_err_volume_positive">Volume air sirkulasi harus lebih besar dari 0 Liter.</string>
+    <string name="cip_calc_err_volume_negative">Volume air sirkulasi tidak boleh bernilai negatif.</string>
+    <string name="cip_calc_err_volume_invalid">Masukkan angka volume air sirkulasi yang sesuai.</string>
+    <string name="cip_calc_err_volume_exceeds">Volume air terlalu besar untuk 1 tabung (maksimal %1$s Liter).</string>
+    <string name="cip_calc_err_conc_required">Konsentrasi bahan pembersih belum diisi.</string>
+    <string name="cip_calc_err_conc_positive">Konsentrasi bahan pembersih harus lebih besar dari 0%%.</string>
+    <string name="cip_calc_err_conc_negative">Konsentrasi bahan pembersih tidak boleh bernilai negatif.</string>
+    <string name="cip_calc_err_conc_invalid">Masukkan angka konsentrasi bahan pembersih yang sesuai.</string>
 
     <!-- Penyederhanaan 1 Tabung & Pencarian Merek / Tipe Membran via Internet -->
     <string name="ro_calc_brand_type_section_title">Merek &amp; Tipe Membran (1 Tabung)</string>
@@ -125,7 +125,14 @@
     <string name="sync_status_error_retry">Gagal • Coba</string>
     <string name="sync_global_error_banner_title">Sinkronisasi online terganggu</string>
     <string name="sync_global_error_banner_pending">%1$d data lokal menunggu koneksi internet.</string>
+    <string name="sync_global_error_banner_failed">%1$d data gagal dikirim ke cloud. Ketuk untuk tinjau atau kirim ulang.</string>
     <string name="sync_global_error_banner_desc">Data tetap aman di perangkat dan akan dikirim ulang saat tersambung.</string>
+    <string name="sync_failed_section_title">%1$d Data Ditolak Cloud</string>
+    <string name="sync_failed_section_desc">Data tetap aman di HP ini, namun gagal tersimpan ke server. Coba kirim ulang atau abaikan jika sudah tidak diperlukan.</string>
+    <string name="sync_failed_btn_retry">Kirim Ulang Gagal</string>
+    <string name="sync_failed_btn_dismiss">Abaikan</string>
+    <string name="sync_failed_retried_snackbar">%1$d data gagal dimasukkan kembali ke antrean kirim.</string>
+    <string name="sync_failed_dismissed_snackbar">Daftar %1$d data gagal dibersihkan (data di HP tetap aman).</string>
     <string name="tx_sync_badge_pending">Menunggu Kirim</string>
     <string name="tx_sync_badge_synced">Tersimpan</string>
     <string name="cd_sync_status_pending">Menunggu dikirim ke online</string>
@@ -160,21 +167,49 @@
     <!-- Transaksi Kasir Redesign (Utilitarian POS) -->
     <string name="tx_header_title">Transaksi Kasir</string>
     <string name="tx_header_subtitle">Catat penjualan &amp; cetak struk termal</string>
-    <string name="tx_tab_catat_nota">Catat Nota</string>
+    <string name="tx_tab_catat_nota">Kasir</string>
     <string name="tx_tab_riwayat_count">Riwayat (%1$d)</string>
     <string name="tx_block_pelanggan_title">1. Pelanggan &amp; Kurir</string>
     <string name="tx_btn_pelanggan_baru">Pelanggan Baru</string>
     <string name="tx_input_search_pelanggan">Ketik nama/alamat</string>
     <string name="tx_kasbon_prev_balance">Saldo kasbon sebelumnya</string>
     <string name="tx_block_produk_title">2. Produk &amp; Jumlah</string>
-    <string name="tx_unit_price_per_galon">%1$s / galon</string>
+    <string name="tx_unit_price_per_galon">%1$s / Galon</string>
     <string name="tx_block_bayar_title">3. Pembayaran &amp; Status</string>
     <string name="tx_method_qris">QRIS</string>
     <string name="tx_method_transfer">Transfer</string>
     <string name="tx_status_lunas_btn">Lunas</string>
     <string name="tx_status_kasbon_btn">Kasbon</string>
-    <string name="tx_total_summary_galon">Total (%1$d galon)</string>
+    <string name="tx_total_summary_galon">Total (%1$d Galon)</string>
     <string name="tx_btn_simpan_transaksi">Simpan Transaksi</string>
+    <string name="tx_btn_simpan_short">Simpan</string>
+    <string name="tx_input_search_pelanggan_compact">Cari pelanggan / Umum</string>
+    <string name="tx_btn_pelanggan_baru_short">Baru</string>
+    <string name="tx_kasbon_chip_short">Kasbon %1$s</string>
+    <string name="tx_unit_price_inline">%1$s/Galon</string>
+    <string name="tx_kasbon_need_customer_hint">Pilih pelanggan terlebih dahulu untuk mencatat kasbon</string>
+    <string name="pos_calc_title">Kalkulator Kembalian</string>
+    <string name="pos_calc_total_label">Total Tagihan</string>
+    <string name="pos_calc_received_label">Uang Diterima</string>
+    <string name="pos_calc_received_placeholder">Masukkan nominal uang tunai</string>
+    <string name="pos_calc_exact_btn">Uang Pas</string>
+    <string name="pos_calc_change_label">Kembalian</string>
+    <string name="pos_calc_short_label">Kurang Bayar</string>
+    <string name="pos_calc_save_btn">Simpan &amp; Selesai</string>
+    <string name="cd_pos_calc_change">Hitung kembalian tunai</string>
+    <string name="pos_price_edit_title">Ubah Harga Satuan</string>
+    <string name="pos_price_edit_subtitle">Berlaku sementara untuk transaksi ini saja, tidak mengubah katalog produk.</string>
+    <string name="pos_price_edit_label">Harga per Galon (Rp)</string>
+    <string name="pos_price_edit_reset">Harga Normal</string>
+    <string name="pos_price_edit_apply">Terapkan</string>
+    <string name="cd_pos_edit_price">Ubah harga satuan sementara</string>
+    <string name="pos_tablet_summary_title">Ringkasan Transaksi Aktif</string>
+    <string name="pos_tablet_summary_customer">Pelanggan</string>
+    <string name="pos_tablet_summary_product">Produk &amp; Jumlah</string>
+    <string name="pos_tablet_summary_courier">Kurir Pengantar</string>
+    <string name="pos_tablet_summary_date">Tanggal Transaksi</string>
+    <string name="tx_history_hero_title">Ringkasan Penjualan</string>
+    <string name="tx_history_lunas_ratio_fmt">%1$d%% Lunas</string>
 
     <!-- Beranda & Pelanggan -->
     <string name="dashboard_staff_role_label">Karyawan • %1$s</string>
@@ -182,28 +217,28 @@
     <string name="pelanggan_no_phone">Belum ada No. HP</string>
     <string name="pelanggan_special_price_short">Khusus: %1$s</string>
     <string name="pelanggan_kurir_short">Kurir: %1$s</string>
-    <string name="pelanggan_price_normal">Tarif: Harga Biasa</string>
+    <string name="pelanggan_price_normal">Tarif: Harga Normal</string>
     <string name="pelanggan_price_owner_managed">Harga diatur oleh Pemilik.</string>
     <string name="pelanggan_kasbon_subtitle">Pelanggan: %1$s</string>
-    <string name="pelanggan_kasbon_total_now">Total Kasbon Saat Ini: %1$s</string>
+    <string name="pelanggan_kasbon_total_now">Total Tagihan Kasbon: %1$s</string>
     <string name="pelanggan_kasbon_unpaid_notes">Nota Belum Lunas (%1$d):</string>
-    <string name="pelanggan_kasbon_note_line">• %1$s (%2$d gln)</string>
+    <string name="pelanggan_kasbon_note_line">• %1$s (%2$d Galon)</string>
     <string name="pelanggan_kasbon_more_notes">+ %1$d nota lainnya</string>
     <string name="pelanggan_kasbon_preset_full">Lunas Penuh</string>
     <string name="pelanggan_kasbon_preset_half">50%%</string>
     <string name="pelanggan_kasbon_preset_10k">10rb</string>
     <string name="pelanggan_kasbon_preset_20k">20rb</string>
-    <string name="pelanggan_kasbon_method_label">Dibayar Pakai</string>
-    <string name="pelanggan_kasbon_remaining_after">Sisa setelah bayar:</string>
-    <string name="pelanggan_kasbon_invalid_amount">Nominal pembayaran tidak valid</string>
+    <string name="pelanggan_kasbon_method_label">Metode Pembayaran</string>
+    <string name="pelanggan_kasbon_remaining_after">Sisa Tagihan:</string>
+    <string name="pelanggan_kasbon_invalid_amount">Nominal pembayaran belum sesuai. Masukkan angka lebih dari Rp 0.</string>
     <string name="pelanggan_delete_address_line">Alamat: %1$s</string>
-    <string name="pelanggan_delete_kasbon_block">Pelanggan ini masih memiliki kasbon %1$s. Lunasi terlebih dahulu sebelum dihapus.</string>
-    <string name="pelanggan_delete_history_safe">Catatan nota lamanya tetap aman di laporan.</string>
+    <string name="pelanggan_delete_kasbon_block">Pelanggan ini masih memiliki tagihan kasbon %1$s. Silakan lunasi tagihan terlebih dahulu sebelum menghapus.</string>
+    <string name="pelanggan_delete_history_safe">Riwayat transaksi lamanya tetap tersimpan aman di laporan.</string>
     <string name="action_confirm">Konfirmasi</string>
     <string name="action_delete_permanent">Hapus Permanen</string>
     <string name="action_role_staff_fallback">Karyawan</string>
 
-    <string name="receipt_sale_title">Struk Transaksi Penjualan</string>
+    <string name="receipt_sale_title">Nota Transaksi Penjualan</string>
     <string name="skeleton_loading_pelanggan">Memuat daftar pelanggan…</string>
     <string name="skeleton_loading_dashboard">Memuat ringkasan depot…</string>
     <string name="skeleton_loading_pengeluaran">Memuat catatan pengeluaran…</string>
@@ -212,10 +247,10 @@
     <string name="skeleton_loading_perawatan">Memuat jadwal perawatan RO…</string>
 
     <string name="produk_tab_daftar">Daftar Produk</string>
-    <string name="produk_banner_subtitle">Harga jual yang dipakai di kasir</string>
-    <string name="produk_banner_badge">%1$d Jenis Air</string>
-    <string name="produk_empty_title">Belum Ada Daftar Air</string>
-    <string name="produk_empty_subtitle">Tambahkan produk galon RO &amp; harganya agar kasir dapat langsung mencatat nota.</string>
+    <string name="produk_banner_subtitle">Harga jual standar yang digunakan di kasir</string>
+    <string name="produk_banner_badge">%1$d Produk Air</string>
+    <string name="produk_empty_title">Belum Ada Produk Air</string>
+    <string name="produk_empty_subtitle">Tambahkan produk galon RO &amp; harga jualnya agar kasir dapat langsung mencatat transaksi.</string>
 
     <!-- Optimalisasi & Penyempurnaan Menu Perawatan -->
     <string name="perawatan_health_title">Kesehatan Mesin Depot</string>
@@ -265,7 +300,7 @@
     <string name="perawatan_sop_helper">Butir yang dicentang otomatis ditambahkan ke kolom catatan di bawah.</string>
 
     <string name="perawatan_analytics_title">Analitik &amp; Tren Perawatan</string>
-    <string name="perawatan_analytics_collapsed_tds">TDS terakhir %1$s ppm • Biaya 6 bln %2$s</string>
+    <string name="perawatan_analytics_collapsed_tds">TDS terakhir %1$s ppm • Biaya 6 Bulan %2$s</string>
     <string name="perawatan_analytics_collapsed_cost">Total biaya 6 bulan terakhir: %1$s</string>
     <string name="perawatan_analytics_tab_tds">Tren TDS</string>
     <string name="perawatan_analytics_tab_cost">Tren Biaya</string>
@@ -317,18 +352,18 @@
     <string name="pelanggan_empty_semua_subtitle">Ketuk tombol + di kanan bawah untuk menambah pelanggan baru.</string>
     <string name="pelanggan_empty_not_found_title">Pelanggan tidak ditemukan</string>
     <string name="pelanggan_empty_filter_title">Belum ada pelanggan yang cocok</string>
-    <string name="pelanggan_empty_filter_subtitle">Ubah atau reset filter untuk menampilkan daftar pelanggan.</string>
+    <string name="pelanggan_empty_filter_subtitle">Ubah atau atur ulang filter untuk menampilkan daftar pelanggan.</string>
 
     <string name="pelanggan_filter_btn">Filter</string>
     <string name="pelanggan_filter_btn_count">Filter (%1$d)</string>
-    <string name="pelanggan_filter_sheet_title">Filter &amp; Urutkan Pelanggan</string>
+    <string name="pelanggan_filter_sheet_title">Filter &amp; Urutan Pelanggan</string>
     <string name="pelanggan_filter_sheet_subtitle">Pilih kategori untuk memfokuskan daftar pelanggan</string>
     <string name="pelanggan_filter_section_category">Kategori Pelanggan</string>
     <string name="pelanggan_filter_section_status">Status Data</string>
     <string name="pelanggan_filter_section_sort">Urutkan Berdasarkan</string>
-    <string name="pelanggan_filter_cat_kasbon">Punya Kasbon</string>
+    <string name="pelanggan_filter_cat_kasbon">Memiliki Kasbon</string>
     <string name="pelanggan_filter_cat_special_price">Harga Khusus</string>
-    <string name="pelanggan_filter_cat_no_phone">Tanpa HP</string>
+    <string name="pelanggan_filter_cat_no_phone">Tanpa No. WA</string>
     <string name="pelanggan_filter_kurir_all">Semua Kurir</string>
     <string name="pelanggan_filter_apply_btn">Terapkan</string>
     <string name="pelanggan_filter_chip_status_active">Data Aktif</string>
@@ -344,37 +379,37 @@
     <string name="pelanggan_kasbon_loading">Memuat daftar kasbon…</string>
     <string name="pelanggan_kasbon_empty_title">Tidak ada tagihan kasbon</string>
     <string name="pelanggan_kasbon_empty_subtitle">Semua tagihan kasbon sudah lunas.</string>
-    <string name="pelanggan_kasbon_empty_kurir_subtitle">Belum ada pelanggan yang punya kasbon untuk kurir ini.</string>
-    <string name="pelanggan_kasbon_total_piutang">Total Piutang Kasbon</string>
+    <string name="pelanggan_kasbon_empty_kurir_subtitle">Belum ada pelanggan yang memiliki tagihan kasbon untuk kurir ini.</string>
+    <string name="pelanggan_kasbon_total_piutang">Total Tagihan Kasbon</string>
     <string name="pelanggan_kasbon_customer_count">%1$d Pelanggan</string>
     <string name="pelanggan_kasbon_unpaid_count">%1$d nota belum lunas</string>
     <string name="pelanggan_kasbon_breakdown_title">Rincian Kasbon (%1$d)</string>
     <string name="pelanggan_kasbon_collapse">Ringkas</string>
     <string name="pelanggan_kasbon_expand_more">+%1$d lainnya</string>
     <string name="pelanggan_kasbon_no_note">Tanpa keterangan</string>
-    <string name="pelanggan_kasbon_item_dp">%1$s • %2$d gln • Uang Muka %3$s</string>
-    <string name="pelanggan_kasbon_item_partial">%1$s • %2$d gln • Cicilan</string>
-    <string name="pelanggan_kasbon_item_regular">%1$s • %2$d galon</string>
+    <string name="pelanggan_kasbon_item_dp">%1$s • %2$d Galon • Uang Muka %3$s</string>
+    <string name="pelanggan_kasbon_item_partial">%1$s • %2$d Galon • Cicilan</string>
+    <string name="pelanggan_kasbon_item_regular">%1$s • %2$d Galon</string>
     <string name="pelanggan_kasbon_receipt_title">Tagihan Kasbon - %1$s</string>
     <string name="pelanggan_kasbon_settlement_title">Bukti Pelunasan Kasbon</string>
     <string name="pelanggan_kasbon_kurir_sheet_title">Filter Kasbon per Kurir</string>
     <string name="pelanggan_kasbon_kurir_sheet_subtitle">Fokuskan penagihan berdasarkan kurir langganan</string>
 
     <string name="crm_jadwal_sort_terlama">Terlama</string>
-    <string name="crm_jadwal_summary_pending">%1$d belum dikabari dari %2$d jadwal</string>
+    <string name="crm_jadwal_summary_pending">%1$d belum dihubungi dari %2$d jadwal</string>
     <string name="crm_jadwal_summary_done">Semua %1$d jadwal sudah dihubungi hari ini.</string>
-    <string name="crm_jadwal_potential_galon">Perkiraan ±%1$d gln</string>
+    <string name="crm_jadwal_potential_galon">Estimasi ±%1$d Galon</string>
     <string name="crm_jadwal_kurir_sheet_title">Filter Jadwal per Kurir</string>
     <string name="crm_jadwal_kurir_sheet_subtitle">Fokuskan pengingat isi ulang sesuai kurir langganan</string>
     <string name="crm_action_wa_compact">WA</string>
     <string name="crm_action_add_contact_compact">+ Kontak</string>
 
-    <string name="crm_pasif_days_short">&gt; %1$d Hr</string>
+    <string name="crm_pasif_days_short">&gt; %1$d Hari</string>
     <string name="crm_pasif_days_long">&gt; %1$d Hari</string>
     <string name="crm_pasif_empty_title">Semua Pelanggan Masih Aktif</string>
     <string name="crm_pasif_empty_subtitle">Tidak ada pelanggan yang pasif lebih dari %1$d hari.</string>
-    <string name="crm_pasif_days_last">%1$d hari tidak memesan • Terakhir %2$s</string>
-    <string name="crm_pasif_filter_sheet_title">Filter &amp; Urutkan Pelanggan Pasif</string>
+    <string name="crm_pasif_days_last">%1$d hari belum memesan • Terakhir %2$s</string>
+    <string name="crm_pasif_filter_sheet_title">Filter &amp; Urutan Pelanggan Pasif</string>
     <string name="crm_pasif_filter_sheet_subtitle">Pisahkan pelanggan lama dan baru agar tindak lanjut lebih tepat</string>
     <string name="crm_pasif_segment_churn_risk">Jarang Pesan</string>
 
@@ -382,7 +417,7 @@
     <string name="crm_ranking_empty_subtitle">Daftar peringkat terisi otomatis setelah ada penjualan pada periode ini.</string>
     <string name="crm_ranking_fallback_address">Pelanggan Setia</string>
     <string name="crm_ranking_order_omzet">%1$dx Pesan • %2$s</string>
-    <string name="crm_ranking_galon_badge">%1$d Gln</string>
+    <string name="crm_ranking_galon_badge">%1$d Galon</string>
     <string name="crm_ranking_segment_vip">Utama / VIP (%1$d)</string>
     <string name="crm_ranking_segment_rutin">Rutin (%1$d)</string>
     <string name="crm_loyalty_tier_vip">Utama (VIP)</string>
@@ -391,7 +426,7 @@
     <string name="crm_trend_down">Tren Turun</string>
     <string name="crm_cycle_reliable_badge">Jadwal Rutin</string>
 
-    <string name="pelanggan_detail_product_qty">%1$s (%2$d gln)</string>
+    <string name="pelanggan_detail_product_qty">%1$s (%2$d Galon)</string>
     <string name="pelanggan_detail_tx_meta">%1$s • %2$s</string>
     <string name="pelanggan_detail_log_balance">Sisa: %1$s → %2$s</string>
     <string name="pelanggan_detail_log_paid">+%1$s</string>

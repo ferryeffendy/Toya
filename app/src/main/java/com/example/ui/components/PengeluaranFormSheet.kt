@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import com.example.ui.icons.*
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -34,7 +34,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.annotation.StringRes
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.entity.Pengeluaran
+import com.example.ui.icons.*
 import com.example.ui.theme.ToyaFieldDefaults
 import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaRadius
@@ -64,14 +64,15 @@ import com.example.util.PengeluaranThousandsFormatter
 import com.example.util.RupiahThousandsVisualTransformation
 import java.util.Calendar
 
-private data class RoutineExpenseTemplate(
+internal data class RoutineExpenseTemplate(
     val key: String,
-    @StringRes val nameRes: Int,
+    @param:StringRes val nameRes: Int,
     val category: String,
     val defaultNominal: Double? = null
 )
 
-private val ROUTINE_EXPENSE_TEMPLATES = listOf(
+internal val ROUTINE_EXPENSE_TEMPLATES = listOf(
+    RoutineExpenseTemplate("tutup_galon", R.string.pengeluaran_template_tutup_galon, PengeluaranHelper.CATEGORY_TUTUP_GALON, 65_000.0),
     RoutineExpenseTemplate("segel_galon", R.string.pengeluaran_template_segel_galon, "Tisu & Segel Galon", 40_000.0),
     RoutineExpenseTemplate("tisu_galon", R.string.pengeluaran_template_tisu_galon, "Tisu & Segel Galon", 35_000.0),
     RoutineExpenseTemplate("token_listrik", R.string.pengeluaran_template_token_listrik, "Listrik & Air", 100_000.0),
@@ -91,24 +92,30 @@ fun PengeluaranFormBottomSheet(
         nominal: Double,
         tanggal: Long
     ) -> Unit,
-    onSaveEdit: (Pengeluaran) -> Unit
+    onSaveEdit: (Pengeluaran) -> Unit,
+    prefillItem: Pengeluaran? = null
 ) {
     val context = LocalContext.current
-    var namaItem by rememberSaveable(editingItem) { mutableStateOf(editingItem?.nama_item.orEmpty()) }
-    var selectedKategori by rememberSaveable(editingItem) {
-        val normalized = PengeluaranHelper.normalizeCategory(editingItem?.kategori ?: "Operasional")
+    val seedItem = editingItem ?: prefillItem
+    val isEditMode = editingItem != null
+    val isRepeatMode = editingItem == null && prefillItem != null
+
+    var namaItem by rememberSaveable(seedItem) { mutableStateOf(seedItem?.nama_item.orEmpty()) }
+    var selectedKategori by rememberSaveable(seedItem) {
+        val normalized = PengeluaranHelper.normalizeCategory(seedItem?.kategori ?: "Operasional")
         mutableStateOf(normalized)
     }
-    var nominalStr by rememberSaveable(editingItem) {
+    var nominalStr by rememberSaveable(seedItem) {
         mutableStateOf(
-            if (editingItem != null && editingItem.nominal > 0) {
-                editingItem.nominal.toLong().toString()
+            if (seedItem != null && seedItem.nominal > 0) {
+                seedItem.nominal.toLong().toString()
             } else ""
         )
     }
-    var tanggalMillis by rememberSaveable(editingItem) { mutableLongStateOf(editingItem?.tanggal ?: System.currentTimeMillis()) }
+    var tanggalMillis by rememberSaveable(seedItem) {
+        mutableLongStateOf(editingItem?.tanggal ?: System.currentTimeMillis())
+    }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    val isEditMode = editingItem != null
     val nominalFocusRequester = remember { FocusRequester() }
     val sheetFocusManager = LocalFocusManager.current
     val thousandsTransformation = remember { RupiahThousandsVisualTransformation() }
@@ -120,7 +127,7 @@ fun PengeluaranFormBottomSheet(
             trimmed.isBlank() -> errorMessage = context.getString(R.string.pengeluaran_error_name_required)
             nominal == null || nominal <= 0 -> errorMessage = context.getString(R.string.pengeluaran_error_invalid_nominal)
             else -> {
-                if (isEditMode && editingItem != null) {
+                if (editingItem != null) {
                     onSaveEdit(
                         editingItem.copy(
                             nama_item = trimmed,
@@ -143,9 +150,13 @@ fun PengeluaranFormBottomSheet(
         }
     }
 
+    val activeCatColor = resolvePengeluaranCategoryColor(selectedKategori)
+    val activeCatContainer = resolvePengeluaranCategoryContainerColor(selectedKategori)
+    val activeCatOnContainer = resolvePengeluaranCategoryOnContainerColor(selectedKategori)
+    val toyaColors = MaterialTheme.toyaColors
+
     ToyaFormBottomSheet(
         title = if (isEditMode) stringResource(R.string.pengeluaran_sheet_edit_title) else stringResource(R.string.pengeluaran_sheet_title),
-        subtitle = if (isEditMode) stringResource(R.string.pengeluaran_sheet_edit_subtitle) else stringResource(R.string.pengeluaran_sheet_subtitle),
         headerAccent = MaterialTheme.colorScheme.primary,
         headerContentColor = MaterialTheme.colorScheme.primary,
         headerIconContent = {
@@ -181,7 +192,7 @@ fun PengeluaranFormBottomSheet(
                 onClick = { showDatePicker = true },
                 shape = RoundedCornerShape(ToyaRadius.pill),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.toyaColors.surfaceContainerLow,
+                    containerColor = toyaColors.surfaceContainerLow,
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -208,7 +219,7 @@ fun PengeluaranFormBottomSheet(
                 onClick = { tanggalMillis = System.currentTimeMillis() },
                 shape = RoundedCornerShape(ToyaRadius.pill),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.toyaColors.pastelBlueCard,
+                    containerColor = toyaColors.pastelBlueCard,
                     contentColor = MaterialTheme.colorScheme.primary
                 ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)),
@@ -224,7 +235,7 @@ fun PengeluaranFormBottomSheet(
             }
         }
 
-        // 2. Quick Routine Depot Templates (1-tap fill)
+        // 2. Quick Routine Depot Templates (1-tap fill, Tutup Galon first)
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(ToyaSpacing.xs)
@@ -248,7 +259,7 @@ fun PengeluaranFormBottomSheet(
                     val catOnContainer = resolvePengeluaranCategoryOnContainerColor(template.category)
                     Surface(
                         shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = if (isSelectedTemplate) catContainer else MaterialTheme.toyaColors.surfaceContainerLow,
+                        color = if (isSelectedTemplate) catContainer else toyaColors.surfaceContainerLow,
                         border = BorderStroke(
                             1.dp,
                             if (isSelectedTemplate) catColor.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
@@ -274,7 +285,7 @@ fun PengeluaranFormBottomSheet(
                                 kategori = template.category,
                                 namaItem = templateName,
                                 tint = if (isSelectedTemplate) catOnContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
@@ -314,7 +325,7 @@ fun PengeluaranFormBottomSheet(
             colors = ToyaFieldDefaults.softOutlinedColors()
         )
 
-        // 4. Kategori FlowRow
+        // 4. Kategori FlowRow (including Tutup Galon)
         Text(
             text = stringResource(R.string.pengeluaran_category_label),
             style = MaterialTheme.typography.labelSmall,
@@ -329,6 +340,8 @@ fun PengeluaranFormBottomSheet(
             PengeluaranHelper.CANONICAL_CATEGORIES.forEach { kat ->
                 val isSelected = selectedKategori.equals(kat, ignoreCase = true)
                 val katColor = resolvePengeluaranCategoryColor(kat)
+                val katContainer = resolvePengeluaranCategoryContainerColor(kat)
+                val katOnContainer = resolvePengeluaranCategoryOnContainerColor(kat)
                 val katTag = "chip_expense_category_" + kat.lowercase()
                     .replace("&", "")
                     .trim()
@@ -340,12 +353,12 @@ fun PengeluaranFormBottomSheet(
                         selectedKategori = kat
                         errorMessage = null
                     },
-                    selectedContainerColor = katColor.copy(alpha = 0.16f),
-                    selectedContentColor = katColor,
+                    selectedContainerColor = katContainer,
+                    selectedContentColor = katOnContainer,
                     leadingIconContent = {
                         PengeluaranCategoryIcon(
                             kategori = kat,
-                            tint = if (isSelected) katColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (isSelected) katOnContainer else katColor,
                             modifier = Modifier.size(15.dp)
                         )
                     },
@@ -354,10 +367,10 @@ fun PengeluaranFormBottomSheet(
             }
         }
 
-        // 5. Nominal Field with Automatic Thousand-Dot Formatting + Live Rupiah Preview
+        // 5. Nominal Field with Automatic Thousand-Dot Formatting + Live Pure Azure Preview Card
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             OutlinedTextField(
                 value = nominalStr,
@@ -374,6 +387,7 @@ fun PengeluaranFormBottomSheet(
                 },
                 visualTransformation = thousandsTransformation,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    fontFamily = ToyaNumericFontFamily,
                     fontFeatureSettings = "tnum",
                     fontWeight = FontWeight.SemiBold
                 ),
@@ -399,16 +413,57 @@ fun PengeluaranFormBottomSheet(
 
             val parsedPreviewNominal = nominalStr.toDoubleOrNull()
             if (parsedPreviewNominal != null && parsedPreviewNominal > 0.0) {
-                Text(
-                    text = stringResource(R.string.pengeluaran_live_preview, FormatUtils.formatRupiah(parsedPreviewNominal)),
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = ToyaNumericFontFamily,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = ToyaSpacing.xs, top = 2.dp)
-                )
+                Surface(
+                    shape = RoundedCornerShape(ToyaRadius.md),
+                    color = toyaColors.surfaceContainerLow,
+                    border = BorderStroke(1.dp, activeCatColor.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            ToyaIconBadge(
+                                containerColor = activeCatContainer,
+                                borderColor = activeCatColor.copy(alpha = 0.25f),
+                                size = 28.dp,
+                                cornerRadius = ToyaRadius.xs
+                            ) {
+                                PengeluaranCategoryIcon(
+                                    kategori = selectedKategori,
+                                    tint = activeCatOnContainer,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                            Text(
+                                text = localizedExpenseCategoryLabel(selectedKategori),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.pengeluaran_live_preview, FormatUtils.formatRupiah(parsedPreviewNominal)),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = ToyaNumericFontFamily,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            fontWeight = FontWeight.Bold,
+                            color = toyaColors.danger
+                        )
+                    }
+                }
             }
         }
 
@@ -438,7 +493,7 @@ fun PengeluaranFormBottomSheet(
                 items(increments, key = { it.first }) { (amount, stringRes) ->
                     Surface(
                         shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = MaterialTheme.toyaColors.pastelBlueCard,
+                        color = toyaColors.pastelBlueCard,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
                         modifier = Modifier
                             .heightIn(min = ToyaSize.touchTarget)

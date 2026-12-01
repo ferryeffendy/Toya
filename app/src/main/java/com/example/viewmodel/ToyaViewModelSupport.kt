@@ -10,6 +10,7 @@ import com.example.data.entity.Pelanggan
 import com.example.data.entity.Pengeluaran
 import com.example.data.entity.Produk
 import com.example.data.entity.TransaksiDetail
+import com.example.util.ExportExcelXlsxBuilder
 import com.example.util.ExportHelper
 import com.example.util.FormatUtils
 import com.example.util.ImportResult
@@ -184,17 +185,28 @@ internal object ToyaViewModelSupport {
         transaksiOverride: List<TransaksiDetail>? = null,
         pelangganOverride: List<Pelanggan>? = null
     ) {
-        val csv = ExportHelper.generateCsv(
+        val activeProfile = sharedDeps.depotProfile.value
+        val xlsxBytes = ExportHelper.generateExcelXlsx(
             transaksiList = transaksiOverride ?: sharedDeps.allTransaksi.value,
             pengeluaranList = sharedDeps.allPengeluaran.value,
             kasbonLogList = sharedDeps.allKasbonLogs.value,
-            pelangganList = pelangganOverride ?: sharedDeps.allPelanggan.value
+            pelangganList = pelangganOverride ?: sharedDeps.allPelanggan.value,
+            depotProfile = activeProfile
         )
-        ExportHelper.shareExportFile(
+        val safePrefix = activeProfile.effectiveDepotName()
+            .replace(Regex("[^a-zA-Z0-9]+"), "_")
+            .trim('_')
+            .ifBlank { "TOYA" }
+        val xlsxFileName = ExportHelper.buildExportFileName(
+            prefix = "Laporan_$safePrefix",
+            periodeLabel = "Semua_Waktu",
+            extension = "xlsx"
+        )
+        ExportHelper.shareExportBytes(
             context = context,
-            filename = "toya_laporan_${System.currentTimeMillis()}.csv",
-            content = csv,
-            mimeType = "text/csv"
+            filename = xlsxFileName,
+            bytes = xlsxBytes,
+            mimeType = ExportExcelXlsxBuilder.XLSX_MIME_TYPE
         )
         sharedDeps.showSnackbar(context.getString(R.string.settings_export_csv_success))
     }

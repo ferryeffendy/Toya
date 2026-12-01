@@ -12,6 +12,7 @@ import com.example.data.entity.KasbonLog
 import com.example.data.entity.Pelanggan
 import com.example.data.entity.Pengeluaran
 import com.example.data.entity.TransaksiDetail
+import com.example.util.ExportExcelXlsxBuilder
 import com.example.util.ExportHelper
 import com.example.util.KasbonAgingSummary
 import com.example.util.LaporanAnalyticsHelper
@@ -39,7 +40,7 @@ import java.time.ZoneId
 
 enum class LaporanPeriode(
     val label: String,
-    @androidx.annotation.StringRes val labelRes: Int
+    @param:androidx.annotation.StringRes val labelRes: Int
 ) {
     HARI_INI("Hari Ini", R.string.laporan_period_daily),
     MINGGU_INI("Minggu Ini", R.string.laporan_period_weekly),
@@ -200,7 +201,8 @@ class LaporanViewModel(
             kasbonAgingSummary = state.kasbonAgingSummary,
             rankedDesaEntries = state.rankedDesaEntries,
             depotProfile = activeProfile,
-            isProUser = activeProfile.isProUser()
+            isProUser = activeProfile.isProUser(),
+            prevComparison = state.prevComparison
         )
         val safePrefix = activeProfile.effectiveDepotName()
             .replace(Regex("[^a-zA-Z0-9]+"), "_")
@@ -225,7 +227,8 @@ class LaporanViewModel(
         endTime: Long,
         periodRangeLabel: String
     ) {
-        val csvContent = ExportHelper.generateCsv(
+        val activeProfile = sharedDeps.depotProfile.value
+        val xlsxBytes = ExportHelper.generateExcelXlsx(
             transaksiList = effectiveTransaksiList,
             pengeluaranList = effectivePengeluaranList,
             kasbonLogList = allKasbonLogs,
@@ -234,18 +237,23 @@ class LaporanViewModel(
             endTime = endTime,
             periodeLabel = periodRangeLabel,
             kasbonAgingSummary = state.kasbonAgingSummary,
-            rankedDesaEntries = state.rankedDesaEntries
+            rankedDesaEntries = state.rankedDesaEntries,
+            depotProfile = activeProfile
         )
-        val csvFileName = ExportHelper.buildExportFileName(
-            prefix = "Laporan_TOYA",
+        val safePrefix = activeProfile.effectiveDepotName()
+            .replace(Regex("[^a-zA-Z0-9]+"), "_")
+            .trim('_')
+            .ifBlank { "TOYA" }
+        val xlsxFileName = ExportHelper.buildExportFileName(
+            prefix = "Laporan_$safePrefix",
             periodeLabel = periodRangeLabel,
-            extension = "csv"
+            extension = "xlsx"
         )
-        ExportHelper.shareExportFile(
+        ExportHelper.shareExportBytes(
             context = context,
-            filename = csvFileName,
-            content = csvContent,
-            mimeType = "text/csv"
+            filename = xlsxFileName,
+            bytes = xlsxBytes,
+            mimeType = ExportExcelXlsxBuilder.XLSX_MIME_TYPE
         )
     }
 

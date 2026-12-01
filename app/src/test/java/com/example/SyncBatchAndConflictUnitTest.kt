@@ -1,13 +1,28 @@
 package com.example
 
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.database.AppDatabase
+import com.example.data.entity.FailedSyncEntity
+import com.example.data.entity.Pelanggan
 import com.example.data.entity.PendingSyncEntity
+import com.example.data.entity.Transaksi
+import android.util.Base64
+import com.example.util.DepotRole
+import com.example.util.FirestorePayloadBuilder
+import com.example.util.GoogleSignInHelper
+import com.example.util.RealtimeSyncEngine
 import com.example.util.SyncBatchHelper
 import com.example.util.SyncCollections
 import com.example.util.SyncConflictResolver
+import com.example.util.SyncOperations
 import com.example.util.SyncableEntity
 import com.google.firebase.firestore.FirebaseFirestoreException
+import java.nio.charset.StandardCharsets
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -158,5 +173,207 @@ class SyncBatchAndConflictUnitTest {
         assertFalse(SyncBatchHelper.shouldFallbackToSingleItem(FirebaseFirestoreException.Code.UNAVAILABLE))
         assertFalse(SyncBatchHelper.shouldFallbackToSingleItem(FirebaseFirestoreException.Code.DEADLINE_EXCEEDED))
         assertFalse(SyncBatchHelper.shouldFallbackToSingleItem(null))
+    }
+
+    @Test
+    fun partitionIntoBatches_capsStaffTransaksiAt5AndKeepsOtherCollectionsAt50() {
+        assertEquals(
+            SyncBatchHelper.STAFF_TRANSAKSI_BATCH_SIZE,
+            SyncBatchHelper.maxBatchSizeFor(SyncCollections.TRANSAKSI, DepotRole.STAFF)
+        )
+        assertEquals(
+            SyncBatchHelper.DEFAULT_BATCH_SIZE,
+            SyncBatchHelper.maxBatchSizeFor(SyncCollections.PELANGGAN, DepotRole.STAFF)
+        )
+        assertEquals(
+            SyncBatchHelper.DEFAULT_BATCH_SIZE,
+            SyncBatchHelper.maxBatchSizeFor(SyncCollections.KASBON_LOGS, DepotRole.STAFF)
+        )
+        assertEquals(
+            SyncBatchHelper.DEFAULT_BATCH_SIZE,
+            SyncBatchHelper.maxBatchSizeFor(SyncCollections.TRANSAKSI, DepotRole.OWNER)
+        )
+
+        val fiftyTx = (1..50).map { idx ->
+            PendingSyncEntity(SyncCollections.TRANSAKSI, "tx_$idx", SyncOperations.UPSERT, idx.toLong())
+        }
+        val staffBatches = SyncBatchHelper.partitionIntoBatches(fiftyTx, role = DepotRole.STAFF)
+        assertEquals(10, staffBatches.size)
+        assertTrue(staffBatches.all { it.size == SyncBatchHelper.STAFF_TRANSAKSI_BATCH_SIZE })
+
+        val ownerBatches = SyncBatchHelper.partitionIntoBatches(fiftyTx, role = DepotRole.OWNER)
+        assertEquals(1, ownerBatches.size)
+        assertEquals(50, ownerBatches.first().size)
+    }
+
+    @Test
+    fun googleSignInHelper_generateHashedNonceProducesUniqueSha256Hex() {
+        val nonce1 = GoogleSignInHelper.generateHashedNonce()
+        val nonce2 = GoogleSignInHelper.generateHashedNonce()
+
+        assertEquals(64, nonce1.length)
+        assertEquals(64, nonce2.length)
+        assertTrue(nonce1.matches(Regex("^[0-9a-f]{64}$")))
+        assertTrue(nonce2.matches(Regex("^[0-9a-f]{64}$")))
+        assertNotEquals(nonce1, nonce2)
+    }
+
+    @Test
+    fun googleSignInHelper_verifyIdTokenNonceAcceptsMatchingAndRejectsTamperedOrMissing() {
+        val pair = GoogleSignInHelper.generateNoncePair()
+        assertEquals(64, pair.rawNonce.length)
+        assertEquals(GoogleSignInHelper.sha256Hex(pair.rawNonce), pair.hashedNonce)
+
+        fun buildFakeJwt(payloadJson: String): String {
+            val flags = Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+            val header = Base64.encodeToString("""{"alg":"RS256","typ":"JWT"}""".toByteArray(StandardCharsets.UTF_8), flags)
+            val payload = Base64.encodeToString(payloadJson.toByteArray(StandardCharsets.UTF_8), flags)
+            return "$header.$payload.fakesig"
+        }
+
+        val validJwt = buildFakeJwt("""{"sub":"123","nonce":"${pair.hashedNonce}"}""")
+        val mismatchedJwt = buildFakeJwt("""{"sub":"123","nonce":"deadbeef"}""")
+        val missingNonceJwt = buildFakeJwt("""{"sub":"123"}""")
+
+        assertTrue(GoogleSignInHelper.verifyIdTokenNonce(validJwt, pair.hashedNonce))
+        assertFalse(GoogleSignInHelper.verifyIdTokenNonce(mismatchedJwt, pair.hashedNonce))
+        assertFalse(GoogleSignInHelper.verifyIdTokenNonce(missingNonceJwt, pair.hashedNonce))
+        assertFalse(GoogleSignInHelper.verifyIdTokenNonce("not.a.valid.jwt.token", pair.hashedNonce))
+        assertFalse(GoogleSignInHelper.verifyIdTokenNonce("header.!!!invalidbase64!!!.sig", pair.hashedNonce))
+        assertFalse(GoogleSignInHelper.verifyIdTokenNonce("", pair.hashedNonce))
+        assertFalse(GoogleSignInHelper.verifyIdTokenNonce(validJwt, ""))
+    }
+
+    @Test
+    fun failedSyncDeadLetter_retryMovesItemsToPendingAndDismissClears() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val engine = RealtimeSyncEngine(context = context, db = db)
+            db.failedSyncDao().upsert(
+                FailedSyncEntity(
+                    collectionName = SyncCollections.TRANSAKSI,
+                    syncId = "tx_failed_1",
+                    operation = "UPSERT",
+                    errorCode = "INVALID_ARGUMENT",
+                    errorMessage = "Bad field",
+                    updatedAt = 1_700_000_000_000L,
+                    failedAt = 1_700_000_001_000L
+                )
+            )
+            db.failedSyncDao().upsert(
+                FailedSyncEntity(
+                    collectionName = SyncCollections.PELANGGAN,
+                    syncId = "pel_failed_1",
+                    operation = "UPSERT",
+                    errorCode = "PERMISSION_DENIED",
+                    errorMessage = "Denied",
+                    updatedAt = 1_700_000_000_500L,
+                    failedAt = 1_700_000_002_000L
+                )
+            )
+            assertEquals(2, db.failedSyncDao().getFailedCount())
+
+            // Retry moves all dead-letter items back to pending_sync and clears failed_sync
+            val retried = engine.retryFailedSyncItems()
+            assertEquals(2, retried)
+            assertEquals(0, db.failedSyncDao().getFailedCount())
+            val pendingSyncIds = db.pendingSyncDao().getAllPending().map { it.syncId }.toSet()
+            assertEquals(setOf("tx_failed_1", "pel_failed_1"), pendingSyncIds)
+
+            // Dismiss clears failed_sync without touching pending_sync
+            db.failedSyncDao().upsert(
+                FailedSyncEntity(
+                    collectionName = SyncCollections.PENGELUARAN,
+                    syncId = "exp_failed_1",
+                    operation = "UPSERT",
+                    errorCode = "OUT_OF_RANGE",
+                    errorMessage = "Out of range",
+                    updatedAt = 1_700_000_003_000L,
+                    failedAt = 1_700_000_004_000L
+                )
+            )
+            val dismissed = engine.dismissFailedSyncItems()
+            assertEquals(1, dismissed)
+            assertEquals(0, db.failedSyncDao().getFailedCount())
+            assertEquals(0, engine.state.value.failedCount)
+            engine.stop()
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun firestorePayloadBuilder_pelangganUpsertEmitsDerivedMultiDeviceSisaKasbon() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val custId = db.pelangganDao().insert(
+                Pelanggan(
+                    nama = "Pak Rahmat",
+                    alamat = "Jl. Melati 10",
+                    no_hp = "08123456789",
+                    sisa_kasbon = 12_000.0, // Stale LWW value from Device A only
+                    syncId = "pel_multi_1",
+                    updatedAt = 1_700_000_001_000L
+                )
+            ).toInt()
+
+            // Device A offline kasbon transaction (12k)
+            db.transaksiDao().insert(
+                Transaksi(
+                    tanggal = 1_700_000_000_000L,
+                    id_pelanggan = custId,
+                    id_kurir = null,
+                    id_produk = null,
+                    jumlah = 2,
+                    harga_satuan = 6_000.0,
+                    total_harga = 12_000.0,
+                    total_komisi = 0.0,
+                    metode_bayar = "Kasbon",
+                    status = "Kasbon",
+                    sisaKasbon = 12_000L,
+                    syncId = "tx_dev_a",
+                    updatedAt = 1_700_000_000_000L
+                )
+            )
+            // Device B offline kasbon transaction (6k) synced in
+            db.transaksiDao().insert(
+                Transaksi(
+                    tanggal = 1_700_000_000_500L,
+                    id_pelanggan = custId,
+                    id_kurir = null,
+                    id_produk = null,
+                    jumlah = 1,
+                    harga_satuan = 6_000.0,
+                    total_harga = 6_000.0,
+                    total_komisi = 0.0,
+                    metode_bayar = "Kasbon",
+                    status = "Kasbon",
+                    sisaKasbon = 6_000L,
+                    syncId = "tx_dev_b",
+                    updatedAt = 1_700_000_000_500L
+                )
+            )
+
+            val payload = FirestorePayloadBuilder.buildDocumentPayload(
+                db = db,
+                item = PendingSyncEntity(
+                    collectionName = SyncCollections.PELANGGAN,
+                    syncId = "pel_multi_1",
+                    operation = SyncOperations.UPSERT,
+                    updatedAt = 1_700_000_001_000L
+                )
+            )
+
+            assertTrue(payload != null)
+            assertEquals(18_000.0, payload!!["sisa_kasbon"] as Double, 0.001)
+        } finally {
+            db.close()
+        }
     }
 }

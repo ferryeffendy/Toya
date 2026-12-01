@@ -48,9 +48,11 @@ import com.example.R
 import com.example.data.entity.Kurir
 import com.example.data.entity.Pelanggan
 import com.example.ui.icons.*
+import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
+import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
 import com.example.util.CrmFollowUpHelper
 import com.example.util.CrmOrderPrediction
@@ -107,28 +109,33 @@ fun PelangganItemCard(
         MaterialTheme.colorScheme.outlineVariant
     }
 
+    val cardShape = RoundedCornerShape(ToyaCardDefaults.cornerRadius)
     Surface(
-        shape = RoundedCornerShape(ToyaRadius.bentoCard),
+        shape = cardShape,
         color = cardColor,
         border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = borderColor
+            width = ToyaCardDefaults.borderWidth,
+            color = if (hasKasbon && !isSoftDeleted) {
+                MaterialTheme.colorScheme.error.copy(alpha = 0.24f)
+            } else {
+                borderColor
+            }
         ),
-        shadowElevation = 0.dp,
+        shadowElevation = if (isSoftDeleted) 0.dp else ToyaCardDefaults.elevation,
         modifier = Modifier
             .fillMaxWidth()
             .wrapContentHeight()
-            .clip(RoundedCornerShape(ToyaRadius.bentoCard))
-            .clickable(role = Role.Button, onClick = onClick)
+            .clip(cardShape)
+            .pressClickEffect(onClick = onClick)
             .testTag("pelanggan_card_${pelanggan.id}")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            // Baris 1: Avatar Inisial + Nama + Alamat/Patokan + Menu Opsi
+            // Baris 1: Avatar Inisial Semantik + Nama + Alamat/Patokan + Menu Opsi
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -147,29 +154,39 @@ fun PelangganItemCard(
                         }
                     }
 
+                    val avatarContainer = when {
+                        isSoftDeleted -> MaterialTheme.colorScheme.errorContainer
+                        hasKasbon -> MaterialTheme.colorScheme.errorContainer
+                        pelangganUiModel.crmPrediction.status == CrmOrderStatus.OVERDUE -> toyaColors.warningContainer
+                        pelangganUiModel.crmPrediction.status == CrmOrderStatus.ACTIVE -> toyaColors.pastelGreenCard
+                        else -> toyaColors.pastelBlueCard
+                    }
+                    val avatarContent = when {
+                        isSoftDeleted -> MaterialTheme.colorScheme.onErrorContainer
+                        hasKasbon -> MaterialTheme.colorScheme.onErrorContainer
+                        pelangganUiModel.crmPrediction.status == CrmOrderStatus.OVERDUE -> toyaColors.onWarningContainer
+                        pelangganUiModel.crmPrediction.status == CrmOrderStatus.ACTIVE -> toyaColors.onSuccessContainer
+                        else -> toyaColors.onPastelCard
+                    }
+                    val avatarBorder = when {
+                        isSoftDeleted || hasKasbon -> MaterialTheme.colorScheme.error.copy(alpha = 0.28f)
+                        pelangganUiModel.crmPrediction.status == CrmOrderStatus.OVERDUE -> toyaColors.warning.copy(alpha = 0.35f)
+                        pelangganUiModel.crmPrediction.status == CrmOrderStatus.ACTIVE -> toyaColors.success.copy(alpha = 0.28f)
+                        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                    }
+
                     Surface(
                         shape = CircleShape,
-                        color = if (isSoftDeleted) {
-                            MaterialTheme.colorScheme.errorContainer
-                        } else {
-                            MaterialTheme.colorScheme.primaryContainer
-                        },
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            if (isSoftDeleted) borderColor else MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-                        ),
-                        modifier = Modifier.size(42.dp)
+                        color = avatarContainer,
+                        border = androidx.compose.foundation.BorderStroke(1.25.dp, avatarBorder),
+                        modifier = Modifier.size(44.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = initials,
                                 style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isSoftDeleted) {
-                                    MaterialTheme.colorScheme.onErrorContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                }
+                                fontWeight = FontWeight.ExtraBold,
+                                color = avatarContent
                             )
                         }
                     }
@@ -331,45 +348,66 @@ fun PelangganItemCard(
                 } else {
                     if (pelanggan.harga_khusus != null && pelanggan.harga_khusus > 0) {
                         Surface(
-                            shape = RoundedCornerShape(ToyaRadius.xs),
+                            shape = RoundedCornerShape(ToyaRadius.pill),
                             color = toyaColors.infoContainer,
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
                             )
                         ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.pelanggan_special_price_short,
-                                    FormatUtils.formatRupiah(pelanggan.harga_khusus)
-                                ),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = ToyaNumericFontFamily,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                fontWeight = FontWeight.Bold,
-                                color = toyaColors.onInfoContainer,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .heightIn(min = 26.dp)
+                                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = IconixtoIcons.Linear.WorkspacePremium,
+                                    contentDescription = null,
+                                    tint = toyaColors.onInfoContainer,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = stringResource(
+                                        R.string.pelanggan_special_price_short,
+                                        FormatUtils.formatRupiah(pelanggan.harga_khusus)
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = ToyaNumericFontFamily,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    fontWeight = FontWeight.Bold,
+                                    color = toyaColors.onInfoContainer,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
 
                     if (hasKasbon) {
                         Surface(
-                            shape = RoundedCornerShape(ToyaRadius.xs),
+                            shape = RoundedCornerShape(ToyaRadius.pill),
                             color = MaterialTheme.colorScheme.errorContainer,
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
-                                MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.26f)
                             )
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                modifier = Modifier
+                                    .heightIn(min = 26.dp)
+                                    .padding(horizontal = 9.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
+                                Icon(
+                                    imageVector = IconixtoIcons.Linear.Payments,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.size(12.dp)
+                                )
                                 Text(
                                     text = stringResource(R.string.kasbon_remaining_label),
                                     style = MaterialTheme.typography.labelSmall,
@@ -397,19 +435,32 @@ fun PelangganItemCard(
                     }
                     if (kurirName != null) {
                         Surface(
-                            shape = RoundedCornerShape(ToyaRadius.xs),
+                            shape = RoundedCornerShape(ToyaRadius.pill),
                             color = toyaColors.surfaceContainerLow,
                             border = androidx.compose.foundation.BorderStroke(1.dp, borderColor)
                         ) {
-                            Text(
-                                text = stringResource(R.string.pelanggan_kurir_short, kurirName),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .heightIn(min = 26.dp)
+                                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = IconixtoIcons.Linear.LocalShipping,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = kurirName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
 
@@ -433,7 +484,7 @@ fun PelangganItemCard(
                 color = borderColor
             )
 
-            // Baris 3: Aksi Cepat Satu Baris (Pesan / Bayar Kasbon + Pintas WhatsApp & Telepon Sejajar)
+            // Baris 3: Aksi Cepat Satu Baris (Pil Pesan / Bayar Kasbon + Pintas Bulat WhatsApp & Telepon)
             if (isSoftDeleted) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -443,7 +494,7 @@ fun PelangganItemCard(
                     if (onRestore != null) {
                         FilledTonalButton(
                             onClick = onRestore,
-                            shape = RoundedCornerShape(ToyaRadius.sm),
+                            shape = RoundedCornerShape(ToyaRadius.pill),
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = toyaColors.pastelBlueCard,
                                 contentColor = toyaColors.onPastelCard
@@ -474,7 +525,7 @@ fun PelangganItemCard(
                             containerColor = MaterialTheme.colorScheme.errorContainer,
                             contentColor = MaterialTheme.colorScheme.onErrorContainer
                         ),
-                        shape = RoundedCornerShape(ToyaRadius.sm),
+                        shape = RoundedCornerShape(ToyaRadius.pill),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         modifier = Modifier
                             .weight(1f)
@@ -498,13 +549,13 @@ fun PelangganItemCard(
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (onQuickOrder != null) {
                         FilledTonalButton(
                             onClick = onQuickOrder,
-                            shape = RoundedCornerShape(ToyaRadius.sm),
+                            shape = RoundedCornerShape(ToyaRadius.pill),
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = if (hasKasbon) toyaColors.surfaceContainerLow else MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = if (hasKasbon) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer
@@ -513,7 +564,7 @@ fun PelangganItemCard(
                                 1.dp,
                                 if (hasKasbon) borderColor else MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
                             ),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = ToyaSize.touchTarget)
@@ -524,7 +575,7 @@ fun PelangganItemCard(
                                 contentDescription = null,
                                 modifier = Modifier.size(15.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = stringResource(
                                     if (hasKasbon) R.string.pelanggan_card_btn_order_short
@@ -545,8 +596,8 @@ fun PelangganItemCard(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary
                             ),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                            shape = RoundedCornerShape(ToyaRadius.sm),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            shape = RoundedCornerShape(ToyaRadius.pill),
                             modifier = Modifier
                                 .weight(1.1f)
                                 .heightIn(min = ToyaSize.touchTarget)
@@ -562,11 +613,11 @@ fun PelangganItemCard(
                         }
                     }
 
-                    // Tombol Pintas WhatsApp & Telepon Sejajar Satu Baris
+                    // Tombol Pintas Bulat WhatsApp & Telepon Sejajar Satu Baris
                     if (pelanggan.no_hp.isNotBlank()) {
                         if (onWhatsAppFollowUp != null) {
                             Surface(
-                                shape = RoundedCornerShape(ToyaRadius.sm),
+                                shape = CircleShape,
                                 color = toyaColors.successContainer,
                                 border = androidx.compose.foundation.BorderStroke(
                                     1.dp,
@@ -574,8 +625,8 @@ fun PelangganItemCard(
                                 ),
                                 modifier = Modifier
                                     .size(ToyaSize.touchTarget)
-                                    .clip(RoundedCornerShape(ToyaRadius.sm))
-                                    .clickable(role = Role.Button, onClick = onWhatsAppFollowUp)
+                                    .clip(CircleShape)
+                                    .pressClickEffect(onClick = onWhatsAppFollowUp)
                                     .testTag("btn_card_wa_${pelanggan.id}")
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -590,20 +641,23 @@ fun PelangganItemCard(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(ToyaRadius.sm),
-                            color = toyaColors.surfaceContainerLow,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
+                            shape = CircleShape,
+                            color = toyaColors.pastelBlueCard,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                            ),
                             modifier = Modifier
                                 .size(ToyaSize.touchTarget)
-                                .clip(RoundedCornerShape(ToyaRadius.sm))
-                                .clickable(role = Role.Button, onClick = onCall)
+                                .clip(CircleShape)
+                                .pressClickEffect(onClick = onCall)
                                 .testTag("btn_call_card_${pelanggan.id}")
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = IconixtoIcons.Linear.Call,
                                     contentDescription = stringResource(R.string.pelanggan_card_call_cd),
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = toyaColors.onPastelCard,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -611,13 +665,16 @@ fun PelangganItemCard(
                     } else if (onAddContactPhone != null) {
                         FilledTonalButton(
                             onClick = onAddContactPhone,
-                            shape = RoundedCornerShape(ToyaRadius.sm),
+                            shape = RoundedCornerShape(ToyaRadius.pill),
                             colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = toyaColors.surfaceContainerLow,
-                                contentColor = MaterialTheme.colorScheme.primary
+                                containerColor = toyaColors.pastelBlueCard,
+                                contentColor = toyaColors.onPastelCard
                             ),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             modifier = Modifier
                                 .heightIn(min = ToyaSize.touchTarget)
                                 .testTag("btn_add_contact_card_${pelanggan.id}")
@@ -705,40 +762,54 @@ fun CrmOrderPredictionPill(
         Modifier
     }
 
-    Surface(
-        shape = badgeShape,
-        color = containerColor,
-        modifier = Modifier
-            .clip(badgeShape)
-            .then(clickModifier)
-            .testTag("crm_badge_${pelanggan.id}")
-    ) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = 26.dp)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+    val pillBody: @Composable (Modifier) -> Unit = { surfaceMod ->
+        Surface(
+            shape = badgeShape,
+            color = containerColor,
+            modifier = surfaceMod
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = prediction.badgeText,
-                tint = contentColor,
-                modifier = Modifier.size(12.dp)
-            )
-            Text(
-                text = if (isActionable && !isContacted) {
-                    stringResource(R.string.crm_pill_contact_suffix, prediction.badgeText)
-                } else {
-                    prediction.badgeText
-                },
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                modifier = Modifier
+                    .heightIn(min = 26.dp)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = prediction.badgeText,
+                    tint = contentColor,
+                    modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    text = if (isActionable && !isContacted) {
+                        stringResource(R.string.crm_pill_contact_suffix, prediction.badgeText)
+                    } else {
+                        prediction.badgeText
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
+    }
+
+    if (isActionable) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .heightIn(min = ToyaSize.touchTarget)
+                .clip(badgeShape)
+                .then(clickModifier)
+                .testTag("crm_badge_${pelanggan.id}")
+        ) {
+            pillBody(Modifier)
+        }
+    } else {
+        pillBody(Modifier.testTag("crm_badge_${pelanggan.id}"))
     }
 }
 
@@ -750,7 +821,7 @@ fun PelangganEmptyListState(
     emptyType: ToyaEmptyType = ToyaEmptyType.PELANGGAN,
     icon: ImageVector? = null,
     title: String,
-    subtitle: String,
+    subtitle: String? = null,
     resetActionLabel: String? = null,
     secondaryActionTestTag: String? = "btn_empty_reset_pelanggan",
     onResetSearch: (() -> Unit)? = null

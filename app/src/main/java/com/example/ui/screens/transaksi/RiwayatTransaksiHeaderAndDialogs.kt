@@ -1,5 +1,11 @@
 package com.example.ui.screens.transaksi
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,8 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,12 +31,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -41,9 +48,11 @@ import com.example.ui.components.ToyaAdaptiveCurrencyText
 import com.example.ui.components.ToyaConfirmDialog
 import com.example.ui.components.ToyaFilterPill
 import com.example.ui.components.ToyaIconBadge
+import com.example.ui.components.pureAzureHeroWaves
 import com.example.ui.icons.Check
 import com.example.ui.icons.Delete
 import com.example.ui.icons.IconixtoIcons
+import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaIconSize
 import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaRadius
@@ -52,7 +61,7 @@ import com.example.util.FormatUtils
 import com.example.util.KaryawanScopeHelper
 import com.example.viewmodel.TransaksiViewModel
 
-internal enum class RiwayatFilterOption(@androidx.annotation.StringRes val labelRes: Int) {
+internal enum class RiwayatFilterOption(@param:androidx.annotation.StringRes val labelRes: Int) {
     SEMUA(R.string.filter_all),
     HARI_INI(R.string.tx_filter_today),
     LUNAS(R.string.tx_filter_paid),
@@ -73,8 +82,9 @@ internal fun RiwayatTransaksiSummaryBanner(
     val toyaColors = MaterialTheme.toyaColors
     if (selectedFilter == RiwayatFilterOption.DIHAPUS) {
         Surface(
-            shape = RoundedCornerShape(ToyaRadius.xl),
+            shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
             color = MaterialTheme.colorScheme.errorContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.25f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -97,119 +107,225 @@ internal fun RiwayatTransaksiSummaryBanner(
             }
         }
     } else {
+        val lunasRatio = if (totalNominalFiltered > 0.0) {
+            (totalLunasFiltered / totalNominalFiltered).toFloat().coerceIn(0f, 1f)
+        } else {
+            1f
+        }
+        val animatedLunasRatio by animateFloatAsState(
+            targetValue = lunasRatio,
+            animationSpec = tween(320),
+            label = "riwayat_lunas_ratio"
+        )
+        val lunasPercent = (lunasRatio * 100f).toInt().coerceIn(0, 100)
+        val heroAccent = when (selectedFilter) {
+            RiwayatFilterOption.KASBON -> toyaColors.warning
+            RiwayatFilterOption.LUNAS -> toyaColors.success
+            else -> MaterialTheme.colorScheme.primary
+        }
+
         Surface(
-            shape = RoundedCornerShape(ToyaRadius.lg),
-            color = toyaColors.surfaceContainerLowest,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
+            shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
+            color = toyaColors.heroCardSurface,
+            border = BorderStroke(
+                ToyaCardDefaults.borderWidth,
+                heroAccent.copy(alpha = 0.22f)
+            ),
+            shadowElevation = ToyaCardDefaults.heroElevation,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("riwayat_summary_hero_card")
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pureAzureHeroWaves(heroAccent)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
                         ToyaIconBadge(
-                            containerColor = toyaColors.surfaceContainerLow,
-                            borderColor = MaterialTheme.colorScheme.outlineVariant,
+                            containerColor = heroAccent.copy(alpha = 0.14f),
+                            borderColor = heroAccent.copy(alpha = 0.24f),
                             size = ToyaIconSize.badgeSm,
                             cornerRadius = ToyaRadius.sm
                         ) {
                             HydroGalonIcon(
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = heroAccent,
                                 modifier = Modifier.size(ToyaIconSize.md)
                             )
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.tx_history_summary_line, activeFilteredSize, totalGalonFiltered),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(R.string.tx_history_hero_title),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = stringResource(R.string.tx_history_summary_line, activeFilteredSize, totalGalonFiltered),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
-                    ToyaAdaptiveCurrencyText(
-                        amount = totalNominalFiltered,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = ToyaNumericFontFamily,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        minFontSize = 13.sp
-                    )
-                }
-                HorizontalDivider(
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(toyaColors.surfaceContainerLow),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+
+                    Surface(
+                        shape = RoundedCornerShape(ToyaRadius.pill),
+                        color = if (lunasPercent >= 80) toyaColors.successContainer else toyaColors.warningContainer,
+                        border = BorderStroke(
+                            1.dp,
+                            (if (lunasPercent >= 80) toyaColors.success else toyaColors.warning).copy(alpha = 0.30f)
+                        )
                     ) {
                         Text(
-                            text = stringResource(R.string.tx_filter_paid),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = stringResource(R.string.tx_history_lunas_ratio_fmt, lunasPercent),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = ToyaNumericFontFamily,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            fontWeight = FontWeight.Bold,
+                            color = if (lunasPercent >= 80) toyaColors.onSuccessContainer else toyaColors.onWarningContainer,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                         )
+                    }
+                }
+
+                // Total Omzet Ticker + Slim Lunas-vs-Kasbon Bar
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AnimatedContent(
+                        targetState = totalNominalFiltered,
+                        transitionSpec = {
+                            fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                        },
+                        label = "riwayat_total_ticker"
+                    ) { animatedNominal ->
                         ToyaAdaptiveCurrencyText(
-                            amount = totalLunasFiltered,
-                            style = MaterialTheme.typography.labelMedium.copy(
+                            amount = animatedNominal,
+                            style = MaterialTheme.typography.headlineSmall.copy(
                                 fontFamily = ToyaNumericFontFamily,
                                 fontFeatureSettings = "tnum"
                             ),
                             fontWeight = FontWeight.ExtraBold,
-                            color = toyaColors.success,
-                            minFontSize = 12.sp,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.weight(1f, fill = false)
+                            color = MaterialTheme.colorScheme.onSurface,
+                            minFontSize = 16.sp,
+                            opticalPrefixSplit = true
                         )
                     }
+
                     Box(
                         modifier = Modifier
-                            .width(1.dp)
-                            .height(34.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant)
-                    )
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .fillMaxWidth()
+                            .height(5.dp)
+                            .clip(RoundedCornerShape(ToyaRadius.pill))
+                            .background(toyaColors.warning.copy(alpha = 0.25f))
                     ) {
-                        Text(
-                            text = stringResource(R.string.tx_filter_kasbon),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(animatedLunasRatio)
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(ToyaRadius.pill))
+                                .background(toyaColors.success)
                         )
-                        ToyaAdaptiveCurrencyText(
-                            amount = totalKasbonFiltered,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = ToyaNumericFontFamily,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            fontWeight = FontWeight.ExtraBold,
-                            color = toyaColors.warning,
-                            minFontSize = 12.sp,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
+                    }
+                }
+
+                // 2 Bento KPI Tiles: Lunas & Kasbon
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(ToyaRadius.md),
+                        color = toyaColors.surfaceContainerLowest.copy(alpha = 0.88f),
+                        border = BorderStroke(1.dp, toyaColors.success.copy(alpha = 0.22f)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .background(toyaColors.success, CircleShape)
+                                )
+                                Text(
+                                    text = stringResource(R.string.tx_filter_paid),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
+                                )
+                            }
+                            ToyaAdaptiveCurrencyText(
+                                amount = totalLunasFiltered,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = ToyaNumericFontFamily,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                fontWeight = FontWeight.ExtraBold,
+                                color = toyaColors.success,
+                                minFontSize = 11.sp
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(ToyaRadius.md),
+                        color = toyaColors.surfaceContainerLowest.copy(alpha = 0.88f),
+                        border = BorderStroke(1.dp, toyaColors.warning.copy(alpha = 0.26f)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .background(toyaColors.warning, CircleShape)
+                                )
+                                Text(
+                                    text = stringResource(R.string.tx_filter_kasbon),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
+                                )
+                            }
+                            ToyaAdaptiveCurrencyText(
+                                amount = totalKasbonFiltered,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = ToyaNumericFontFamily,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                fontWeight = FontWeight.ExtraBold,
+                                color = toyaColors.warning,
+                                minFontSize = 11.sp
+                            )
+                        }
                     }
                 }
             }

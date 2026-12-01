@@ -7,11 +7,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,21 +59,23 @@ import com.example.data.entity.Pelanggan
 import com.example.data.entity.Pengeluaran
 import com.example.data.entity.TransaksiDetail
 import com.example.ui.components.BentoHorizontalTdsMeterCard
-import com.example.ui.components.BentoKasirActionCard
 import com.example.ui.components.BentoOperationalSection
 import com.example.ui.components.BentoPiutangAndJadwalRow
 import com.example.ui.components.BentoTodayFinancialHeroCard
 import com.example.ui.components.DashboardDepotReminderCard
 import com.example.ui.components.DashboardSkeletonContent
 import com.example.ui.components.SkeletonCrossfadeContainer
+import com.example.ui.components.ToyaGlobalSyncErrorBanner
 import com.example.ui.components.WaveHeader
 import com.example.ui.components.resolveDashboardTdsSnapshot
+import com.example.ui.components.toyaAmbientWaterGlow
 import com.example.ui.icons.Block
 import com.example.ui.icons.IconixtoIcons
 import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaIconSize
 import com.example.ui.theme.ToyaSpacing
+import com.example.ui.theme.toyaColors
 import com.example.util.CrmFollowUpHelper
 import com.example.util.FormatUtils
 import com.example.util.KaryawanScopeHelper
@@ -85,7 +87,6 @@ import com.example.viewmodel.LaporanViewModel
 import com.example.viewmodel.PelangganUiModel
 import com.example.viewmodel.PelangganViewModel
 import com.example.viewmodel.PerawatanViewModel
-import com.example.viewmodel.RoMembraneUiState
 import com.example.viewmodel.ToyaScreen
 import com.example.viewmodel.ToyaViewModel
 import com.example.viewmodel.TransaksiViewModel
@@ -94,13 +95,13 @@ import com.google.firebase.auth.auth
 import kotlin.math.roundToInt
 
 /**
- * Layar Beranda TOYA — Tata Letak Bento 1 Layar Penuh Tanpa Scroll (Single-Screen Bento Dashboard):
- * 1. WaveHeader (identitas depot + tanggal + status Sync + Pengaturan)
- * 2. Kartu Ringkasan Hari Ini (Laba Bersih + Omzet Masuk + Pil Galon/Margin + Tren 7h)
- * 3. Kartu Kasir Penjualan (Info transaksi hari ini + estimasi gln/bln + CTA Catat Nota Baru)
- * 4. Pasangan Kartu Metrik Sekunder 2 Kolom (Piutang Aktif & Jadwal Isi Ulang Follow-Up CRM)
- * 5. Horizontal TDS Meter Bar 3-Zona + Tombol Update Cepat "Catat TDS"
- * 6. Baris Operasional Depot 3 Kolom (Produk, Kurir, Rawat RO dengan konsolidasi lencana pengingat)
+ * Layar Beranda TOYA — Tata Letak 4 Seksi Bersih (Single-Screen Dashboard):
+ * 1. WaveHeader (kartu kapsul putih mengambang: logo + nama depot + tanggal + status Sync + Bantuan + Pengaturan)
+ * 2. Kartu Ringkasan Hari Ini (Laba Bersih + Kas Masuk + Pil Tren 7 Hari + Sparkline Bezier Interaktif)
+ * 3. Seksi Perlu Perhatian 2 Kolom Seimbang (Kasbon Aktif & Isi Ulang)
+ * 4. Seksi Kondisi Air (Meteran TDS + Status & Rejeksi + Tombol Cepat Catat TDS + Bilah Kualitas Air)
+ * 5. Seksi Operasional Depot 3 Kolom Horizontal (Produk, Kurir, Rawat RO)
+ * Aksi Kasir utama kini terpusat pada tombol bundar biru menonjol di tengah FloatingBottomNav.
  */
 @Composable
 fun DashboardScreen(
@@ -120,6 +121,7 @@ fun DashboardScreen(
     onNavigateToPerawatan: () -> Unit = { viewModel.navigateTo(ToyaScreen.PERAWATAN) },
     onNavigateToProduk: () -> Unit = { viewModel.navigateTo(ToyaScreen.PRODUK) },
     onNavigateToKurir: () -> Unit = { viewModel.navigateTo(ToyaScreen.KURIR) },
+    onNavigateToHelp: () -> Unit = { viewModel.navigateTo(ToyaScreen.HELP_CENTER) },
     onSignOut: (() -> Unit)? = null,
     onGoogleLinked: () -> Unit = {},
     onOpenSyncInfoSheet: (() -> Unit)? = null,
@@ -137,11 +139,12 @@ fun DashboardScreen(
     val coroutineScope = rememberCoroutineScope()
 
     val perawatanRemindersFromVm by perawatanViewModel.perawatanReminders.collectAsStateWithLifecycle()
-    val perawatanOverview by perawatanViewModel.perawatanOverviewState.collectAsStateWithLifecycle()
+    val latestTdsPoint by perawatanViewModel.latestTdsPoint.collectAsStateWithLifecycle()
     val crmContactedTimestamps by pelangganViewModel.crmContactedTimestamps.collectAsStateWithLifecycle()
     val scopedPelangganUiModelsFromVm by pelangganViewModel.scopedPelangganUiModels.collectAsStateWithLifecycle()
     val syncState by viewModel.realtimeSyncState.collectAsStateWithLifecycle()
     val depotProfile by viewModel.depotProfile.collectAsStateWithLifecycle()
+    val appPreferences by viewModel.appPreferences.collectAsStateWithLifecycle()
     val isBusyAction by viewModel.isBusyAction.collectAsStateWithLifecycle()
     val currentDateTick by viewModel.currentDateTick.collectAsStateWithLifecycle()
 
@@ -261,12 +264,9 @@ fun DashboardScreen(
         )
     }
 
-    // Snapshot TDS terbaru untuk Horizontal TDS Meter Bar (terisolasi dari state input kalkulator RO)
-    val tdsSnapshot = remember(perawatanOverview.healthSummary.latestTdsPoint) {
-        resolveDashboardTdsSnapshot(
-            latestTdsPoint = perawatanOverview.healthSummary.latestTdsPoint,
-            roState = RoMembraneUiState()
-        )
+    // Snapshot TDS terbaru untuk Horizontal TDS Meter Bar
+    val tdsSnapshot = remember(latestTdsPoint) {
+        resolveDashboardTdsSnapshot(latestTdsPoint = latestTdsPoint)
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -280,12 +280,17 @@ fun DashboardScreen(
         }
         val isUltraCompact = maxHeight < 540.dp
         val isCompactScreen = !isTwoColumnDashboard &&
-            (isUltraCompact || maxHeight < 700.dp || maxWidth < 360.dp || fontScale >= 1.15f)
-        val sectionGap = when {
-            isUltraCompact -> 6.dp
-            isCompactScreen -> ToyaCardDefaults.itemGap
-            else -> ToyaCardDefaults.sectionGap
+            (isUltraCompact || maxHeight < 600.dp || maxWidth < 360.dp || fontScale >= 1.15f)
+
+        val currentFirebaseUser = remember(syncState.status, syncState.failedCount, isOfflineMode) {
+            runCatching { Firebase.auth.currentUser }.getOrNull()
         }
+        val hasRevokedBanner = syncState.status == SyncConnectionStatus.REVOKED
+        val hasSyncErrorBanner = !isOfflineMode &&
+            (syncState.status == SyncConnectionStatus.ERROR || syncState.failedCount > 0) &&
+            currentFirebaseUser != null
+        val hasDepotReminder = !isKaryawan && depotProfile.isOwnerRole() && !depotProfile.hasConfiguredDepotName()
+        val hasTopAlerts = hasRevokedBanner || hasSyncErrorBanner || hasDepotReminder
 
         val todayDateText = remember(currentDateTick) { FormatUtils.formatHeaderDate() }
         val hasHeaderMaintenanceDot = !isKaryawan && perawatanRemindersFromVm.isNotEmpty()
@@ -293,7 +298,13 @@ fun DashboardScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .toyaAmbientWaterGlow(
+                    topYFraction = 0.06f,
+                    primaryLightAlpha = 0.08f,
+                    primaryDarkAlpha = 0.14f,
+                    cyanLightAlpha = 0.055f,
+                    cyanDarkAlpha = 0.09f
+                )
                 .testTag("dashboard_screen")
         ) {
             WaveHeader(
@@ -322,24 +333,42 @@ fun DashboardScreen(
                     { showDepotProfileSheet = true }
                 } else {
                     null
-                }
+                },
+                onHelpClick = onNavigateToHelp,
+                showHelpBadge = !appPreferences.hasCompletedFirstRunTour
             )
 
             SkeletonCrossfadeContainer(
                 isLoading = isInitialDashboardLoading,
                 skeletonContent = {
                     DashboardSkeletonContent(
-                        message = stringResource(R.string.skeleton_loading_dashboard)
+                        message = stringResource(R.string.skeleton_loading_dashboard),
+                        isTwoColumn = isTwoColumnDashboard,
+                        maxContentWidth = dashboardMaxWidth
                     )
                 },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                Box(
+                BoxWithConstraints(
                     contentAlignment = Alignment.TopCenter,
                     modifier = Modifier.fillMaxSize()
                 ) {
+                    val bodyHeight = maxHeight
+                    val isCompactBody = isCompactScreen || (!isTwoColumnDashboard && bodyHeight < 525.dp)
+                    val needsEmergencyScroll = hasTopAlerts ||
+                        fontScale >= 1.15f ||
+                        (!isTwoColumnDashboard && bodyHeight < 540.dp)
+                    val isSpaciousVertical = !isCompactBody && !hasTopAlerts &&
+                        (isTwoColumnDashboard || bodyHeight >= 615.dp || isKaryawan)
+                    val sectionGap = when {
+                        isCompactBody || hasTopAlerts -> 7.dp
+                        bodyHeight >= 630.dp -> 14.dp
+                        bodyHeight >= 605.dp -> 11.dp
+                        else -> 7.dp
+                    }
+
                     val scrollState = rememberScrollState()
 
                     val netProfitAmount = if (isKaryawan) karyawanMetrics.komisiHariIni else summaryState.todayLabaBersih
@@ -347,11 +376,6 @@ fun DashboardScreen(
                     val todayGallons = if (isKaryawan) karyawanMetrics.galonHariIni else summaryState.todayGallons
                     val ordersCount = if (isKaryawan) karyawanMetrics.pesananHariIni else summaryState.todayOrderCount
                     val isProfitNegative = !isKaryawan && netProfitAmount < 0.0
-                    val effectiveMonthlyGallonEstimate = if (summaryState.projectedMonthGallons > 0) {
-                        summaryState.projectedMonthGallons
-                    } else {
-                        summaryState.monthGallons
-                    }
 
                     val todayHeroSection: @Composable () -> Unit = {
                         BentoTodayFinancialHeroCard(
@@ -366,7 +390,10 @@ fun DashboardScreen(
                             hasTrendHistory = summaryState.sevenDayTrend.totalGalon7d > 0 ||
                                 summaryState.sevenDayTrend.totalKasMasuk7d > 0.0 ||
                                 summaryState.sevenDayTrend.previous7dKasMasuk >= 1.0,
-                            isCompact = isCompactScreen,
+                            isCompact = isCompactBody,
+                            sevenDayTrend = summaryState.sevenDayTrend,
+                            showSevenDayTray = !isKaryawan && !isUltraCompact && bodyHeight >= 460.dp,
+                            isSpaciousVertical = isSpaciousVertical,
                             onClick = {
                                 if (isKaryawan) {
                                     transaksiViewModel.openRiwayatHariIni()
@@ -379,25 +406,13 @@ fun DashboardScreen(
                         )
                     }
 
-                    val kasirActionSection: @Composable () -> Unit = {
-                        BentoKasirActionCard(
-                            todayOrderCount = ordersCount,
-                            monthlyGallonEstimate = effectiveMonthlyGallonEstimate,
-                            isCompact = isCompactScreen,
-                            onRecordSaleClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                transaksiViewModel.setTransaksiTab(0)
-                                onNavigateToTransaksi()
-                            }
-                        )
-                    }
-
                     val piutangAndJadwalSection: @Composable () -> Unit = {
                         BentoPiutangAndJadwalRow(
                             totalPiutangAktif = summaryState.totalPiutangAktif,
                             kasbonCustomerCount = kasbonCustomerCount,
                             jadwalSummary = jadwalSummary,
-                            isCompact = isCompactScreen,
+                            isCompact = isCompactBody,
+                            isSpaciousVertical = isSpaciousVertical,
                             onPiutangCardClick = {
                                 pelangganViewModel.setPelangganTab(if (kasbonCustomerCount > 0) 1 else 0)
                                 onNavigateToPelanggan()
@@ -410,19 +425,20 @@ fun DashboardScreen(
                     }
 
                     val tdsMeterSection: @Composable () -> Unit = {
-                        BentoHorizontalTdsMeterCard(
-                            snapshot = tdsSnapshot,
-                            isKaryawan = isKaryawan,
-                            isCompact = isCompactScreen,
-                            onBarClick = {
-                                if (!isKaryawan) {
+                        if (!isKaryawan) {
+                            BentoHorizontalTdsMeterCard(
+                                snapshot = tdsSnapshot,
+                                isKaryawan = false,
+                                isCompact = isCompactBody,
+                                isSpaciousVertical = isSpaciousVertical,
+                                onBarClick = {
                                     perawatanViewModel.openPerawatanCekMembran()
+                                },
+                                onQuickInputClick = {
+                                    showQuickTdsDialog = true
                                 }
-                            },
-                            onQuickInputClick = {
-                                showQuickTdsDialog = true
-                            }
-                        )
+                            )
+                        }
                     }
 
                     val operationalSection: @Composable () -> Unit = {
@@ -431,7 +447,8 @@ fun DashboardScreen(
                                 produkCount = summaryState.produkCount,
                                 activeKurirCount = summaryState.activeKurirCount,
                                 perawatanReminders = perawatanRemindersFromVm,
-                                isCompact = isCompactScreen,
+                                isCompact = isCompactBody,
+                                isSpaciousVertical = isSpaciousVertical,
                                 onProdukClick = onNavigateToProduk,
                                 onKurirClick = onNavigateToKurir,
                                 onPerawatanClick = onNavigateToPerawatan
@@ -443,20 +460,22 @@ fun DashboardScreen(
                         modifier = Modifier
                             .widthIn(max = dashboardMaxWidth)
                             .fillMaxWidth()
-                            .verticalScroll(scrollState)
+                            .let { base ->
+                                if (needsEmergencyScroll) base.verticalScroll(scrollState) else base
+                            }
                             .padding(
                                 start = ToyaSpacing.pageHorizontal,
                                 end = ToyaSpacing.pageHorizontal,
-                                top = if (isCompactScreen) 6.dp else ToyaSpacing.pageTop,
-                                bottom = if (isCompactScreen) ToyaSpacing.sm else ToyaSpacing.listBottom
+                                top = if (isCompactBody) 4.dp else if (isSpaciousVertical) 8.dp else 4.dp,
+                                bottom = when {
+                                    needsEmergencyScroll -> ToyaSpacing.listBottom
+                                    isSpaciousVertical -> 10.dp
+                                    else -> 4.dp
+                                }
                             ),
                         verticalArrangement = Arrangement.spacedBy(sectionGap)
                     ) {
-                        // Peringatan Kritis: Akses Dicabut atau Profil Depot Belum Diisi
-                        val hasRevokedBanner = syncState.status == SyncConnectionStatus.REVOKED
-                        val hasDepotReminder = !isKaryawan && depotProfile.isOwnerRole() && !depotProfile.hasConfiguredDepotName()
-                        val hasTopAlerts = hasRevokedBanner || hasDepotReminder
-
+                        // Peringatan Kritis: Akses Dicabut, Sinkronisasi Gagal, atau Profil Depot Belum Diisi
                         AnimatedVisibility(
                             visible = hasTopAlerts,
                             enter = fadeIn(tween(200)) + expandVertically(),
@@ -497,6 +516,30 @@ fun DashboardScreen(
                                     }
                                 }
 
+                                if (hasSyncErrorBanner) {
+                                    ToyaGlobalSyncErrorBanner(
+                                        pendingCount = syncState.pendingCount,
+                                        failedCount = syncState.failedCount,
+                                        outerPadding = PaddingValues(0.dp),
+                                        onRetry = {
+                                            if (syncState.failedCount > 0) {
+                                                viewModel.retryFailedSyncItems()
+                                            } else {
+                                                currentFirebaseUser?.uid?.let { uid ->
+                                                    viewModel.syncToCloud(context, uid)
+                                                }
+                                            }
+                                        },
+                                        onOpenDetails = {
+                                            if (onOpenSyncInfoSheet != null) {
+                                                onOpenSyncInfoSheet()
+                                            } else {
+                                                showSyncInfoSheet = true
+                                            }
+                                        }
+                                    )
+                                }
+
                                 if (hasDepotReminder) {
                                     DashboardDepotReminderCard(
                                         onSetupClick = { showDepotProfileSheet = true }
@@ -506,43 +549,59 @@ fun DashboardScreen(
                         }
 
                         if (isTwoColumnDashboard) {
-                            Row(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("dashboard_bento_two_column"),
-                                horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
-                                verticalAlignment = Alignment.Top
+                                verticalArrangement = Arrangement.spacedBy(sectionGap)
                             ) {
-                                Column(
-                                    modifier = Modifier.weight(1.08f),
-                                    verticalArrangement = Arrangement.spacedBy(sectionGap)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
+                                    verticalAlignment = Alignment.Top
                                 ) {
-                                    todayHeroSection()
-                                    piutangAndJadwalSection()
-                                }
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(sectionGap)
-                                ) {
-                                    kasirActionSection()
-                                    tdsMeterSection()
-                                    operationalSection()
+                                    if (isKaryawan) {
+                                        Column(
+                                            modifier = Modifier.weight(1.05f),
+                                            verticalArrangement = Arrangement.spacedBy(sectionGap)
+                                        ) {
+                                            todayHeroSection()
+                                        }
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(sectionGap)
+                                        ) {
+                                            piutangAndJadwalSection()
+                                        }
+                                    } else {
+                                        Column(
+                                            modifier = Modifier.weight(1.06f),
+                                            verticalArrangement = Arrangement.spacedBy(sectionGap)
+                                        ) {
+                                            todayHeroSection()
+                                            piutangAndJadwalSection()
+                                        }
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(sectionGap)
+                                        ) {
+                                            tdsMeterSection()
+                                            operationalSection()
+                                        }
+                                    }
                                 }
                             }
                         } else {
-                            // 1. Kartu Ringkasan Hari Ini (Laba Bersih + Omzet Masuk + Pil Galon/Margin + Tren 7h)
+                            // 1. Kartu Ringkasan Hari Ini (Laba Bersih + Kas Masuk + Pil Tren + Sparkline 7 Hari)
                             todayHeroSection()
 
-                            // 2. Kartu Aksi Utama Kasir Penjualan + Tombol Catat Nota Baru
-                            kasirActionSection()
-
-                            // 3. Pasangan Kartu Metrik Sekunder (Piutang Aktif & Jadwal Isi Ulang Follow-Up CRM)
+                            // 2. Seksi Perlu Perhatian (Kasbon Aktif & Isi Ulang)
                             piutangAndJadwalSection()
 
-                            // 4. Horizontal TDS Meter Bar 3-Zona + Tombol Update Cepat "Catat TDS"
+                            // 3. Seksi Kondisi Air (Meteran TDS + Tombol Cepat Catat TDS + Bilah Kualitas Air)
                             tdsMeterSection()
 
-                            // 5. Operasional Depot 3 Kolom (Produk, Kurir, Rawat RO)
+                            // 4. Seksi Operasional Depot 3 Kolom Horizontal (Produk, Kurir, Rawat RO)
                             operationalSection()
                         }
                     }

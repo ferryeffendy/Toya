@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -42,6 +41,7 @@ import com.example.ui.components.ToyaEmptyState
 import com.example.ui.components.ToyaEmptyType
 import com.example.ui.components.ToyaTabPillItem
 import com.example.ui.components.laporanDetailTabsSection
+import com.example.ui.components.toyaAmbientWaterGlow
 import com.example.ui.icons.Add
 import com.example.ui.icons.Analytics
 import com.example.ui.icons.IconixtoIcons
@@ -236,7 +236,7 @@ fun LaporanScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .toyaAmbientWaterGlow(),
         contentAlignment = Alignment.TopCenter
     ) {
         val isWide = maxWidth >= ToyaBreakpoint.compactMax
@@ -297,6 +297,38 @@ fun LaporanScreen(
                 }
             }
 
+            fun openOperationalExpenses() {
+                activeSectionTab = LaporanSectionTab.RINCIAN
+                detailTabIndex = 2
+                expSearchQuery = ""
+                expCategoryFilter = "Semua"
+                showAllDetails = false
+                coroutineScope.launch {
+                    gridState.animateScrollToItem(3)
+                }
+            }
+
+            fun openKasbonReceivables() {
+                activeSectionTab = LaporanSectionTab.RINCIAN
+                detailTabIndex = 0
+                txSearchQuery = ""
+                txStatusFilter = LaporanTxStatusFilter.KASBON
+                showAllDetails = false
+                coroutineScope.launch {
+                    gridState.animateScrollToItem(3)
+                }
+            }
+
+            fun openKasbonPayments() {
+                activeSectionTab = LaporanSectionTab.RINCIAN
+                detailTabIndex = 1
+                pelunasanSearchQuery = ""
+                showAllDetails = false
+                coroutineScope.launch {
+                    gridState.animateScrollToItem(3)
+                }
+            }
+
             LazyVerticalGrid(
                 state = gridState,
                 columns = GridCells.Fixed(if (isWide) 2 else 1),
@@ -334,7 +366,6 @@ fun LaporanScreen(
                         ToyaEmptyState(
                             emptyType = ToyaEmptyType.LAPORAN,
                             title = stringResource(R.string.laporan_empty_title),
-                            subtitle = stringResource(R.string.laporan_empty_subtitle),
                             primaryActionLabel = stringResource(R.string.tx_history_cta_record),
                             primaryActionIcon = IconixtoIcons.Linear.Add,
                             primaryActionTestTag = "btn_laporan_empty_catat_transaksi",
@@ -399,6 +430,7 @@ fun LaporanScreen(
                             laporanRingkasanSectionItems(
                                 isWide = isWide,
                                 activeState = activeState,
+                                periodRangeLabel = periodRangeLabel,
                                 showMonthlyComparison = showMonthlyComparison,
                                 hasProjectionCard = hasProjectionCard,
                                 currentDay = currentDay,
@@ -407,6 +439,14 @@ fun LaporanScreen(
                                 lossColor = lossColor,
                                 isSummaryMode = isSummaryMode,
                                 onSummaryModeChange = { isSummaryMode = it },
+                                onOpenOperationalExpenses = { openOperationalExpenses() },
+                                onOpenKasbonReceivables = { openKasbonReceivables() },
+                                onOpenKasbonPayments = { openKasbonPayments() },
+                                onOpenKasbonCustomers = {
+                                    pelangganViewModel.setPelangganTab(1)
+                                    viewModel.navigateTo(ToyaScreen.PELANGGAN)
+                                },
+                                onOpenAnalytics = { activeSectionTab = LaporanSectionTab.ANALITIK },
                                 onExportPdf = {
                                     if (!isKaryawan && depotProfile.isOwnerRole() && !depotProfile.hasConfiguredDepotName()) {
                                         showQuickFillForPdf = true

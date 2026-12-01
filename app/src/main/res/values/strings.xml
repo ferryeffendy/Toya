@@ -8,7 +8,7 @@
     <string name="action_save">Simpan</string>
     <string name="action_sign_out">Keluar</string>
     <string name="action_retry">Coba Lagi</string>
-    <string name="action_reset">Reset</string>
+    <string name="action_reset">Atur Ulang</string>
     <string name="action_select">Pilih</string>
     <string name="unit_galon">Galon</string>
     <string name="filter_all">Semua</string>
@@ -53,7 +53,7 @@
     <string name="sync_status_live">Terhubung</string>
     <string name="sync_status_syncing_count">Kirim (%1$d)</string>
     <string name="sync_status_syncing">Menyimpan…</string>
-    <string name="sync_status_offline_count">Offline (%1$d)</string>
+    <string name="sync_status_offline_count">Luring (%1$d)</string>
     <string name="sync_status_offline">Mode Offline</string>
     <string name="sync_status_restricted">Dibatasi</string>
 
@@ -67,22 +67,22 @@
     <string name="laporan_period_monthly">Bulanan</string>
     <string name="laporan_period_yearly">Tahunan</string>
     <string name="laporan_period_galon_count_fmt">%1$s Galon</string>
-    <string name="laporan_period_tx_count_fmt">%1$s Nota</string>
-    <string name="laporan_period_daily_avg_short_fmt">~%1$s gln/hr</string>
+    <string name="laporan_period_tx_count_fmt">%1$s Transaksi</string>
+    <string name="laporan_period_daily_avg_short_fmt">±%1$s Galon/Hari</string>
     <string name="laporan_loading">Menyiapkan laporan…</string>
     <string name="laporan_empty_title">Belum ada transaksi di rentang ini</string>
     <string name="laporan_empty_subtitle">Belum ada transaksi pada periode ini. Coba pilih rentang tanggal lain atau catat penjualan terlebih dahulu.</string>
     <string name="laporan_profit_label">LABA BERSIH</string>
     <string name="laporan_loss_label">RUGI BERSIH</string>
-    <string name="laporan_profit_desc">Uang masuk dikurangi biaya &amp; komisi</string>
+    <string name="laporan_profit_desc">Uang masuk dikurangi pengeluaran &amp; komisi</string>
     <string name="laporan_margin_label">Margin Laba: %1$s</string>
     <string name="laporan_surplus">Surplus</string>
     <string name="laporan_deficit">Defisit</string>
     <string name="laporan_cashflow_title">Komposisi Arus Kas</string>
     <string name="laporan_total_revenue">Total Pendapatan</string>
     <string name="laporan_total_expense">Total Pengeluaran</string>
-    <string name="laporan_expense_ratio_desc">Porsi beban dari pendapatan</string>
-    <string name="laporan_operational_cost">Biaya Operasional</string>
+    <string name="laporan_expense_ratio_desc">Porsi pengeluaran dari pendapatan</string>
+    <string name="laporan_operational_cost">Pengeluaran Operasional</string>
     <string name="laporan_courier_commission">Komisi Kurir</string>
     <string name="laporan_courier_commission_desc">Total komisi kurir periode ini</string>
     <string name="laporan_receivables">Piutang Kasbon</string>
@@ -101,7 +101,9 @@
     <string name="laporan_export_summary_title">Ringkasan Harian (PDF)</string>
     <string name="laporan_export_summary_subtitle">Gabungkan total per hari di PDF</string>
     <string name="laporan_export_pdf">Ekspor PDF</string>
+    <string name="laporan_export_pdf_meta">A4 • Grafik &amp; Kop</string>
     <string name="laporan_export_csv">Ekspor Excel</string>
+    <string name="laporan_export_excel_meta">.XLSX • 7 Sheet</string>
     <string name="laporan_show_latest_15">Tampilkan 15 Terbaru</string>
     <string name="laporan_empty_expense_period">Belum ada pengeluaran di rentang ini</string>
     <string name="laporan_empty_pelunasan_period">Belum ada pelunasan kasbon di rentang ini</string>
@@ -111,12 +113,12 @@
     <string name="laporan_kas_tunai">Kas Tunai</string>
     <string name="laporan_kas_transfer">Transfer / QRIS</string>
     <string name="laporan_kas_source_breakdown">Jual %1$s • Kasbon %2$s</string>
-    <string name="laporan_expense_category_title">Rincian Biaya per Kategori</string>
+    <string name="laporan_expense_category_title">Rincian Pengeluaran per Kategori</string>
     <string name="laporan_trend_title_daily">Tren Kas Harian</string>
     <string name="laporan_trend_title_monthly">Tren Kas Bulanan</string>
     <string name="laporan_trend_subtitle">Ketuk grafik untuk rincian tanggal</string>
     <string name="laporan_trend_legend_in">Uang Masuk</string>
-    <string name="laporan_trend_legend_out">Biaya &amp; Komisi</string>
+    <string name="laporan_trend_legend_out">Pengeluaran &amp; Komisi</string>
     <string name="laporan_product_title">Penjualan per Produk</string>
     <string name="laporan_aging_title">Umur Piutang Kasbon</string>
     <string name="laporan_aging_bucket_0_7">0–7 Hari</string>
@@ -138,8 +140,8 @@
     <string name="laporan_vs_last_year">vs tahun lalu</string>
     <string name="laporan_vs_prev_range">vs periode lalu</string>
     <string name="laporan_prev_no_data">Belum ada data pembanding</string>
-    <string name="laporan_daily_avg_galon">Rata-rata %1$s galon/hari</string>
-    <string name="laporan_daily_avg_cash">Kas %1$s/hari</string>
+    <string name="laporan_daily_avg_galon">Rata-rata %1$s Galon/Hari</string>
+    <string name="laporan_daily_avg_cash">Kas %1$s/Hari</string>
     <string name="laporan_cashflow_legend_profit">Laba (%1$d%%)</string>
     <string name="laporan_cashflow_legend_op">Operasional (%1$d%%)</string>
     <string name="laporan_cashflow_legend_komisi">Komisi (%1$d%%)</string>
@@ -149,7 +151,7 @@
     <string name="laporan_expense_records_count">%1$d catatan pengeluaran</string>
     <string name="laporan_product_subtitle">Kontribusi volume &amp; omzet (ketuk untuk filter)</string>
     <string name="laporan_product_item_meta">%1$s Galon • %2$s transaksi</string>
-    <string name="laporan_ranking_subtitle_interactive">Ketuk wilayah atau kurir untuk lihat notanya</string>
+    <string name="laporan_ranking_subtitle_interactive">Ketuk wilayah atau kurir untuk melihat rincian transaksinya</string>
     <string name="laporan_ranking_unit_tx">Transaksi</string>
     <string name="laporan_ranking_unit_kirim">Kirim</string>
     <string name="laporan_ranking_cat_wilayah">Wilayah</string>
@@ -165,11 +167,11 @@
     <string name="laporan_status_kasbon">Kasbon</string>
     <string name="laporan_search_pelunasan_placeholder">Cari pelanggan, metode bayar, atau catatan…</string>
     <string name="laporan_search_pengeluaran_placeholder">Cari pengeluaran, kategori, atau nominal…</string>
-    <string name="laporan_filter_subtotal_tx">Menampilkan %1$d nota • %2$s Galon • %3$s</string>
+    <string name="laporan_filter_subtotal_tx">Menampilkan %1$d transaksi • %2$s Galon • %3$s</string>
     <string name="laporan_filter_subtotal_pelunasan">Menampilkan %1$d pelunasan • %2$s</string>
     <string name="laporan_filter_subtotal_pengeluaran">Menampilkan %1$d pengeluaran • %2$s</string>
     <string name="laporan_filter_empty_match">Tidak ada catatan yang cocok dengan filter atau pencarian Anda.</string>
-    <string name="laporan_filter_reset">Reset Filter</string>
+    <string name="laporan_filter_reset">Atur Ulang Filter</string>
     <string name="laporan_tx_meta_row">%1$s • %2$s • Komisi: %3$s</string>
     <string name="laporan_tx_dp_meta">Terbayar: %1$s • Sisa: %2$s</string>
     <string name="laporan_kasbon_log_lunas">LUNAS</string>
@@ -182,18 +184,18 @@
     <string name="pengeluaran_empty_subtitle">Catat belanja listrik, tisu &amp; segel, atau bensin kurir agar hitungan laba bersih akurat.</string>
     <string name="pengeluaran_empty_filtered_subtitle">Belum ada pengeluaran di tanggal dan kategori ini.</string>
     <string name="pengeluaran_sheet_title">Catat Pengeluaran</string>
-    <string name="pengeluaran_sheet_subtitle">Biaya operasional depot &amp; antar</string>
-    <string name="pengeluaran_sheet_edit_title">Edit Pengeluaran</string>
-    <string name="pengeluaran_sheet_edit_subtitle">Ubah rincian biaya depot</string>
+    <string name="pengeluaran_sheet_subtitle">Pengeluaran operasional depot &amp; pengantaran</string>
+    <string name="pengeluaran_sheet_edit_title">Ubah Pengeluaran</string>
+    <string name="pengeluaran_sheet_edit_subtitle">Perbarui rincian pengeluaran depot</string>
     <string name="pengeluaran_name_label">Nama Pengeluaran *</string>
-    <string name="pengeluaran_name_hint">Contoh: Segel galon, Listrik</string>
+    <string name="pengeluaran_name_hint">Contoh: Segel galon, Token listrik</string>
     <string name="pengeluaran_category_label">Kategori</string>
     <string name="pengeluaran_nominal_label">Nominal (Rp) *</string>
-    <string name="pengeluaran_error_name_required">Nama pengeluaran wajib diisi.</string>
-    <string name="pengeluaran_error_invalid_nominal">Nominal pengeluaran tidak valid. Periksa kembali angka yang dimasukkan.</string>
+    <string name="pengeluaran_error_name_required">Nama pengeluaran belum diisi. Silakan isi keterangan pengeluaran terlebih dahulu.</string>
+    <string name="pengeluaran_error_invalid_nominal">Nominal pengeluaran belum sesuai. Masukkan angka lebih dari Rp 0.</string>
     <string name="pengeluaran_delete_title">Hapus Catatan Ini?</string>
-    <string name="pengeluaran_delete_message">Hapus catatan pengeluaran \"%1$s\" (%2$s)?</string>
-    <string name="pengeluaran_reset_date_cd">Reset tanggal</string>
+    <string name="pengeluaran_delete_message">Catatan pengeluaran \"%1$s\" (%2$s) akan dihapus dari laporan operasional. Lanjutkan?</string>
+    <string name="pengeluaran_reset_date_cd">Atur ulang tanggal</string>
     <string name="pengeluaran_btn_save_changes">Simpan Perubahan</string>
     <string name="pengeluaran_btn_cancel">Batal</string>
     <string name="pengeluaran_btn_delete">Hapus</string>
@@ -224,12 +226,13 @@
     <string name="pengeluaran_undo_action">Batalkan</string>
 
     <!-- Settings & Cloud Sync -->
-    <string name="settings_profile_default_owner">Pemilik Depot</string>
-    <string name="settings_profile_account_owner">Akun Utama Depot</string>
+    <string name="settings_profile_default_owner">Pengelola Depot</string>
+    <string name="settings_profile_account_owner">Pengelola Depot</string>
     <string name="settings_profile_badge_owner">Akses Pemilik Aktif</string>
+    <string name="settings_profile_edit_pill">Edit Profil</string>
     <string name="settings_profile_stats">%1$d Pelanggan • %2$d Produk • %3$d Transaksi</string>
     <string name="settings_sign_out_cd">Keluar Akun</string>
-    <string name="settings_section_depot">Kelola Depot</string>
+    <string name="settings_section_depot">Operasional</string>
     <string name="settings_menu_produk_title">Produk &amp; Harga</string>
     <string name="settings_menu_produk_subtitle">%1$d jenis air • Atur harga jual galon</string>
     <string name="settings_menu_kurir_title">Karyawan &amp; Komisi</string>
@@ -237,45 +240,56 @@
     <string name="settings_menu_perawatan_title">Jadwal Perawatan RO</string>
     <string name="settings_menu_perawatan_subtitle_normal">%1$d jadwal • Atur servis &amp; ganti filter RO</string>
     <string name="settings_menu_perawatan_subtitle_alert">%1$d jadwal • %2$d perlu dicek</string>
-    <string name="settings_section_sync">Data Online Antar HP</string>
-    <string name="settings_sync_title">Simpan Online Otomatis</string>
+    <string name="settings_section_sync">Sinkronisasi &amp; Data</string>
+    <string name="settings_sync_title">Status Sinkronisasi</string>
     <string name="settings_sync_subtitle">Data tersinkron otomatis di semua perangkat</string>
     <string name="settings_sync_offline_note">Tetap aktif tanpa sinyal • Tersimpan aman di perangkat</string>
-    <string name="settings_sync_pending_count">%1$d nota menunggu koneksi untuk disinkronkan</string>
+    <string name="settings_sync_pending_count">%1$d transaksi menunggu koneksi untuk disinkronkan</string>
     <string name="settings_sync_last_synced">Terakhir diperbarui: %1$s</string>
+    <string name="settings_sync_last_synced_label">Terakhir disinkronkan</string>
+    <string name="settings_sync_last_synced_ready">Sinkron otomatis aktif</string>
     <string name="settings_sync_realtime_note">Setiap perubahan langsung tersimpan online.</string>
-    <string name="settings_sync_push_progress">Mengirim cadangan ke online…</string>
-    <string name="settings_sync_pull_progress">Mengambil data dari cadangan online…</string>
-    <string name="settings_sync_error_title">Gagal Menyimpan Online</string>
+    <string name="settings_sync_push_progress">Mengirim cadangan ke server…</string>
+    <string name="settings_sync_pull_progress">Mengambil data dari cadangan server…</string>
+    <string name="settings_sync_error_title">Gagal Menyimpan ke Cloud</string>
     <string name="settings_sync_error_default">Periksa koneksi internet Anda lalu coba lagi.</string>
     <string name="settings_sync_btn_backup">Cadangkan</string>
     <string name="settings_sync_btn_restore">Ambil Data</string>
     <string name="settings_sync_btn_restoring">Mengambil…</string>
-    <string name="settings_sync_restore_dialog_title">Tarik Data dari Online?</string>
-    <string name="settings_sync_restore_dialog_msg">Data pelanggan, produk, kurir, dan nota dari cadangan online akan digabung ke perangkat ini. Lanjutkan?</string>
+    <string name="settings_sync_restore_dialog_title">Ambil Data dari Cloud?</string>
+    <string name="settings_sync_restore_dialog_msg">Data pelanggan, produk, kurir, dan transaksi dari cadangan cloud akan digabungkan ke perangkat ini. Lanjutkan?</string>
     <string name="settings_sign_out_title">Keluar dari Akun?</string>
     <string name="settings_sign_out_msg">Masuk kembali dengan akun Google ini kapan saja untuk mengakses data depot.</string>
-    <string name="settings_section_backup">Laporan &amp; File Cadangan</string>
+    <string name="settings_section_backup">Cadangan &amp; Laporan</string>
     <string name="settings_backup_btn_json">File Cadangan</string>
     <string name="settings_backup_btn_excel">Laporan Excel</string>
     <string name="settings_backup_btn_restore_file">Pulihkan Cadangan</string>
     <string name="settings_backup_btn_restore_auto">Pulihkan Lokal</string>
     <string name="settings_backup_note">Simpan laporan Excel untuk pembukuan atau file cadangan lokal di perangkat ini.</string>
-    <string name="settings_backup_dialog_auto_title">Pulihkan dari Cadangan HP?</string>
-    <string name="settings_backup_dialog_auto_msg">Nota dan data pelanggan di perangkat ini akan digabung dengan cadangan otomatis terakhir. Lanjutkan?</string>
+    <string name="settings_backup_dialog_auto_title">Pulihkan dari Cadangan Perangkat?</string>
+    <string name="settings_backup_dialog_auto_msg">Data transaksi dan pelanggan di perangkat ini akan digabungkan dengan cadangan otomatis terakhir. Lanjutkan?</string>
     <string name="settings_backup_dialog_auto_confirm">Ya, Pulihkan</string>
     <string name="settings_export_json_success">File cadangan siap dikirim atau disimpan</string>
     <string name="settings_export_csv_success">Laporan Excel siap dikirim atau disimpan</string>
-    <string name="settings_section_about">Tentang Aplikasi</string>
+    <string name="settings_section_about">Tentang &amp; Privasi</string>
     <string name="settings_about_app_name">TOYA</string>
     <string name="settings_about_app_desc">Antar, Catat, Rawat • Kasir Depot Air Minum</string>
     <string name="settings_about_version_label">Versi Aplikasi</string>
     <string name="settings_about_storage_label">Penyimpanan Data</string>
-    <string name="settings_about_storage_value">HP &amp; Online Otomatis</string>
+    <string name="settings_about_storage_value">Perangkat &amp; Cloud Otomatis</string>
     <string name="settings_about_security_label">Keamanan Data</string>
-    <string name="settings_about_security_value">Cadangan Online Aman</string>
+    <string name="settings_about_security_value">Cadangan Cloud Aman</string>
     <string name="settings_about_status_label">Status Operasional</string>
-    <string name="settings_about_status_connected">Terhubung</string>
+    <string name="settings_about_status_connected">Sinkron Aktif</string>
+    <string name="settings_kpi_pelanggan">Pelanggan</string>
+    <string name="settings_kpi_produk">Produk</string>
+    <string name="settings_kpi_transaksi">Transaksi</string>
+    <string name="settings_profile_complete_cta">Lengkapi Profil</string>
+    <string name="settings_backup_json_sub">Cadangan penuh (.json)</string>
+    <string name="settings_backup_excel_sub">Workbook Excel (.xlsx)</string>
+    <string name="settings_backup_restore_file_sub">Impor &amp; gabungkan dari file</string>
+    <string name="settings_about_privacy_sub">Perlindungan data &amp; hak akses</string>
+    <string name="settings_about_delete_account_sub">Hapus permanen akun &amp; seluruh data</string>
 
     <!-- Revoked Access & Session -->
     <string name="session_preparing_title">Menyiapkan akun…</string>
@@ -314,4 +328,348 @@
     <string name="import_dialog_paste_label">Atau tempel teks cadangan:</string>
     <string name="import_dialog_read_success">File cadangan terbaca</string>
     <string name="import_dialog_read_error">File cadangan belum dapat dibaca. Periksa kembali format filenya.</string>
+    <!-- Support & Contact Developer -->
+    <string name="settings_section_support">Bantuan &amp; Dukungan</string>
+    <string name="settings_contact_developer">Hubungi Pengembang</string>
+    <string name="settings_contact_developer_desc">Sampaikan kendala, usulan fitur, atau pertanyaan langsung ke tim TOYA.</string>
+    <string name="settings_support_email_copy_cd">Salin alamat email pengembang</string>
+    <string name="settings_support_cta_write">Tulis Pesan ke Pengembang</string>
+    <string name="settings_support_quick_bug">Laporkan Kendala</string>
+    <string name="settings_support_quick_feature">Usulkan Fitur</string>
+    <string name="settings_support_faq_title">Solusi Cepat Sebelum Mengirim</string>
+    <string name="settings_support_faq_q1">Printer Bluetooth tidak terhubung?</string>
+    <string name="settings_support_faq_a1">Pastikan Bluetooth HP aktif, printer sudah dipasangkan (pair) lewat Pengaturan Bluetooth HP, lalu coba cetak ulang dari layar struk.</string>
+    <string name="settings_support_faq_q2">Data transaksi belum tersinkronisasi?</string>
+    <string name="settings_support_faq_a2">Cek koneksi internet lalu ketuk tombol Cadangkan di kartu Sinkronisasi. Semua nota offline tetap aman tersimpan di HP.</string>
+    <string name="settings_support_faq_q3">Cara pindah data ke HP baru?</string>
+    <string name="settings_support_faq_a3">Masuk dengan akun Google pemilik yang sama untuk menarik data otomatis, atau ekspor File Cadangan di kartu Laporan &amp; File Cadangan.</string>
+
+    <string name="contact_dev_dialog_title">Hubungi Pengembang</string>
+    <string name="contact_dev_dialog_subtitle">Terhubung langsung ke tim pengembang TOYA</string>
+    <string name="contact_dev_email_copied">Alamat airminumsantoya@gmail.com disalin</string>
+    <string name="contact_dev_copy_tap_hint">Salin</string>
+    <string name="contact_dev_category_label">Pilih Topik Pesan</string>
+    <string name="contact_dev_cat_bug">Kendala / Bug</string>
+    <string name="contact_dev_cat_bug_desc">Error, cetak, sinkronisasi</string>
+    <string name="contact_dev_cat_feature">Usulan Fitur</string>
+    <string name="contact_dev_cat_feature_desc">Ide baru &amp; peningkatan</string>
+    <string name="contact_dev_cat_question">Bantuan</string>
+    <string name="contact_dev_cat_question_desc">Panduan pemakaian kasir</string>
+    <string name="contact_dev_cat_other">Lainnya</string>
+    <string name="contact_dev_cat_other_desc">Kerja sama &amp; masukan</string>
+
+    <string name="contact_dev_impact_label">Tingkat Dampak Operasional</string>
+    <string name="contact_dev_impact_normal">Ringan</string>
+    <string name="contact_dev_impact_high">Mengganggu</string>
+    <string name="contact_dev_impact_urgent">Mendesak</string>
+
+    <string name="contact_dev_templates_label">Template Subjek Cepat</string>
+    <string name="contact_dev_tpl_bug_1">Sinkronisasi data tertunda</string>
+    <string name="contact_dev_tpl_bug_2">Printer struk Bluetooth</string>
+    <string name="contact_dev_tpl_bug_3">Kendala laporan atau ekspor</string>
+    <string name="contact_dev_tpl_feature_1">Tambah fitur laporan kasir</string>
+    <string name="contact_dev_tpl_feature_2">Pengaturan struk dan harga</string>
+    <string name="contact_dev_tpl_feature_3">Pengelolaan kurir dan komisi</string>
+    <string name="contact_dev_tpl_help_1">Cara hubungkan akun karyawan</string>
+    <string name="contact_dev_tpl_help_2">Cara pulihkan file cadangan</string>
+    <string name="contact_dev_tpl_help_3">Panduan kasbon dan pelunasan</string>
+    <string name="contact_dev_tpl_other_1">Masukan tampilan aplikasi</string>
+    <string name="contact_dev_tpl_other_2">Pertanyaan langganan &amp; akun</string>
+    <string name="contact_dev_tpl_other_3">Saran umum untuk TOYA</string>
+
+    <string name="contact_dev_subject_label">Subjek Pesan</string>
+    <string name="contact_dev_subject_hint">Contoh: Printer struk Bluetooth tidak tercetak</string>
+    <string name="contact_dev_subject_required">Mohon isi subjek pesan terlebih dahulu</string>
+    <string name="contact_dev_message_label">Detail Pesan</string>
+    <string name="contact_dev_message_hint">Jelaskan kronologi kendala, langkah yang dilakukan, atau detail usulan Anda…</string>
+    <string name="contact_dev_message_required">Mohon tuliskan detail pesan Anda</string>
+    <string name="contact_dev_char_counter">%1$d/%2$d</string>
+    <string name="contact_dev_clear_field_cd">Bersihkan kolom</string>
+
+    <string name="contact_dev_screenshot_title">Lampiran Screenshot (Opsional)</string>
+    <string name="contact_dev_screenshot_subtitle">Pilih tangkapan layar agar kendala lebih cepat dipahami</string>
+    <string name="contact_dev_screenshot_pick_btn">Pilih Gambar</string>
+    <string name="contact_dev_screenshot_attached_badge">Siap dilampirkan ke email</string>
+    <string name="contact_dev_screenshot_remove_cd">Hapus lampiran screenshot</string>
+    <string name="contact_dev_screenshot_default_name">Screenshot_TOYA.png</string>
+    <string name="contact_dev_screenshot_preview_cd">Pratinjau screenshot lampiran</string>
+
+    <string name="contact_dev_diag_title">Lampirkan Info Aplikasi &amp; Perangkat</string>
+    <string name="contact_dev_diag_subtitle">Hanya versi aplikasi, model HP, &amp; status sinkronisasi (tanpa data pelanggan).</string>
+    <string name="contact_dev_diag_preview_show">Lihat pratinjau email</string>
+    <string name="contact_dev_diag_preview_hide">Sembunyikan pratinjau</string>
+    <string name="contact_dev_preview_subject_label">Subjek: %1$s</string>
+
+    <string name="contact_dev_send_btn">Kirim via Email</string>
+    <string name="contact_dev_send_with_image_btn">Kirim Email + Screenshot</string>
+    <string name="contact_dev_copy_format_btn">Salin Format Pesan</string>
+    <string name="contact_dev_email_chooser_title">Pilih Aplikasi Email</string>
+    <string name="contact_dev_copied_format_snackbar">Format pesan &amp; tujuan disalin ke clipboard</string>
+    <string name="contact_dev_email_opened_snackbar">Membuka aplikasi email menuju airminumsantoya@gmail.com</string>
+
+    <string name="contact_dev_fallback_title">Aplikasi Email Tidak Ditemukan</string>
+    <string name="contact_dev_fallback_desc">Jangan khawatir—alamat airminumsantoya@gmail.com beserta seluruh isi pesan Anda sudah otomatis disalin. Silakan tempel di Gmail web atau aplikasi pesan lain.</string>
+    <string name="contact_dev_fallback_screenshot_note">Catatan: Karena dikirim manual dari clipboard, lampirkan ulang file screenshot dari galeri Anda bila diperlukan.</string>
+    <string name="contact_dev_fallback_copy_email_btn">Salin Email Saja</string>
+    <string name="contact_dev_fallback_browser_btn">Buka di Gmail Web</string>
+
+    <string name="contact_dev_discard_title">Buang Draf Pesan?</string>
+    <string name="contact_dev_discard_msg">Pesan yang sudah Anda tulis belum dikirim. Yakin ingin menutup formulir ini?</string>
+    <string name="contact_dev_discard_confirm">Ya, Tutup</string>
+    <string name="contact_dev_discard_keep">Lanjut Menulis</string>
+
+    <string name="contact_dev_sync_status_live">Sinkron Aktif</string>
+    <string name="contact_dev_sync_status_syncing">Menyinkronkan</string>
+    <string name="contact_dev_sync_status_connecting">Menghubungkan</string>
+    <string name="contact_dev_sync_status_offline">Mode Luring</string>
+    <string name="contact_dev_sync_status_error">Gangguan Sinkronisasi</string>
+    <string name="contact_dev_sync_status_revoked">Akses Dibatasi</string>
+    <string name="contact_dev_sync_status_pending_role">Menunggu Peran</string>
+
+    <!-- Pusat Bantuan & Panduan Pengguna Baru -->
+    <string name="nav_title_help">Pusat Bantuan</string>
+    <string name="nav_sub_help">Panduan pemula &amp; tanya jawab</string>
+    <string name="help_button_cd">Buka Pusat Bantuan dan Panduan</string>
+    <string name="help_badge_new_cd">Panduan awal tersedia</string>
+
+    <string name="settings_support_help_banner_badge">PANDUAN PEMULA</string>
+    <string name="settings_support_help_banner_title">Pusat Bantuan &amp; Tur Aplikasi</string>
+    <string name="settings_support_help_banner_desc">Tur interaktif, ceklis awal, kasbon &amp; mesin RO</string>
+    <string name="settings_support_help_banner_cta">Buka</string>
+
+    <string name="help_hero_role_owner">PANDUAN PEMILIK DEPOT</string>
+    <string name="help_hero_role_staff">PANDUAN KURIR &amp; STAF</string>
+    <string name="help_hero_title_owner">Kelola Depot Lebih Cepat &amp; Rapi</string>
+    <string name="help_hero_title_staff">Antar Galon &amp; Catat Nota Lebih Cepat</string>
+    <string name="help_hero_desc_owner">Kasir 15 detik, kasbon otomatis, dan pantauan TDS RO.</string>
+    <string name="help_hero_desc_staff">Panduan pengantaran, setoran tunai, kasbon, dan cetak struk.</string>
+    <string name="help_hero_btn_tour">Mulai Tur 1 Menit</string>
+    <string name="help_hero_btn_tour_replay">Putar Ulang Tur</string>
+    <string name="help_hero_btn_glossary">Kamus Istilah</string>
+    <string name="help_hero_art_cd">Ilustrasi panduan depot air minum RO TOYA</string>
+
+    <string name="help_search_hint">Cari panduan, kasbon, TDS, printer…</string>
+    <string name="help_search_clear_cd">Hapus pencarian</string>
+    <string name="help_search_empty_title">Panduan tidak ditemukan</string>
+    <string name="help_search_empty_desc">Coba kata kunci lain</string>
+    <string name="help_search_reset_btn">Atur Ulang Filter</string>
+
+    <string name="help_cat_all">Semua</string>
+    <string name="help_cat_kasir">Kasir &amp; Nota</string>
+    <string name="help_cat_kasbon">Kasbon &amp; CRM</string>
+    <string name="help_cat_kurir">Kurir &amp; Tim</string>
+    <string name="help_cat_mesin_ro">Mesin RO &amp; TDS</string>
+    <string name="help_cat_printer_sync">Printer &amp; Cloud</string>
+
+    <string name="help_checklist_title_owner">Langkah Sukses Hari Pertama</string>
+    <string name="help_checklist_title_staff">Ceklis Tugas Kurir Hari Pertama</string>
+    <string name="help_checklist_subtitle_owner">Lengkapi agar pembukuan dan struk siap pakai.</string>
+    <string name="help_checklist_subtitle_staff">Pastikan persiapan lapangan siap sebelum mengantar.</string>
+    <string name="help_checklist_progress_fmt">%1$d dari %2$d selesai</string>
+    <string name="help_checklist_ready_badge">Siap Beroperasi</string>
+    <string name="help_checklist_auto_tag">Otomatis</string>
+    <string name="help_checklist_action_open">Buka</string>
+    <string name="help_checklist_toggle_cd">Tandai langkah %1$s selesai</string>
+    <string name="help_checklist_collapse_cd">Tampilkan atau sembunyikan detail ceklis</string>
+
+    <string name="help_step_profile_title">Isi Nama Depot &amp; Kop Struk</string>
+    <string name="help_step_profile_desc">Tampil otomatis di kop struk &amp; WhatsApp</string>
+    <string name="help_step_produk_title">Tambahkan Produk Air / Galon</string>
+    <string name="help_step_produk_desc">Atur varian galon, harga jual &amp; modal</string>
+    <string name="help_step_pelanggan_title">Daftarkan Pelanggan Pertama</string>
+    <string name="help_step_pelanggan_desc">Simpan alamat &amp; nomor WhatsApp pelanggan</string>
+    <string name="help_step_transaksi_title">Catat Transaksi Penjualan Pertama</string>
+    <string name="help_step_transaksi_desc">Buat transaksi Tunai, Transfer, QRIS, atau Kasbon</string>
+    <string name="help_step_kurir_title">Tambahkan Kurir Pengantar</string>
+    <string name="help_step_kurir_desc">Atur komisi per galon &amp; email kurir</string>
+    <string name="help_step_perawatan_title">Catat TDS atau Jadwal Mesin RO</string>
+    <string name="help_step_perawatan_desc">Pantau angka TDS &amp; jadwal ganti filter</string>
+
+    <string name="help_staff_step_tour_title">Selesaikan Tur Singkat Kurir</string>
+    <string name="help_staff_step_tour_desc">Pelajari alur antar, komisi &amp; setoran</string>
+    <string name="help_staff_step_pelanggan_title">Cek Daftar Pelanggan Anda</string>
+    <string name="help_staff_step_pelanggan_desc">Lihat rute, kontak WA &amp; saldo kasbon</string>
+    <string name="help_staff_step_transaksi_title">Catat Pengantaran Pertama</string>
+    <string name="help_staff_step_transaksi_desc">Komisi antar terhitung otomatis per nota</string>
+    <string name="help_staff_step_printer_title">Siapkan Printer Thermal (Opsional)</string>
+    <string name="help_staff_step_printer_desc">Cetak struk Bluetooth atau kirim ke WhatsApp</string>
+
+    <string name="help_section_playbooks">Panduan Alur Kerja Cepat</string>
+    <string name="help_section_playbooks_sub">Ketuk kartu untuk melihat langkah detail</string>
+    <string name="help_section_glossary">Kamus Istilah Depot &amp; Keuangan</string>
+    <string name="help_section_glossary_sub">Istilah penting laporan &amp; mesin RO</string>
+    <string name="help_glossary_card_title">Kamus Istilah Depot &amp; Keuangan</string>
+    <string name="help_glossary_card_sub">%1$d istilah penting: TDS, CIP, FIFO &amp; Laba Kas</string>
+    <string name="help_glossary_count_fmt">%1$d istilah</string>
+    <string name="help_section_faq">Pertanyaan yang Sering Diajukan</string>
+    <string name="help_section_faq_sub">Jawaban cepat kendala kasir, kasbon &amp; printer</string>
+
+    <string name="help_playbook_read_more">Lihat Langkah</string>
+    <string name="help_playbook_steps_count_fmt">%1$d langkah</string>
+    <string name="help_playbook_duration_fmt">%1$s baca</string>
+    <string name="help_playbook_pro_tip_label">Tips Pro TOYA</string>
+    <string name="help_playbook_try_now">Buka Menu Terkait</string>
+    <string name="help_playbook_close">Tutup</string>
+
+    <string name="help_pb_kasir_title">Catat Penjualan &amp; Kirim Nota 15 Detik</string>
+    <string name="help_pb_kasir_summary">Dari beranda hingga struk WhatsApp atau printer.</string>
+    <string name="help_pb_kasir_duration">45 detik</string>
+    <string name="help_pb_kasir_s1_t">Ketuk tombol Kasir / Catat Transaksi di Beranda</string>
+    <string name="help_pb_kasir_s1_d">Atau buka tab Kasir di navigasi bawah, lalu pilih pelanggan atau ketuk Pelanggan Umum untuk pembelian langsung di depot.</string>
+    <string name="help_pb_kasir_s2_t">Pilih Produk &amp; Atur Jumlah Galon</string>
+    <string name="help_pb_kasir_s2_d">Gunakan tombol + / - untuk menambah galon. Jika diantar kurir, pilih nama kurir pengantar agar komisi tercatat otomatis.</string>
+    <string name="help_pb_kasir_s3_t">Tentukan Status Pembayaran</string>
+    <string name="help_pb_kasir_s3_d">Pilih Tunai, Transfer, QRIS, atau Kasbon bila pelanggan membayar belakangan.</string>
+    <string name="help_pb_kasir_s4_t">Simpan &amp; Cetak atau Bagikan Nota</string>
+    <string name="help_pb_kasir_s4_d">Setelah disimpan, dialog nota muncul otomatis. Anda bisa cetak via Bluetooth atau kirim nota rapi ke WhatsApp pelanggan.</string>
+    <string name="help_pb_kasir_tip">Gunakan tombol Pengisian Cepat di layar Kasir untuk pelanggan langganan yang pesanannya selalu sama.</string>
+
+    <string name="help_pb_kasbon_title">Cara Kerja Kasbon &amp; Pelunasan FIFO</string>
+    <string name="help_pb_kasbon_summary">Catat tagihan kasbon dan pelunasan otomatis tanpa selisih.</string>
+    <string name="help_pb_kasbon_duration">1 menit</string>
+    <string name="help_pb_kasbon_s1_t">Catat Penjualan sebagai Kasbon</string>
+    <string name="help_pb_kasbon_s1_d">Saat mencatat transaksi di Kasir, pilih status Kasbon. Total tagihan otomatis ditambahkan ke saldo tagihan kasbon pelanggan tersebut.</string>
+    <string name="help_pb_kasbon_s2_t">Pantau Total Tagihan Kasbon di Beranda</string>
+    <string name="help_pb_kasbon_s2_d">Ketuk kartu Kasbon Aktif untuk langsung membuka daftar pelanggan yang masih memiliki tagihan belum lunas.</string>
+    <string name="help_pb_kasbon_s3_t">Terima Cicilan atau Pelunasan Penuh</string>
+    <string name="help_pb_kasbon_s3_d">Ketuk Bayar Kasbon pada nama pelanggan, masukkan nominal yang dibayar (boleh sebagian atau lunas sekaligus).</string>
+    <string name="help_pb_kasbon_s4_t">Otomatisasi FIFO &amp; Pencatatan Kas Masuk</string>
+    <string name="help_pb_kasbon_s4_d">Sistem melunasi nota paling lama terlebih dahulu (FIFO) dan langsung menambah uang yang diterima ke Laba Kas Bersih hari ini.</string>
+    <string name="help_pb_kasbon_tip">Anda juga bisa mengirim pengingat tagihan sopan via WhatsApp langsung dari tab Kasbon pelanggan.</string>
+
+    <string name="help_pb_crm_title">Jadwal Isi Ulang CRM &amp; Tindak Lanjut WA</string>
+    <string name="help_pb_crm_summary">Deteksi pelanggan yang jadwal galonnya hampir habis.</string>
+    <string name="help_pb_crm_duration">45 detik</string>
+    <string name="help_pb_crm_s1_t">Prediksi Otomatis dari Kebiasaan Beli</string>
+    <string name="help_pb_crm_s1_d">TOYA mempelajari jarak hari antar-pesanan tiap pelanggan untuk memprediksi kapan mereka perlu isi ulang lagi.</string>
+    <string name="help_pb_crm_s2_t">Cek Kartu Jadwal Isi Ulang</string>
+    <string name="help_pb_crm_s2_d">Setiap pagi, lihat kartu Jadwal Isi Ulang di Beranda untuk melihat siapa yang jatuh tempo hari ini atau terlambat pesan.</string>
+    <string name="help_pb_crm_s3_t">Sapa Pelanggan Satu Ketukan</string>
+    <string name="help_pb_crm_s3_d">Masuk ke tab Jadwal Isi Ulang lalu ketuk tombol WhatsApp untuk mengirim pesan penawaran antar galon yang sudah terisi otomatis.</string>
+    <string name="help_pb_crm_tip">Menyapa pelanggan sebelum mereka kehabisan air terbukti menaikkan pesanan berulang tanpa biaya iklan tambahan.</string>
+
+    <string name="help_pb_ro_title">Pantau TDS &amp; Kesehatan Membran RO</string>
+    <string name="help_pb_ro_summary">Jaga kualitas air dengan diagnosa TDS terukur.</string>
+    <string name="help_pb_ro_duration">1 menit</string>
+    <string name="help_pb_ro_s1_t">Catat Angka TDS Secara Berkala</string>
+    <string name="help_pb_ro_s1_d">Ketuk tombol Catat TDS langsung dari meteran Beranda. Isi TDS Air Baku dan TDS Hasil RO (ppm) dari alat ukur TDS Anda.</string>
+    <string name="help_pb_ro_s2_t">Baca Zona Warna Meteran</string>
+    <string name="help_pb_ro_s2_d">Hijau (&lt;= 15 ppm) sangat jernih, Biru (16–50 ppm) layak &amp; aman, Kuning/Merah (&gt; 50 ppm) menandakan membran mulai jenuh.</string>
+    <string name="help_pb_ro_s3_t">Gunakan Kalkulator CIP &amp; Diagnosa</string>
+    <string name="help_pb_ro_s3_d">Buka menu Mesin RO lalu tab Diagnosa RO &amp; Kalkulator CIP untuk mengetahui apakah membran cukup dicuci (CIP) atau perlu diganti.</string>
+    <string name="help_pb_ro_s4_t">Aktifkan Pengingat Filter Berkala</string>
+    <string name="help_pb_ro_s4_d">Tambahkan jadwal ganti filter sedimen, karbon blok, dan lampu UV agar titik peringatan muncul otomatis saat jatuh tempo.</string>
+    <string name="help_pb_ro_tip">Catat TDS minimal seminggu sekali agar grafik tren kesehatan membran terlihat akurat di menu Mesin RO.</string>
+
+    <string name="help_pb_kurir_title">Kolaborasi Pemilik &amp; Kurir Beda Perangkat</string>
+    <string name="help_pb_kurir_summary">Kurir catat dari perangkat sendiri, laporan tersinkron.</string>
+    <string name="help_pb_kurir_duration">1 menit</string>
+    <string name="help_pb_kurir_s1_t">Pemilik Masuk dengan Akun Google Utama</string>
+    <string name="help_pb_kurir_s1_d">Pastikan perangkat Pemilik sudah masuk dengan Google (bukan mode luring) agar sinkronisasi cloud antar-perangkat aktif.</string>
+    <string name="help_pb_kurir_s2_t">Daftarkan Email Google Kurir di Menu Kurir</string>
+    <string name="help_pb_kurir_s2_d">Buka menu Kurir, tambah atau ubah data kurir, lalu masukkan alamat email Gmail yang dipakai di ponsel kurir dan pastikan Akses Aktif menyala.</string>
+    <string name="help_pb_kurir_s3_t">Kurir Masuk Google di Ponsel Masing-Masing</string>
+    <string name="help_pb_kurir_s3_d">Saat kurir masuk memakai email yang sama, sistem otomatis mengenali peran Staf/Kurir dan membatasi akses menu sensitif pemilik.</string>
+    <string name="help_pb_kurir_s4_t">Cabut Akses Kapan Saja</string>
+    <string name="help_pb_kurir_s4_d">Jika kurir berhenti bekerja, matikan tombol Akses Aktif pada data kurir untuk langsung mencabut akses datanya.</string>
+    <string name="help_pb_kurir_tip">Pemilik bisa memantau setoran tunai &amp; total komisi masing-masing kurir di menu Kurir dan Laporan.</string>
+
+    <string name="help_pb_printer_title">Printer Termal Bluetooth &amp; Prioritas Luring</string>
+    <string name="help_pb_printer_summary">Cetak struk 58/80mm dan tetap lancar tanpa internet.</string>
+    <string name="help_pb_printer_duration">45 detik</string>
+    <string name="help_pb_printer_s1_t">Sambungkan Printer di Bluetooth Ponsel</string>
+    <string name="help_pb_printer_s1_d">Nyalakan printer termal, lalu sambungkan (pair) terlebih dahulu melalui menu Bluetooth Pengaturan Android ponsel Anda.</string>
+    <string name="help_pb_printer_s2_t">Pilih Printer &amp; Lebar Kertas di TOYA</string>
+    <string name="help_pb_printer_s2_d">Buka Pengaturan TOYA, pilih nama printer serta ukuran kertas 58mm atau 80mm, lalu tekan Uji Cetak.</string>
+    <string name="help_pb_printer_s3_t">Tetap Aman Saat Internet Mati</string>
+    <string name="help_pb_printer_s3_d">Semua transaksi disimpan lebih dulu di memori perangkat. Saat sinyal kembali, indikator status sinkronisasi otomatis mengirim antrean ke cloud.</string>
+    <string name="help_pb_printer_tip">Jika muncul ikon awan tertunda, ketuk status sinkronisasi di pojok kanan atas untuk melihat antrean atau memicu sinkronisasi manual.</string>
+
+    <string name="help_glossary_tds_term">TDS (ppm)</string>
+    <string name="help_glossary_tds_tag">Kualitas Air</string>
+    <string name="help_glossary_tds_desc">Total Dissolved Solids (partikel terlarut dalam mg/L atau ppm). Air RO sehat umumnya di bawah 15–50 ppm. Kenaikan mendadak menandakan membran RO kotor atau bocor.</string>
+
+    <string name="help_glossary_cip_term">CIP Membran RO</string>
+    <string name="help_glossary_cip_tag">Perawatan</string>
+    <string name="help_glossary_cip_desc">Clean-In-Place: metode mencuci membran RO memakai larutan kimia pembersih tanpa membongkar pipa utama untuk melarutkan kerak mineral dan lumut.</string>
+
+    <string name="help_glossary_fifo_term">Pelunasan FIFO Kasbon</string>
+    <string name="help_glossary_fifo_tag">Keuangan</string>
+    <string name="help_glossary_fifo_desc">First-In First-Out: saat pelanggan membayar cicilan kasbon, pembayaran otomatis melunasi nota hutang paling lama terlebih dahulu agar catatan piutang selalu bersih.</string>
+
+    <string name="help_glossary_laba_term">Laba Kas Riil vs Omzet Nota</string>
+    <string name="help_glossary_laba_tag">Laporan</string>
+    <string name="help_glossary_laba_desc">Omzet Nota menghitung nilai seluruh pesanan (termasuk kasbon), sedangkan Laba Kas Riil hanya menghitung uang tunai/transfer yang benar-benar sudah diterima dikurangi biaya operasional.</string>
+
+    <string name="help_glossary_setoran_term">Setoran Tunai Kurir</string>
+    <string name="help_glossary_setoran_tag">Kurir</string>
+    <string name="help_glossary_setoran_desc">Total uang tunai dari pengantaran kurir hari ini (tidak termasuk transfer/QRIS langsung atau kasbon) yang perlu diserahkan ke kasir/pemilik depot.</string>
+
+    <string name="help_glossary_sync_term">Sinkronisasi Lokal-Dulu</string>
+    <string name="help_glossary_sync_tag">Teknologi</string>
+    <string name="help_glossary_sync_desc">Data disimpan di perangkat lebih dulu (0 detik tunggu), lalu tersinkron ke cloud otomatis saat internet tersedia.</string>
+
+    <string name="help_faq_1_q">Kenapa angka Laba Kas di Beranda berbeda dengan Total Penjualan?</string>
+    <string name="help_faq_1_a">Total Penjualan menghitung semua transaksi termasuk nota Kasbon yang uangnya belum diterima. Sedangkan Laba Kas Riil hanya menghitung uang masuk (Tunai, Transfer, QRIS, dan cicilan Kasbon yang dibayar) dikurangi pengeluaran di rentang tanggal tersebut.</string>
+    <string name="help_faq_2_q">Apakah kasir tetap bisa mencatat penjualan saat Wi-Fi atau paket data mati?</string>
+    <string name="help_faq_2_a">Ya! TOYA dirancang offline-first. Semua nota, pelanggan baru, dan pelunasan kasbon tetap tersimpan aman di HP dan akan terkirim ke cloud otomatis saat internet tersambung kembali.</string>
+    <string name="help_faq_3_q">Bagaimana cara mengoreksi nota yang salah ketik jumlah galon atau metode bayar?</string>
+    <string name="help_faq_3_a">Buka tab Kasir lalu geser ke sub-tab Riwayat Transaksi, ketuk nota yang keliru untuk melihat detailnya, lalu ubah atau batalkan nota tersebut. Saldo kasbon pelanggan dan komisi kurir akan menyesuaikan otomatis.</string>
+    <string name="help_faq_4_q">Kenapa printer thermal Bluetooth tidak ditemukan saat hendak mencetak struk?</string>
+    <string name="help_faq_4_a">Pastikan printer menyala, Bluetooth HP aktif, dan printer sudah di-pair di Pengaturan Bluetooth Android. Setelah itu buka Pengaturan di TOYA untuk memilih perangkat printer dan izinkan akses Perangkat Terdekat (Bluetooth).</string>
+    <string name="help_faq_5_q">Bagaimana cara memakai akun kurir di HP terpisah?</string>
+    <string name="help_faq_5_a">Pemilik cukup memasukkan alamat email Google kurir di menu Kurir dengan status Akses Aktif. Setelah itu kurir login di HP-nya menggunakan email Google tersebut dan sistem akan otomatis menyambungkannya ke depot Anda.</string>
+    <string name="help_faq_6_q">Kapan saya harus mencuci (CIP) atau mengganti membran RO?</string>
+    <string name="help_faq_6_a">Jika TDS air hasil RO naik di atas 50 ppm atau debit air bersih turun drastis padahal filter awal baru diganti, lakukan diagnosa di menu Mesin RO &gt; tab Diagnosa RO. Aplikasi akan memberi saran kapan cukup CIP dan kapan harus ganti membran.</string>
+    <string name="help_faq_7_q">Apakah laporan bisa dibagikan ke akuntan atau partner usaha dalam bentuk Excel dan PDF?</string>
+    <string name="help_faq_7_a">Bisa. Buka menu Laporan, pilih rentang periode (Hari Ini, Minggu, Bulan, atau Kustom), lalu ketuk tombol Ekspor PDF untuk laporan siap cetak atau Ekspor Excel (.xlsx) untuk file 7 sheet siap olah.</string>
+    <string name="help_faq_8_q">Saya memakai mode Offline Lokal dan ingin memindahkan data ke akun Google, apakah data hilang?</string>
+    <string name="help_faq_8_a">Tidak hilang. Anda bisa mengetuk pil status Offline di pojok kanan atas atau masuk ke Pengaturan &gt; Hubungkan Akun Google. Seluruh data depot lokal akan digabungkan ke cloud secara otomatis.</string>
+
+    <string name="help_footer_need_more_title">Masih ada kendala atau usulan fitur?</string>
+    <string name="help_footer_need_more_desc">Tim TOYA siap bantu cetak struk, sinkronisasi, dan kendala akun.</string>
+    <string name="help_footer_contact_btn">Hubungi Pengembang</string>
+
+    <!-- Tur Interaktif 1 Menit -->
+    <string name="help_tour_title">Tur Singkat TOYA</string>
+    <string name="help_tour_step_indicator_fmt">Langkah %1$d dari %2$d</string>
+    <string name="help_tour_skip">Lewati</string>
+    <string name="help_tour_prev">Kembali</string>
+    <string name="help_tour_next">Lanjut</string>
+    <string name="help_tour_finish">Selesai &amp; Mulai</string>
+
+    <string name="help_tour_s1_badge">1 · KASIR KILAT</string>
+    <string name="help_tour_s1_title">Catat Penjualan Galon dalam 15 Detik</string>
+    <string name="help_tour_s1_desc">Kelola penjualan depot dan pengantaran kurir dalam satu layar.</string>
+    <string name="help_tour_s1_b1">Pilih pelanggan langganan atau Pelanggan Umum sekali ketuk.</string>
+    <string name="help_tour_s1_b2">Atur Tunai, Transfer, QRIS, atau Kasbon tanpa kalkulator manual.</string>
+    <string name="help_tour_s1_b3">Bagikan struk ke WhatsApp atau printer thermal 58/80mm.</string>
+
+    <string name="help_tour_s2_badge">2 · KASBON &amp; CRM</string>
+    <string name="help_tour_s2_title">Tagihan Kasbon &amp; Jadwal Isi Ulang Otomatis</string>
+    <string name="help_tour_s2_desc">Cegah piutang terlewat dan pelanggan lupa isi ulang.</string>
+    <string name="help_tour_s2_b1">Cicilan kasbon otomatis menutup nota paling lama terlebih dahulu (FIFO).</string>
+    <string name="help_tour_s2_b2">Deteksi pelanggan yang galonnya hampir habis lewat Jadwal CRM.</string>
+    <string name="help_tour_s2_b3">Kirim pengingat tagihan atau sapaan isi ulang via WhatsApp.</string>
+
+    <string name="help_tour_s3_badge">3 · MESIN RO &amp; TDS</string>
+    <string name="help_tour_s3_title">Jaga Kualitas Air &amp; Umur Membran RO</string>
+    <string name="help_tour_s3_desc">Pantau kualitas air via meteran TDS 3-zona dan pengingat filter.</string>
+    <string name="help_tour_s3_b1">Catat hasil ukur TDS (ppm) langsung dari tombol cepat Beranda.</string>
+    <string name="help_tour_s3_b2">Hitung takaran cairan cuci membran lewat Kalkulator CIP otomatis.</string>
+    <string name="help_tour_s3_b3">Terima pengingat jatuh tempo ganti sedimen, karbon, dan lampu UV.</string>
+
+    <string name="help_tour_s4_badge">4 · TIM &amp; LAPORAN</string>
+    <string name="help_tour_s4_title">Komisi Kurir &amp; Laporan PDF/Excel Siap Kirim</string>
+    <string name="help_tour_s4_desc">Pantau laba bersih riil, biaya depot, dan setoran kurir.</string>
+    <string name="help_tour_s4_b1">Tautkan email kurir agar pengantaran tercatat dari HP masing-masing.</string>
+    <string name="help_tour_s4_b2">Hitung setoran tunai kurir dan komisi per galon otomatis.</string>
+    <string name="help_tour_s4_b3">Ekspor laporan eksekutif A4 PDF atau workbook Excel 7 sheet.</string>
+
+    <string name="help_tour_s5_badge">5 · OFFLINE &amp; CLOUD</string>
+    <string name="help_tour_s5_title">Tetap Lancar Tanpa Internet, Aman di Cloud</string>
+    <string name="help_tour_s5_desc">Transaksi tersimpan lokal lebih dulu dan sinkron otomatis.</string>
+    <string name="help_tour_s5_b1">Tidak akan macet di lapangan saat sinyal kurir hilang sementara.</string>
+    <string name="help_tour_s5_b2">Ganti HP? Cukup login akun Google yang sama untuk memulihkan data depot.</string>
+    <string name="help_tour_s5_b3">Anda bisa memutar ulang panduan ini kapan saja melalui ikon tanda tanya (?) di atas.</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.example.ui.screens.transaksi
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,7 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,11 +26,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
@@ -33,12 +40,17 @@ import com.example.data.entity.Pelanggan
 import com.example.data.entity.Produk
 import com.example.ui.components.PelangganFormDialog
 import com.example.ui.components.ToyaDatePickerDialog
+import com.example.ui.screens.transaksi.components.PosCashChangeSheet
 import com.example.ui.screens.transaksi.components.PosCustomerSelectorSection
 import com.example.ui.screens.transaksi.components.PosItemStepperSection
 import com.example.ui.screens.transaksi.components.PosPaymentOptionsSection
+import com.example.ui.screens.transaksi.components.PosQuickPriceEditDialog
 import com.example.ui.screens.transaksi.components.PosStickyCheckoutBar
 import com.example.ui.theme.ToyaBreakpoint
+import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaSpacing
+import com.example.ui.theme.toyaColors
+import com.example.util.FormatUtils
 import com.example.viewmodel.PelangganViewModel
 import com.example.viewmodel.TransaksiViewModel
 import java.util.Calendar
@@ -51,15 +63,11 @@ private fun isSameDay(timestamp1: Long, timestamp2: Long): Boolean {
 }
 
 /**
- * Formulir Kasir Penjualan Santoya RO (Orchestrator Ramping):
- * Mengoordinasikan 4 komponen stateless dengan isolasi rekomposisi:
- * 1. [PosCustomerSelectorSection]: Pencarian pelanggan, tambah cepat, badge harga & kurir, info kasbon
- * 2. [PosItemStepperSection]: Pilihan produk & stepper `+`/`-` + preset cepat (`PosQuickControls.kt`)
- * 3. [PosPaymentOptionsSection]: Tanggal mundur, kurir pengantar, metode bayar, status Lunas/Kasbon & DP
- * 4. [PosStickyCheckoutBar]: Bar bawah tetap ramah ibu jari dengan total font monospace & tombol Simpan >= 48.dp
- *
- * State `txJumlah` & `txHargaSatuan` dikoleksi sebagai `State<T>` dan dibaca lewat lambda
- * di dalam sub-komponen agar ketukan stepper tidak merekomposisi kartu pelanggan maupun seluruh formulir.
+ * Formulir Kasir Penjualan Santoya RO — Single-Screen Pure Azure Cockpit:
+ * Dirancang agar seluruh alur kasir (Pelanggan + Tanggal/Kurir, Hero Produk + Stepper + Preset,
+ * Status Lunas/Kasbon + Metode Bayar, dan Sticky Checkout Dock + Kalkulator Kembalian)
+ * muat rapi dalam 1 layar tanpa scroll down pada ponsel standar, sambil tetap menyediakan
+ * gulir darurat untuk font besar (1.3x), panel DP Kasbon, atau keyboard aktif.
  */
 @Composable
 fun CatatPenjualanTab(
@@ -73,7 +81,6 @@ fun CatatPenjualanTab(
     activeKaryawan: Kurir? = null,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -107,12 +114,17 @@ fun CatatPenjualanTab(
 
     var showAddCustomerDialog by remember { mutableStateOf(false) }
     var showDatePickerDialog by remember { mutableStateOf(false) }
+    var showCashChangeSheet by remember { mutableStateOf(false) }
+    var showQuickPriceDialog by remember { mutableStateOf(false) }
 
     val selectedPelanggan = remember(selectedPelangganId, pelangganList) {
         pelangganList.find { it.id == selectedPelangganId }
     }
     val selectedKurir = remember(selectedKurirId, kurirList) {
         kurirList.find { it.id == selectedKurirId }
+    }
+    val selectedProduk = remember(selectedProdukId, produkList) {
+        produkList.find { it.id == selectedProdukId }
     }
 
     val initialCustomerName = remember(selectedPelangganId, pelangganList) {
@@ -151,9 +163,14 @@ fun CatatPenjualanTab(
     }
 
     val isToday = remember(tanggal) { isSameDay(tanggal, System.currentTimeMillis()) }
-
-    val openDatePicker = remember {
-        { showDatePickerDialog = true }
+    val openDatePicker = remember { { showDatePickerDialog = true } }
+    val openCashCalculator = remember { { showCashChangeSheet = true } }
+    val openQuickPriceEdit = remember(isKaryawan) {
+        if (!isKaryawan) {
+            { showQuickPriceDialog = true }
+        } else {
+            null
+        }
     }
 
     val performSaveAndReset = remember(transaksiViewModel, haptic, focusManager, keyboardController) {
@@ -171,6 +188,11 @@ fun CatatPenjualanTab(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isTwoColumnTablet = maxWidth >= ToyaBreakpoint.mediumMax
+        val isCompactHeight = maxHeight < 580.dp
+        val sectionGap = if (isCompactHeight) 6.dp else 10.dp
+        val topPad = if (isCompactHeight) 4.dp else 8.dp
+        val bottomPad = if (isCompactHeight) 6.dp else 10.dp
+
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -181,6 +203,83 @@ fun CatatPenjualanTab(
                     .fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter
             ) {
+                val customerSection: @Composable () -> Unit = {
+                    PosCustomerSelectorSection(
+                        searchQuery = searchQuery,
+                        activeFilterQuery = activeFilterQuery,
+                        isDropdownExpanded = isDropdownExpanded,
+                        showAllDropdownMatches = showAllDropdownMatches,
+                        selectedPelangganId = selectedPelangganId,
+                        selectedPelanggan = selectedPelanggan,
+                        filteredPelanggan = filteredPelanggan,
+                        effectiveKasbonByCustomer = effectiveKasbonByCustomer,
+                        kurirNameById = kurirNameById,
+                        hargaSatuanProvider = hargaSatuanProvider,
+                        tanggal = tanggal,
+                        isToday = isToday,
+                        isKaryawan = isKaryawan,
+                        activeKaryawan = activeKaryawan,
+                        selectedKurir = selectedKurir,
+                        kurirList = kurirList,
+                        isCompactHeight = isCompactHeight,
+                        onSearchQueryChange = { text ->
+                            searchQuery = text
+                            showAllDropdownMatches = false
+                            isDropdownExpanded = true
+                            if (selectedPelanggan != null && selectedPelanggan.nama != text) {
+                                transaksiViewModel.onPelangganSelected(null)
+                            }
+                        },
+                        onDropdownExpandedChange = { isDropdownExpanded = it },
+                        onShowAllDropdownMatches = { showAllDropdownMatches = true },
+                        onSelectPelanggan = { cust ->
+                            searchQuery = cust.nama
+                            isDropdownExpanded = false
+                            showAllDropdownMatches = false
+                            transaksiViewModel.onPelangganSelected(cust.id)
+                        },
+                        onClearPelanggan = {
+                            searchQuery = ""
+                            showAllDropdownMatches = false
+                            isDropdownExpanded = true
+                            transaksiViewModel.onPelangganSelected(null)
+                        },
+                        onOpenAddCustomerDialog = { showAddCustomerDialog = true },
+                        onOpenDatePicker = openDatePicker,
+                        onSelectKurir = transaksiViewModel::setTxKurirId
+                    )
+                }
+
+                val itemStepperSection: @Composable () -> Unit = {
+                    PosItemStepperSection(
+                        produkList = produkList,
+                        selectedProdukId = selectedProdukId,
+                        hargaSatuanProvider = hargaSatuanProvider,
+                        jumlahProvider = jumlahProvider,
+                        onSelectProduk = { prod -> transaksiViewModel.setTxProdukId(prod.id, prod.harga) },
+                        onIncrementJumlah = transaksiViewModel::incrementTxJumlah,
+                        onDecrementJumlah = transaksiViewModel::decrementTxJumlah,
+                        onSetJumlah = transaksiViewModel::setTxJumlah,
+                        canEditUnitPrice = !isKaryawan,
+                        onOpenEditPrice = openQuickPriceEdit,
+                        isCompactHeight = isCompactHeight
+                    )
+                }
+
+                val paymentOptionsSection: @Composable () -> Unit = {
+                    PosPaymentOptionsSection(
+                        metodeBayar = metodeBayar,
+                        status = status,
+                        uangMuka = uangMuka,
+                        hasSelectedCustomer = selectedPelanggan != null,
+                        isCompactHeight = isCompactHeight,
+                        totalHargaProvider = totalHargaProvider,
+                        onSelectMetodeBayar = transaksiViewModel::setTxMetodeBayar,
+                        onSelectStatus = transaksiViewModel::setTxStatus,
+                        onSetUangMuka = transaksiViewModel::setTxUangMuka
+                    )
+                }
+
                 if (isTwoColumnTablet) {
                     Row(
                         modifier = Modifier
@@ -190,84 +289,35 @@ fun CatatPenjualanTab(
                             .padding(
                                 start = ToyaSpacing.pageHorizontal,
                                 end = ToyaSpacing.pageHorizontal,
-                                top = 8.dp,
-                                bottom = 16.dp
+                                top = topPad,
+                                bottom = bottomPad
                             ),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         verticalAlignment = Alignment.Top
                     ) {
                         Column(
                             modifier = Modifier.weight(1.1f),
-                            verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
+                            verticalArrangement = Arrangement.spacedBy(sectionGap)
                         ) {
-                            PosCustomerSelectorSection(
-                                searchQuery = searchQuery,
-                                activeFilterQuery = activeFilterQuery,
-                                isDropdownExpanded = isDropdownExpanded,
-                                showAllDropdownMatches = showAllDropdownMatches,
-                                selectedPelangganId = selectedPelangganId,
-                                selectedPelanggan = selectedPelanggan,
-                                filteredPelanggan = filteredPelanggan,
-                                effectiveKasbonByCustomer = effectiveKasbonByCustomer,
-                                kurirNameById = kurirNameById,
-                                hargaSatuanProvider = hargaSatuanProvider,
-                                onSearchQueryChange = { text ->
-                                    searchQuery = text
-                                    showAllDropdownMatches = false
-                                    isDropdownExpanded = true
-                                    if (selectedPelanggan != null && selectedPelanggan.nama != text) {
-                                        transaksiViewModel.onPelangganSelected(null)
-                                    }
-                                },
-                                onDropdownExpandedChange = { isDropdownExpanded = it },
-                                onShowAllDropdownMatches = { showAllDropdownMatches = true },
-                                onSelectPelanggan = { cust ->
-                                    searchQuery = cust.nama
-                                    isDropdownExpanded = false
-                                    showAllDropdownMatches = false
-                                    transaksiViewModel.onPelangganSelected(cust.id)
-                                },
-                                onClearPelanggan = {
-                                    searchQuery = ""
-                                    showAllDropdownMatches = false
-                                    isDropdownExpanded = true
-                                    transaksiViewModel.onPelangganSelected(null)
-                                },
-                                onOpenAddCustomerDialog = { showAddCustomerDialog = true }
-                            )
-
-                            PosItemStepperSection(
-                                produkList = produkList,
-                                selectedProdukId = selectedProdukId,
-                                hargaSatuanProvider = hargaSatuanProvider,
-                                jumlahProvider = jumlahProvider,
-                                onSelectProduk = { prod -> transaksiViewModel.setTxProdukId(prod.id, prod.harga) },
-                                onIncrementJumlah = transaksiViewModel::incrementTxJumlah,
-                                onDecrementJumlah = transaksiViewModel::decrementTxJumlah,
-                                onSetJumlah = transaksiViewModel::setTxJumlah
-                            )
+                            customerSection()
+                            itemStepperSection()
                         }
 
                         Column(
                             modifier = Modifier.weight(0.9f),
-                            verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
+                            verticalArrangement = Arrangement.spacedBy(sectionGap)
                         ) {
-                            PosPaymentOptionsSection(
-                                tanggal = tanggal,
-                                isToday = isToday,
-                                isKaryawan = isKaryawan,
-                                activeKaryawan = activeKaryawan,
-                                selectedKurir = selectedKurir,
-                                kurirList = kurirList,
-                                metodeBayar = metodeBayar,
-                                status = status,
-                                uangMuka = uangMuka,
-                                totalHargaProvider = totalHargaProvider,
-                                onOpenDatePicker = openDatePicker,
-                                onSelectKurir = transaksiViewModel::setTxKurirId,
-                                onSelectMetodeBayar = transaksiViewModel::setTxMetodeBayar,
-                                onSelectStatus = transaksiViewModel::setTxStatus,
-                                onSetUangMuka = transaksiViewModel::setTxUangMuka
+                            paymentOptionsSection()
+                            PosTabletSummaryPreviewCard(
+                                customerName = selectedPelanggan?.nama ?: stringResource(R.string.tx_history_general_customer),
+                                productName = selectedProduk?.nama_produk ?: stringResource(R.string.tx_history_default_galon_ro),
+                                jumlahProvider = jumlahProvider,
+                                courierName = if (isKaryawan && activeKaryawan != null) {
+                                    activeKaryawan.nama
+                                } else {
+                                    selectedKurir?.nama ?: stringResource(R.string.tx_kurir_none)
+                                },
+                                tanggal = tanggal
                             )
                         }
                     }
@@ -280,76 +330,15 @@ fun CatatPenjualanTab(
                             .padding(
                                 start = ToyaSpacing.pageHorizontal,
                                 end = ToyaSpacing.pageHorizontal,
-                                top = 8.dp,
-                                bottom = 16.dp
+                                top = topPad,
+                                bottom = bottomPad
                             ),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
+                        verticalArrangement = Arrangement.spacedBy(sectionGap)
                     ) {
-                        PosCustomerSelectorSection(
-                            searchQuery = searchQuery,
-                            activeFilterQuery = activeFilterQuery,
-                            isDropdownExpanded = isDropdownExpanded,
-                            showAllDropdownMatches = showAllDropdownMatches,
-                            selectedPelangganId = selectedPelangganId,
-                            selectedPelanggan = selectedPelanggan,
-                            filteredPelanggan = filteredPelanggan,
-                            effectiveKasbonByCustomer = effectiveKasbonByCustomer,
-                            kurirNameById = kurirNameById,
-                            hargaSatuanProvider = hargaSatuanProvider,
-                            onSearchQueryChange = { text ->
-                                searchQuery = text
-                                showAllDropdownMatches = false
-                                isDropdownExpanded = true
-                                if (selectedPelanggan != null && selectedPelanggan.nama != text) {
-                                    transaksiViewModel.onPelangganSelected(null)
-                                }
-                            },
-                            onDropdownExpandedChange = { isDropdownExpanded = it },
-                            onShowAllDropdownMatches = { showAllDropdownMatches = true },
-                            onSelectPelanggan = { cust ->
-                                searchQuery = cust.nama
-                                isDropdownExpanded = false
-                                showAllDropdownMatches = false
-                                transaksiViewModel.onPelangganSelected(cust.id)
-                            },
-                            onClearPelanggan = {
-                                searchQuery = ""
-                                showAllDropdownMatches = false
-                                isDropdownExpanded = true
-                                transaksiViewModel.onPelangganSelected(null)
-                            },
-                            onOpenAddCustomerDialog = { showAddCustomerDialog = true }
-                        )
-
-                        PosItemStepperSection(
-                            produkList = produkList,
-                            selectedProdukId = selectedProdukId,
-                            hargaSatuanProvider = hargaSatuanProvider,
-                            jumlahProvider = jumlahProvider,
-                            onSelectProduk = { prod -> transaksiViewModel.setTxProdukId(prod.id, prod.harga) },
-                            onIncrementJumlah = transaksiViewModel::incrementTxJumlah,
-                            onDecrementJumlah = transaksiViewModel::decrementTxJumlah,
-                            onSetJumlah = transaksiViewModel::setTxJumlah
-                        )
-
-                        PosPaymentOptionsSection(
-                            tanggal = tanggal,
-                            isToday = isToday,
-                            isKaryawan = isKaryawan,
-                            activeKaryawan = activeKaryawan,
-                            selectedKurir = selectedKurir,
-                            kurirList = kurirList,
-                            metodeBayar = metodeBayar,
-                            status = status,
-                            uangMuka = uangMuka,
-                            totalHargaProvider = totalHargaProvider,
-                            onOpenDatePicker = openDatePicker,
-                            onSelectKurir = transaksiViewModel::setTxKurirId,
-                            onSelectMetodeBayar = transaksiViewModel::setTxMetodeBayar,
-                            onSelectStatus = transaksiViewModel::setTxStatus,
-                            onSetUangMuka = transaksiViewModel::setTxUangMuka
-                        )
+                        customerSection()
+                        itemStepperSection()
+                        paymentOptionsSection()
                     }
                 }
             }
@@ -361,9 +350,31 @@ fun CatatPenjualanTab(
                 onSaveClick = performSaveAndReset,
                 metodeBayar = metodeBayar,
                 status = status,
-                uangMuka = uangMuka
+                uangMuka = uangMuka,
+                onOpenCashCalculator = openCashCalculator
             )
         }
+    }
+
+    if (showCashChangeSheet) {
+        PosCashChangeSheet(
+            totalHarga = totalHargaProvider(),
+            jumlahGalon = jumlahProvider(),
+            isBusyAction = isBusyAction,
+            onDismiss = { showCashChangeSheet = false },
+            onSaveTransaksi = performSaveAndReset
+        )
+    }
+
+    if (showQuickPriceDialog && !isKaryawan) {
+        PosQuickPriceEditDialog(
+            currentPrice = hargaSatuanProvider(),
+            defaultProductPrice = selectedProduk?.harga ?: 6000.0,
+            onDismiss = { showQuickPriceDialog = false },
+            onApplyPrice = { newPrice ->
+                transaksiViewModel.setTxHargaSatuan(newPrice)
+            }
+        )
     }
 
     if (showDatePickerDialog) {
@@ -415,6 +426,82 @@ fun CatatPenjualanTab(
                 keyboardController?.hide()
                 showAddCustomerDialog = false
             }
+        )
+    }
+}
+
+@Composable
+private fun PosTabletSummaryPreviewCard(
+    customerName: String,
+    productName: String,
+    jumlahProvider: () -> Int,
+    courierName: String,
+    tanggal: Long
+) {
+    val toyaColors = MaterialTheme.toyaColors
+    Surface(
+        shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
+        color = toyaColors.surfaceContainerLowest,
+        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = ToyaCardDefaults.elevation,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.pos_tablet_summary_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+            PosTabletSummaryRow(
+                label = stringResource(R.string.pos_tablet_summary_customer),
+                value = customerName
+            )
+            PosTabletSummaryRow(
+                label = stringResource(R.string.pos_tablet_summary_product),
+                value = stringResource(R.string.tx_history_product_qty_fmt, productName, jumlahProvider())
+            )
+            PosTabletSummaryRow(
+                label = stringResource(R.string.pos_tablet_summary_courier),
+                value = courierName
+            )
+            PosTabletSummaryRow(
+                label = stringResource(R.string.pos_tablet_summary_date),
+                value = FormatUtils.formatDateShort(tanggal)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PosTabletSummaryRow(
+    label: String,
+    value: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

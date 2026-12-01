@@ -89,7 +89,6 @@ fun PelangganSemuaFilterSheet(
 
     PelangganFilterSheetShell(
         title = stringResource(R.string.pelanggan_filter_sheet_title),
-        subtitle = stringResource(R.string.pelanggan_filter_sheet_subtitle),
         sheetTestTag = "sheet_filter_semua_pelanggan",
         onDismiss = onDismiss,
         onReset = {
@@ -251,7 +250,6 @@ fun PelangganPasifFilterSheet(
 
     PelangganFilterSheetShell(
         title = stringResource(R.string.crm_pasif_filter_sheet_title),
-        subtitle = stringResource(R.string.crm_pasif_filter_sheet_subtitle),
         sheetTestTag = "sheet_filter_pasif_pelanggan",
         onDismiss = onDismiss,
         onReset = {
@@ -372,7 +370,6 @@ fun PelangganJadwalKurirFilterSheet(
 
     PelangganFilterSheetShell(
         title = stringResource(R.string.crm_jadwal_kurir_sheet_title),
-        subtitle = stringResource(R.string.crm_jadwal_kurir_sheet_subtitle),
         sheetTestTag = "sheet_filter_jadwal_kurir",
         onDismiss = onDismiss,
         onReset = { selectedKurirId = null },
@@ -419,7 +416,6 @@ fun PelangganKasbonKurirFilterSheet(
 
     PelangganFilterSheetShell(
         title = stringResource(R.string.pelanggan_kasbon_kurir_sheet_title),
-        subtitle = stringResource(R.string.pelanggan_kasbon_kurir_sheet_subtitle),
         sheetTestTag = "sheet_filter_kasbon_kurir",
         onDismiss = onDismiss,
         onReset = { selectedKurirId = null },
@@ -482,7 +478,6 @@ fun PelangganRankingFilterSheet(
 
     PelangganFilterSheetShell(
         title = stringResource(R.string.crm_ranking_filter_sheet_title),
-        subtitle = stringResource(R.string.crm_ranking_filter_sheet_subtitle),
         sheetTestTag = "sheet_filter_ranking_pelanggan",
         onDismiss = onDismiss,
         onReset = {
@@ -618,11 +613,11 @@ private fun FilterSectionTitle(text: String) {
 @Composable
 private fun PelangganFilterSheetShell(
     title: String,
-    subtitle: String,
     sheetTestTag: String,
     onDismiss: () -> Unit,
     onReset: () -> Unit,
     onApply: () -> Unit,
+    subtitle: String? = null,
     content: @Composable () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -677,13 +672,15 @@ private fun PelangganFilterSheetShell(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        if (!subtitle.isNullOrBlank()) {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
                 IconButton(

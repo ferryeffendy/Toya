@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
 import android.content.ClipData
 import android.content.Context
@@ -325,7 +326,7 @@ object ToyaReceiptHelper {
         sb.append(divider('-', safeWidth)).append("\n")
 
         unpaidList.forEachIndexed { i, trx ->
-            val leftLabel = "${i + 1}. ${FormatUtils.formatDateShort(trx.tanggal)} (${trx.jumlah} gln)"
+            val leftLabel = "${i + 1}. ${FormatUtils.formatDateShort(trx.tanggal)} (${trx.jumlah} Galon)"
             sb.append(leftRightText(leftLabel, FormatUtils.formatRupiah(trx.remainingKasbonAmount()), safeWidth)).append("\n")
         }
 
@@ -502,11 +503,15 @@ object ToyaReceiptHelper {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
+    private fun resolveBluetoothAdapter(context: Context): BluetoothAdapter? {
+        return context.getSystemService(BluetoothManager::class.java)?.adapter
+    }
+
     @SuppressLint("MissingPermission")
     fun getPairedPrinters(context: Context): List<PairedPrinterInfo> {
         if (!hasBluetoothConnectPermission(context)) return emptyList()
         val adapter = try {
-            BluetoothAdapter.getDefaultAdapter()
+            resolveBluetoothAdapter(context)
         } catch (_: SecurityException) {
             null
         } ?: return emptyList()
@@ -534,33 +539,33 @@ object ToyaReceiptHelper {
         onStatus: (String) -> Unit
     ) {
         if (!hasBluetoothConnectPermission(context)) {
-            onStatus("Izin Bluetooth belum aktif. Nyalakan dulu di Pengaturan HP ya.")
+            onStatus("Izin Bluetooth belum aktif. Silakan aktifkan izin Perangkat Terdekat di Pengaturan ponsel.")
             return
         }
 
         val adapter = try {
-            BluetoothAdapter.getDefaultAdapter()
+            resolveBluetoothAdapter(context)
         } catch (e: SecurityException) {
-            onStatus("Izin Bluetooth belum diizinkan sistem.")
+            onStatus("Izin Bluetooth belum diizinkan oleh sistem.")
             return
         }
         if (adapter == null) {
-            onStatus("HP ini belum mendukung Bluetooth")
+            onStatus("Perangkat ini tidak mendukung koneksi Bluetooth.")
             return
         }
         if (!adapter.isEnabled) {
-            onStatus("Bluetooth lagi mati, nyalakan dulu ya")
+            onStatus("Bluetooth belum aktif. Silakan nyalakan Bluetooth terlebih dahulu.")
             return
         }
 
         val bondedDevices = try {
             adapter.bondedDevices
         } catch (e: SecurityException) {
-            onStatus("Izin Bluetooth belum diizinkan sistem.")
+            onStatus("Izin Bluetooth belum diizinkan oleh sistem.")
             return
         }
         if (bondedDevices.isNullOrEmpty()) {
-            onStatus("Printer Bluetooth belum tersambung. Pasangkan dulu di Pengaturan HP ya.")
+            onStatus("Belum ada printer Bluetooth yang tersambung. Silakan sambungkan printer di Pengaturan Bluetooth ponsel.")
             return
         }
 
@@ -577,7 +582,7 @@ object ToyaReceiptHelper {
 
         Thread {
             try {
-                onStatus("Lagi nyambung ke ${device.name ?: device.address}...")
+                onStatus("Menghubungkan ke printer ${device.name ?: device.address}…")
                 val socket: BluetoothSocket = device.createRfcommSocketToServiceRecord(SPP_UUID)
                 socket.connect()
                 val out: OutputStream = socket.outputStream
@@ -587,9 +592,9 @@ object ToyaReceiptHelper {
                 out.flush()
                 socket.close()
 
-                onStatus("Sip, struk tercetak ke ${device.name ?: "printer"}")
+                onStatus("Struk berhasil dicetak ke ${device.name ?: "printer"}.")
             } catch (e: Exception) {
-                onStatus("Printer belum nyambung nih. Pastikan printer nyala dan jaraknya dekat ya.")
+                onStatus("Gagal terhubung ke printer. Pastikan printer menyala, kertas tersedia, dan berada dalam jangkauan Bluetooth.")
             }
         }.start()
     }

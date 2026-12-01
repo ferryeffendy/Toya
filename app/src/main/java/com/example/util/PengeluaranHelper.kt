@@ -23,15 +23,30 @@ data class ExpenseDateGroup(
     val items: List<Pengeluaran>
 )
 
+enum class ExpenseSortOrder {
+    TERBARU,
+    NOMINAL_TERTINGGI,
+    NOMINAL_TERENDAH
+}
+
+data class ExpensePeriodComparison(
+    val currentTotal: Double,
+    val previousTotal: Double,
+    val deltaPercent: Double
+)
+
 object PengeluaranHelper {
+
+    const val CATEGORY_TUTUP_GALON = "Tutup Galon"
 
     val CANONICAL_CATEGORIES = listOf(
         "Listrik & Air",
-        "Filter & Membran",
-        "Operasional",
+        CATEGORY_TUTUP_GALON,
         "Tisu & Segel Galon",
+        "Filter & Membran",
         "Bensin & Transport",
-        "Perawatan"
+        "Perawatan",
+        "Operasional"
     )
 
     fun normalizeCategory(raw: String): String {
@@ -39,6 +54,8 @@ object PengeluaranHelper {
         return when {
             trimmed.equals("Listrik & Air", ignoreCase = true) ||
                 trimmed.equals("Bahan Baku", ignoreCase = true) -> "Listrik & Air"
+            trimmed.equals("Tutup Galon", ignoreCase = true) ||
+                trimmed.equals("Tutup", ignoreCase = true) -> CATEGORY_TUTUP_GALON
             trimmed.equals("Filter & Membran", ignoreCase = true) -> "Filter & Membran"
             trimmed.equals("Tisu & Segel Galon", ignoreCase = true) ||
                 trimmed.equals("Tutup & Tisu Galon", ignoreCase = true) -> "Tisu & Segel Galon"
@@ -91,6 +108,31 @@ object PengeluaranHelper {
                     .thenByDescending { it.itemCount }
                     .thenBy { it.category }
             )
+    }
+
+    fun sortItems(items: List<Pengeluaran>, sortOrder: ExpenseSortOrder): List<Pengeluaran> {
+        return when (sortOrder) {
+            ExpenseSortOrder.TERBARU -> items.sortedByDescending { it.tanggal }
+            ExpenseSortOrder.NOMINAL_TERTINGGI -> items.sortedWith(
+                compareByDescending<Pengeluaran> { it.nominal }.thenByDescending { it.tanggal }
+            )
+            ExpenseSortOrder.NOMINAL_TERENDAH -> items.sortedWith(
+                compareBy<Pengeluaran> { it.nominal }.thenByDescending { it.tanggal }
+            )
+        }
+    }
+
+    fun calculatePeriodComparison(
+        currentTotal: Double,
+        previousTotal: Double
+    ): ExpensePeriodComparison? {
+        if (previousTotal <= 0.0) return null
+        val deltaPct = ((currentTotal - previousTotal) / previousTotal) * 100.0
+        return ExpensePeriodComparison(
+            currentTotal = currentTotal,
+            previousTotal = previousTotal,
+            deltaPercent = deltaPct
+        )
     }
 
     fun groupByDate(

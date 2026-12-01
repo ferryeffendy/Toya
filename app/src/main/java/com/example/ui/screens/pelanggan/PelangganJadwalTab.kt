@@ -20,9 +20,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.ui.icons.*
 import androidx.compose.material3.Icon
@@ -49,6 +51,7 @@ import com.example.R
 import com.example.data.entity.Kurir
 import com.example.data.entity.Pelanggan
 import com.example.ui.components.CompactPelangganSearchBar
+import com.example.ui.components.CrmCompactActionPill
 import com.example.ui.components.CrmContactedBadge
 import com.example.ui.components.CrmOrderPredictionPill
 import com.example.ui.components.HighlightedSearchText
@@ -60,10 +63,12 @@ import com.example.ui.components.PelangganFilterTriggerChip
 import com.example.ui.components.PelangganJadwalKurirFilterSheet
 import com.example.ui.components.ToyaFilterPill
 import com.example.ui.theme.ToyaBreakpoint
+import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
+import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
 import com.example.util.CrmFollowUpHelper
 import com.example.util.CrmJadwalFilter
@@ -89,6 +94,8 @@ internal fun PelangganJadwalTab(
     contactedTimestamps: Map<Int, Long>,
     isKaryawan: Boolean = false,
     onOpenDetail: (Pelanggan) -> Unit,
+    onLaunchWhatsApp: (PelangganUiModel) -> Unit = {},
+    onAddContactPhone: (Pelanggan) -> Unit = {},
     onClearContacted: (Int) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
@@ -133,8 +140,7 @@ internal fun PelangganJadwalTab(
     if (jadwalUiModels.isEmpty()) {
         PelangganEmptyListState(
             icon = IconixtoIcons.Linear.Schedule,
-            title = stringResource(R.string.crm_jadwal_empty_title),
-            subtitle = stringResource(R.string.crm_jadwal_empty_subtitle)
+            title = stringResource(R.string.crm_jadwal_empty_title)
         )
     } else {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -204,91 +210,64 @@ internal fun PelangganJadwalTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = if (dailySummary.uncontactedCount > 0) {
-                                stringResource(
-                                    R.string.crm_jadwal_summary_pending,
-                                    dailySummary.uncontactedCount,
-                                    dailySummary.totalJadwalCount
-                                )
-                            } else {
-                                stringResource(
-                                    R.string.crm_jadwal_summary_done,
-                                    dailySummary.totalJadwalCount
-                                )
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (dailySummary.uncontactedCount > 0) {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            } else {
-                                toyaColors.success
-                            },
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        if (dailySummary.estimatedPotentialGallons > 0) {
-                            Surface(
-                                shape = RoundedCornerShape(ToyaRadius.xs),
-                                color = toyaColors.surfaceContainerLow,
-                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                modifier = Modifier.testTag("jadwal_potential_galon_badge")
-                            ) {
-                                Text(
-                                    text = stringResource(
-                                        R.string.crm_jadwal_potential_galon,
-                                        dailySummary.estimatedPotentialGallons
-                                    ),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = ToyaNumericFontFamily,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = if (dailySummary.uncontactedCount > 0) {
+                            stringResource(
+                                R.string.crm_jadwal_summary_pending,
+                                dailySummary.uncontactedCount,
+                                dailySummary.totalJadwalCount
+                            )
+                        } else {
+                            stringResource(
+                                R.string.crm_jadwal_summary_done,
+                                dailySummary.totalJadwalCount
+                            )
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (dailySummary.uncontactedCount > 0) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            toyaColors.success
+                        },
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
                     Spacer(modifier = Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
                             .heightIn(min = ToyaSize.touchTarget)
-                            .clip(RoundedCornerShape(ToyaRadius.sm))
-                            .clickable(role = Role.Button) {
+                            .clip(RoundedCornerShape(ToyaRadius.pill))
+                            .pressClickEffect(onClick = {
                                 val next = if (selectedSort == CrmJadwalSort.PRIORITAS) {
                                     CrmJadwalSort.TERLAMBAT_LAMA
                                 } else {
                                     CrmJadwalSort.PRIORITAS
                                 }
                                 selectedSortName = next.name
-                            }
+                            })
                             .testTag("btn_toggle_jadwal_sort"),
                         contentAlignment = Alignment.Center
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(ToyaRadius.sm),
-                            color = toyaColors.surfaceContainerLow,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            shape = RoundedCornerShape(ToyaRadius.pill),
+                            color = toyaColors.pastelBlueCard,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                            ),
                             modifier = Modifier.heightIn(min = 34.dp)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
                                     imageVector = IconixtoIcons.Linear.Sort,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = toyaColors.onPastelCard,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Text(
@@ -298,8 +277,8 @@ internal fun PelangganJadwalTab(
                                         stringResource(R.string.crm_jadwal_sort_terlama)
                                     },
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold,
+                                    color = toyaColors.onPastelCard,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -336,9 +315,7 @@ internal fun PelangganJadwalTab(
                     },
                     subtitle = if (hasActiveSearch) {
                         stringResource(R.string.pelanggan_empty_search_subtitle, searchQuery.trim())
-                    } else {
-                        stringResource(R.string.crm_jadwal_empty_filter_subtitle)
-                    },
+                    } else null,
                     secondaryActionTestTag = "btn_empty_reset_jadwal",
                     onResetSearch = {
                         searchQuery = ""
@@ -362,6 +339,13 @@ internal fun PelangganJadwalTab(
                         horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
                         verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
                     ) {
+                        item(key = "jadwal_progress_hero", span = { GridItemSpan(maxLineSpan) }) {
+                            PelangganJadwalHeroCard(
+                                summary = dailySummary,
+                                onSelectOverdue = { selectedFilterName = CrmJadwalFilter.TERLAMBAT.name },
+                                onSelectDueSoon = { selectedFilterName = CrmJadwalFilter.HARI_INI_BESOK.name }
+                            )
+                        }
                         items(displayedModels, key = { it.pelanggan.syncId }, contentType = { "crm_followup_card" }) { item ->
                             val cust = item.pelanggan
                             val prediction = item.crmPrediction
@@ -370,6 +354,7 @@ internal fun PelangganJadwalTab(
                                 lastContactedMillis = lastContactedMillis,
                                 lastOrderMillis = prediction.lastOrderMillis
                             )
+                            val isOverdue = prediction.status == CrmOrderStatus.OVERDUE
                             val cleanAddr = remember(cust.alamat) {
                                 KaryawanScopeHelper.cleanPelangganAlamat(cust.alamat)
                             }
@@ -382,20 +367,39 @@ internal fun PelangganJadwalTab(
                                     else -> ""
                                 }
                             }
+                            val initials = remember(cust.nama) { customerInitials(cust.nama) }
+                            val hasPhone = cust.no_hp.isNotBlank()
+                            val cardShape = RoundedCornerShape(ToyaCardDefaults.cornerRadius)
+
+                            val avatarContainer = when {
+                                isContacted -> toyaColors.successContainer
+                                isOverdue -> MaterialTheme.colorScheme.errorContainer
+                                else -> toyaColors.warningContainer
+                            }
+                            val avatarContent = when {
+                                isContacted -> toyaColors.onSuccessContainer
+                                isOverdue -> MaterialTheme.colorScheme.onErrorContainer
+                                else -> toyaColors.onWarningContainer
+                            }
+                            val cardBorderColor = when {
+                                isContacted -> toyaColors.success.copy(alpha = 0.35f)
+                                isOverdue -> MaterialTheme.colorScheme.error.copy(alpha = 0.26f)
+                                else -> MaterialTheme.colorScheme.outlineVariant
+                            }
 
                             Surface(
-                                shape = RoundedCornerShape(ToyaRadius.lg),
+                                shape = cardShape,
                                 color = toyaColors.surfaceContainerLowest,
                                 border = androidx.compose.foundation.BorderStroke(
-                                    width = 1.dp,
-                                    color = if (isContacted) toyaColors.success.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant
+                                    width = ToyaCardDefaults.borderWidth,
+                                    color = cardBorderColor
                                 ),
-                                shadowElevation = 0.dp,
+                                shadowElevation = ToyaCardDefaults.elevation,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .wrapContentHeight()
-                                    .clip(RoundedCornerShape(ToyaRadius.lg))
-                                    .clickable(role = Role.Button) { onOpenDetail(cust) }
+                                    .clip(cardShape)
+                                    .pressClickEffect(onClick = { onOpenDetail(cust) })
                                     .animateContentSize()
                                     .testTag("jadwal_card_${cust.id}")
                             ) {
@@ -403,27 +407,61 @@ internal fun PelangganJadwalTab(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 14.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    verticalArrangement = Arrangement.spacedBy(9.dp)
                                 ) {
-                                    Column(modifier = Modifier.fillMaxWidth()) {
-                                        HighlightedSearchText(
-                                            text = cust.nama,
-                                            query = searchQuery,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        if (subtitleText.isNotBlank()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = avatarContainer,
+                                            modifier = Modifier.size(40.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(
+                                                    text = initials,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = avatarContent
+                                                )
+                                            }
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
                                             HighlightedSearchText(
-                                                text = subtitleText,
+                                                text = cust.nama,
                                                 query = searchQuery,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
+                                            if (subtitleText.isNotBlank()) {
+                                                HighlightedSearchText(
+                                                    text = subtitleText,
+                                                    query = searchQuery,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
                                         }
+                                        CrmCompactActionPill(
+                                            hasPhone = hasPhone,
+                                            isContacted = isContacted,
+                                            accentColor = toyaColors.success,
+                                            filledContentColor = toyaColors.onSuccess,
+                                            onClick = {
+                                                if (hasPhone) {
+                                                    onLaunchWhatsApp(item)
+                                                } else {
+                                                    onAddContactPhone(cust)
+                                                }
+                                            },
+                                            testTag = "btn_jadwal_action_${cust.id}"
+                                        )
                                     }
 
                                     FlowRow(

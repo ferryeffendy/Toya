@@ -456,7 +456,6 @@ internal fun KurirFormDialog(
 
     ToyaFormBottomSheet(
         title = title,
-        subtitle = stringResource(R.string.kurir_form_subtitle),
         headerAccent = MaterialTheme.colorScheme.primary,
         headerIconContent = {
             HydroCourierWaveIcon(
@@ -575,18 +574,12 @@ internal fun KurirFormDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.kurir_access_title),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = stringResource(R.string.kurir_access_subtitle),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.kurir_access_title),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
                 Spacer(modifier = Modifier.width(8.dp))
                 Switch(
                     checked = aksesAktif,

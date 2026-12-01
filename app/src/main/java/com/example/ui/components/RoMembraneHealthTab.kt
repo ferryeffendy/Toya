@@ -408,7 +408,6 @@ fun RoMembraneHealthTab(
                                     } else {
                                         PerawatanWizardEmptyResultCard(
                                             title = stringResource(R.string.ro_wizard_empty_result_title),
-                                            subtitle = stringResource(R.string.ro_wizard_empty_result_subtitle),
                                             ctaLabel = stringResource(R.string.ro_wizard_empty_result_cta),
                                             onCtaClick = { currentStep = 1 },
                                             testTag = "card_ro_wizard_empty_result"

@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -44,6 +45,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
@@ -71,6 +75,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.icons.HelpOutline
 import com.example.ui.icons.IconixtoIcons
 import com.example.ui.icons.Settings
 import com.example.ui.theme.ToyaCardDefaults
@@ -79,9 +84,62 @@ import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
+import android.content.res.Configuration
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.ui.theme.ToyaTheme
 import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
 import com.example.util.FormatUtils
+
+/**
+ * Latar belakang ambien Soft Organic Air dengan kilau radial Pure Azure & Water Cyan
+ * yang di-cache lewat [drawWithCache] untuk seluruh layar utama TOYA.
+ */
+@Composable
+fun Modifier.toyaAmbientWaterGlow(
+    topYFraction: Float = 0.04f,
+    primaryLightAlpha: Float = 0.07f,
+    primaryDarkAlpha: Float = 0.125f,
+    cyanLightAlpha: Float = 0.045f,
+    cyanDarkAlpha: Float = 0.085f
+): Modifier {
+    val toyaColors = MaterialTheme.toyaColors
+    val primaryGlowColor = MaterialTheme.colorScheme.primary
+    val cyanGlowColor = toyaColors.waterCyan
+    val bgColor = MaterialTheme.colorScheme.background
+
+    return this
+        .background(bgColor)
+        .drawWithCache {
+            val topCenter = Offset(size.width * 0.5f, size.height * topYFraction)
+            val topRadius = (size.width * 0.92f).coerceAtLeast(1f)
+            val topBrush = Brush.radialGradient(
+                colors = listOf(
+                    primaryGlowColor.copy(alpha = if (toyaColors.isDark) primaryDarkAlpha else primaryLightAlpha),
+                    Color.Transparent
+                ),
+                center = topCenter,
+                radius = topRadius
+            )
+
+            val sideCenter = Offset(size.width * 0.93f, size.height * 0.25f)
+            val sideRadius = (size.width * 0.58f).coerceAtLeast(1f)
+            val sideBrush = Brush.radialGradient(
+                colors = listOf(
+                    cyanGlowColor.copy(alpha = if (toyaColors.isDark) cyanDarkAlpha else cyanLightAlpha),
+                    Color.Transparent
+                ),
+                center = sideCenter,
+                radius = sideRadius
+            )
+
+            onDrawBehind {
+                drawCircle(brush = topBrush, radius = topRadius, center = topCenter)
+                drawCircle(brush = sideBrush, radius = sideRadius, center = sideCenter)
+            }
+        }
+}
 
 /**
  * Header Bagian Master (Produk, Kurir, dsb.) bergaya Hydro-Instrument RO:
@@ -91,7 +149,7 @@ import com.example.util.FormatUtils
 fun ToyaSectionBanner(
     icon: ImageVector? = null,
     title: String,
-    subtitle: String,
+    subtitle: String? = null,
     badgeText: String,
     accentColor: Color,
     onAccentColor: Color,
@@ -142,13 +200,15 @@ fun ToyaSectionBanner(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() }
                 )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(8.dp))
             Surface(
@@ -179,7 +239,7 @@ fun ToyaSectionBanner(
 fun ToyaEmptyState(
     emptyType: ToyaEmptyType,
     title: String,
-    subtitle: String,
+    subtitle: String? = null,
     modifier: Modifier = Modifier,
     accentColor: Color = MaterialTheme.colorScheme.primary,
     compact: Boolean = false,
@@ -223,12 +283,14 @@ fun ToyaEmptyState(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
             )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
             if ((primaryActionLabel != null && onPrimaryAction != null) ||
                 (secondaryActionLabel != null && onSecondaryAction != null)
             ) {
@@ -454,6 +516,104 @@ fun ToyaAdaptiveCurrencyText(
 }
 
 /**
+ * Komponen teks 1 baris adaptif yang otomatis mengecilkan ukuran font hingga [minFontSize]
+ * ketika ruang horizontal terbatas agar teks penting (seperti "Rawat RO" atau "~536 gln")
+ * tidak terpotong dengan elipsis ("...").
+ */
+@Composable
+fun ToyaAdaptiveSingleLineText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodySmall,
+    color: Color = Color.Unspecified,
+    fontWeight: FontWeight? = null,
+    minFontSize: TextUnit = 10.sp,
+    textAlign: TextAlign = TextAlign.Start
+) {
+    val baseFontSize = if (style.fontSize.isSp && style.fontSize.value > 0f) style.fontSize else 12.sp
+    val resolvedWeight = fontWeight ?: style.fontWeight ?: FontWeight.Medium
+    val baseStyle = remember(style, resolvedWeight, color, textAlign) {
+        style.copy(
+            fontWeight = resolvedWeight,
+            color = color,
+            textAlign = textAlign
+        )
+    }
+    val textMeasurer = rememberTextMeasurer()
+
+    var lastBoxWidthPx by remember { mutableIntStateOf(0) }
+    var constrainedWidthPx by remember(text, baseFontSize, minFontSize, baseStyle) {
+        mutableIntStateOf(Int.MAX_VALUE)
+    }
+
+    val fittedFontSize = remember(text, constrainedWidthPx, baseFontSize, minFontSize, baseStyle) {
+        if (constrainedWidthPx == Int.MAX_VALUE || constrainedWidthPx <= 0) {
+            baseFontSize
+        } else {
+            var candidate = baseFontSize.value
+            val minVal = minFontSize.value
+            var step = 0
+            while (candidate > minVal + 0.1f && step < 10) {
+                val measured = textMeasurer.measure(
+                    text = text,
+                    style = baseStyle.copy(fontSize = candidate.sp),
+                    maxLines = 1,
+                    softWrap = false,
+                    constraints = Constraints(maxWidth = Int.MAX_VALUE)
+                )
+                if (!measured.didOverflowWidth && measured.size.width <= constrainedWidthPx) {
+                    break
+                }
+                candidate = (candidate * 0.93f).coerceAtLeast(minVal)
+                step++
+            }
+            candidate.sp
+        }
+    }
+    val scaledLineHeight = if (style.lineHeight.isSp && baseFontSize.value > 0f) {
+        (style.lineHeight.value * (fittedFontSize.value / baseFontSize.value)).sp
+    } else {
+        style.lineHeight
+    }
+
+    val boxAlignment = when (textAlign) {
+        TextAlign.End, TextAlign.Right -> Alignment.CenterEnd
+        TextAlign.Center -> Alignment.Center
+        else -> Alignment.CenterStart
+    }
+
+    Box(
+        modifier = modifier.onSizeChanged { newSize ->
+            val newWidth = newSize.width
+            if (lastBoxWidthPx > 0 && newWidth > lastBoxWidthPx && constrainedWidthPx != Int.MAX_VALUE) {
+                constrainedWidthPx = Int.MAX_VALUE
+            }
+            lastBoxWidthPx = newWidth
+        },
+        contentAlignment = boxAlignment
+    ) {
+        Text(
+            text = text,
+            style = baseStyle.copy(
+                fontSize = fittedFontSize,
+                lineHeight = scaledLineHeight
+            ),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { result ->
+                if (result.didOverflowWidth || result.hasVisualOverflow) {
+                    val targetWidth = result.size.width
+                    if (targetWidth in 1 until constrainedWidthPx) {
+                        constrainedWidthPx = targetWidth
+                    }
+                }
+            }
+        )
+    }
+}
+
+/**
  * Unified skeleton placeholder delegating to [ListCardSkeletonColumn].
  */
 @Composable
@@ -572,11 +732,13 @@ fun ToyaSettingsCapsuleButton(
     } else {
         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
     }
+    val minTouchWidth = ToyaSize.touchTarget
+    val visualWidth = if (onHeroSurface) 36.dp else 40.dp
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .sizeIn(minWidth = ToyaSize.touchTarget, minHeight = ToyaSize.touchTarget)
+            .sizeIn(minWidth = minTouchWidth, minHeight = ToyaSize.touchTarget)
             .clip(capsuleShape)
             .pressClickEffect(
                 enabled = enabled,
@@ -594,7 +756,7 @@ fun ToyaSettingsCapsuleButton(
             border = BorderStroke(ToyaCardDefaults.borderWidth, borderColor),
             shadowElevation = 0.dp,
             modifier = Modifier
-                .width(46.dp)
+                .width(visualWidth)
                 .height(36.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -602,8 +764,96 @@ fun ToyaSettingsCapsuleButton(
                     imageVector = IconixtoIcons.Linear.Settings,
                     contentDescription = null,
                     tint = iconTint,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(19.dp)
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Tombol Pusat Bantuan bergaya Kapsul Pure Azure dengan lencana titik indikator opsional
+ * untuk menarik perhatian pengguna baru secara lembut tanpa mengganggu tata letak utama.
+ */
+@Composable
+fun ToyaHelpCapsuleButton(
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onHeroSurface: Boolean = false,
+    showBadgeDot: Boolean = false,
+    badgeDescription: String? = null,
+    enabled: Boolean = true
+) {
+    val toyaColors = MaterialTheme.toyaColors
+    val capsuleShape = RoundedCornerShape(ToyaRadius.pill)
+    val containerColor = if (onHeroSurface) {
+        toyaColors.dockSurface
+    } else {
+        toyaColors.pastelBlueCard
+    }
+    val borderColor = if (onHeroSurface) {
+        toyaColors.dockBorder
+    } else {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
+    }
+    val iconTint = if (enabled) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    }
+    val effectiveCd = if (showBadgeDot && !badgeDescription.isNullOrBlank()) {
+        "$contentDescription. $badgeDescription"
+    } else {
+        contentDescription
+    }
+    val minTouchWidth = ToyaSize.touchTarget
+    val visualWidth = if (onHeroSurface) 36.dp else 40.dp
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .sizeIn(minWidth = minTouchWidth, minHeight = ToyaSize.touchTarget)
+            .clip(capsuleShape)
+            .pressClickEffect(
+                enabled = enabled,
+                pressedScale = 0.92f,
+                onClick = onClick
+            )
+            .semantics(mergeDescendants = true) {
+                this.contentDescription = effectiveCd
+                this.role = Role.Button
+            }
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Surface(
+                shape = capsuleShape,
+                color = containerColor,
+                border = BorderStroke(ToyaCardDefaults.borderWidth, borderColor),
+                shadowElevation = 0.dp,
+                modifier = Modifier
+                    .width(visualWidth)
+                    .height(36.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = IconixtoIcons.Linear.HelpOutline,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+            if (showBadgeDot) {
+                Surface(
+                    shape = CircleShape,
+                    color = toyaColors.waterCyan,
+                    border = BorderStroke(1.5.dp, toyaColors.surfaceContainerLowest),
+                    shadowElevation = 0.dp,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(10.dp)
+                ) {}
             }
         }
     }
@@ -641,6 +891,40 @@ fun ToyaIconButton(
                     contentDescription = contentDescription,
                     tint = tint,
                     modifier = Modifier.size(glyphSize)
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Design Controls - Light", showBackground = true)
+@Preview(
+    name = "Design Controls - Dark",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+private fun ToyaDesignControlsPreview() {
+    ToyaTheme(darkTheme = isSystemInDarkTheme()) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ToyaTopBarIconButton(
+                    icon = IconixtoIcons.Linear.Settings,
+                    contentDescription = stringResource(R.string.dashboard_settings_cd),
+                    onClick = {}
+                )
+                ToyaSettingsCapsuleButton(
+                    contentDescription = stringResource(R.string.dashboard_settings_cd),
+                    onClick = {}
+                )
+                ToyaIconButton(
+                    icon = IconixtoIcons.Linear.Settings,
+                    contentDescription = stringResource(R.string.dashboard_settings_cd),
+                    onClick = {}
                 )
             }
         }

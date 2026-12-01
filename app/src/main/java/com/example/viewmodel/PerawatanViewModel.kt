@@ -19,6 +19,7 @@ import com.example.util.RoMembranePreset
 import com.example.util.RoMembraneResult
 import com.example.util.RoValidationFieldError
 import com.example.util.SyncCollections
+import com.example.util.TdsTrendPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -102,6 +103,15 @@ class PerawatanViewModel(
         PerawatanViewModelReducer.buildOverviewUiState(profile, evaluations, logs, pendingCount)
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PerawatanOverviewUiState())
+
+    /**
+     * Snapshot TDS terbaru terisolasi untuk DashboardScreen agar perubahan statistik/biaya perawatan
+     * lain tidak memicu rekomposisi layar Beranda.
+     */
+    val latestTdsPoint: StateFlow<TdsTrendPoint?> = perawatanOverviewState
+        .map { it.healthSummary.latestTdsPoint }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val roCalcPrefs by lazy {
         LegacyStorageMigrator.getMigratedSharedPreferences(

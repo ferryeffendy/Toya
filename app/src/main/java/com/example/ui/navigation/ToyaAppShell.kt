@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -82,6 +83,7 @@ import com.example.ui.components.RealtimeSyncStatusPill
 import com.example.ui.components.ReceiptDialog
 import com.example.ui.components.ToyaBusyStatusBanner
 import com.example.ui.components.ToyaGlobalSyncErrorBanner
+import com.example.ui.components.ToyaHelpCapsuleButton
 import com.example.ui.components.ToyaSettingsCapsuleButton
 import com.example.ui.components.ToyaSyncInfoBottomSheet
 import com.example.ui.components.ToyaTopBarIconButton
@@ -250,8 +252,10 @@ fun ToyaAppShell(
                             isShortHeight = isShortHeight,
                             showNavRail = showNavRail,
                             syncState = syncState,
+                            showHelpBadge = !appPreferences.hasCompletedFirstRunTour,
                             onNavigateBack = { viewModel.navigateBack() },
                             onOpenSyncInfo = { showSyncInfoSheet = true },
+                            onOpenHelp = { viewModel.navigateTo(ToyaScreen.HELP_CENTER) },
                             onOpenSettings = { viewModel.navigateTo(ToyaScreen.SETTINGS) }
                         )
                     }
@@ -275,6 +279,9 @@ fun ToyaAppShell(
                             destinations = bottomItems,
                             currentScreen = currentScreen,
                             onDestinationSelected = { dest ->
+                                if (dest.screen == ToyaScreen.TRANSAKSI) {
+                                    transaksiViewModel.setTransaksiTab(0)
+                                }
                                 if (currentScreen != dest.screen) {
                                     viewModel.navigateTo(dest.screen)
                                 }
@@ -300,21 +307,27 @@ fun ToyaAppShell(
                     Column(modifier = Modifier.fillMaxSize()) {
                         ToyaBusyStatusBanner(
                             isBusy = isBusyAction,
-                            message = busyActionMessage
+                            message = busyActionMessage,
+                            modifier = if (isDashboard) Modifier.statusBarsPadding() else Modifier
                         )
                         AnimatedVisibility(
                             visible = !isOfflineMode &&
                                 !isDashboard &&
-                                syncState.status == SyncConnectionStatus.ERROR &&
+                                (syncState.status == SyncConnectionStatus.ERROR || syncState.failedCount > 0) &&
                                 activeUser != null,
                             enter = fadeIn(tween(180)) + expandVertically(),
                             exit = fadeOut(tween(160)) + shrinkVertically()
                         ) {
                             ToyaGlobalSyncErrorBanner(
                                 pendingCount = syncState.pendingCount,
+                                failedCount = syncState.failedCount,
                                 onRetry = {
-                                    activeUser?.uid?.let { uid ->
-                                        viewModel.syncToCloud(context, uid)
+                                    if (syncState.failedCount > 0) {
+                                        viewModel.retryFailedSyncItems()
+                                    } else {
+                                        activeUser?.uid?.let { uid ->
+                                            viewModel.syncToCloud(context, uid)
+                                        }
                                     }
                                 },
                                 onOpenDetails = { showSyncInfoSheet = true }
@@ -343,7 +356,6 @@ fun ToyaAppShell(
                         .fillMaxSize()
                         .padding(effectivePadding)
                         .consumeWindowInsets(effectivePadding)
-                        .background(MaterialTheme.colorScheme.background)
                 ) {
                     if (isDashboard) {
                         bodyContent()
@@ -419,6 +431,12 @@ fun ToyaAppShell(
                         onError = { err -> viewModel.showSnackbar(err) }
                     )
                 }
+            } else null,
+            onRetryFailedItems = if (!isOfflineMode && syncState.failedCount > 0) {
+                { viewModel.retryFailedSyncItems() }
+            } else null,
+            onDismissFailedItems = if (!isOfflineMode && syncState.failedCount > 0) {
+                { viewModel.dismissFailedSyncItems() }
             } else null
         )
     }
@@ -563,20 +581,26 @@ private fun ToyaSnackbarHost(
             ToyaSnackbarSeverity.SYNC -> if (toyaColors.isDark) toyaColors.info else toyaColors.infoContainer
             ToyaSnackbarSeverity.SUCCESS -> if (toyaColors.isDark) toyaColors.success else toyaColors.successContainer
         }
+        val borderAccent = when (severity) {
+            ToyaSnackbarSeverity.ERROR -> toyaColors.danger
+            ToyaSnackbarSeverity.WARNING -> toyaColors.warning
+            ToyaSnackbarSeverity.SYNC -> toyaColors.info
+            ToyaSnackbarSeverity.SUCCESS -> toyaColors.success
+        }
         val badgeBg = badgeTint.copy(alpha = 0.20f)
 
         Surface(
             shape = snackbarShape,
             color = toyaColors.snackbarSurface,
             contentColor = toyaColors.onSnackbarSurface,
-            border = BorderStroke(1.dp, badgeTint.copy(alpha = 0.28f)),
+            border = BorderStroke(1.dp, borderAccent.copy(alpha = 0.36f)),
             shadowElevation = ToyaElevation.floating,
             modifier = Modifier
                 .padding(
                     start = 16.dp,
                     end = 16.dp,
                     top = 8.dp,
-                    bottom = if (hasScreenFab) 84.dp else 10.dp
+                    bottom = if (hasScreenFab) 88.dp else 16.dp
                 )
                 .semantics {
                     liveRegion = if (severity == ToyaSnackbarSeverity.ERROR) {
@@ -647,8 +671,10 @@ private fun ToyaSecondaryTopBar(
     isShortHeight: Boolean,
     showNavRail: Boolean,
     syncState: com.example.util.RealtimeSyncState,
+    showHelpBadge: Boolean,
     onNavigateBack: () -> Unit,
     onOpenSyncInfo: () -> Unit,
+    onOpenHelp: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val extendedColors = MaterialTheme.toyaColors
@@ -674,6 +700,8 @@ private fun ToyaSecondaryTopBar(
                             ToyaScreen.LAPORAN -> stringResource(R.string.nav_title_laporan)
                             ToyaScreen.SETTINGS -> stringResource(R.string.nav_title_settings)
                             ToyaScreen.PERAWATAN -> stringResource(R.string.nav_title_perawatan)
+                            ToyaScreen.HELP_CENTER -> stringResource(R.string.nav_title_help)
+                            ToyaScreen.SUPER_ADMIN -> stringResource(R.string.nav_title_super_admin)
                         },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
@@ -682,25 +710,6 @@ private fun ToyaSecondaryTopBar(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { heading() }
                     )
-                    if (!isShortHeight) {
-                        Text(
-                            text = when (currentScreen) {
-                                ToyaScreen.DASHBOARD -> stringResource(R.string.nav_sub_dashboard)
-                                ToyaScreen.TRANSAKSI -> stringResource(R.string.nav_sub_transaksi)
-                                ToyaScreen.PELANGGAN -> stringResource(R.string.nav_sub_pelanggan)
-                                ToyaScreen.KURIR -> stringResource(R.string.nav_sub_kurir)
-                                ToyaScreen.PRODUK -> stringResource(R.string.nav_sub_produk)
-                                ToyaScreen.PENGELUARAN -> stringResource(R.string.nav_sub_pengeluaran)
-                                ToyaScreen.LAPORAN -> stringResource(R.string.nav_sub_laporan)
-                                ToyaScreen.SETTINGS -> stringResource(R.string.nav_sub_settings)
-                                ToyaScreen.PERAWATAN -> stringResource(R.string.nav_sub_perawatan)
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = extendedColors.onHeaderSubtitle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                 }
             },
             navigationIcon = {
@@ -735,6 +744,17 @@ private fun ToyaSecondaryTopBar(
                         onClick = onOpenSyncInfo,
                         modifier = Modifier.testTag("top_app_bar_sync_pill")
                     )
+                    if (currentScreen != ToyaScreen.HELP_CENTER) {
+                        Spacer(modifier = Modifier.width(4.dp))
+                        ToyaHelpCapsuleButton(
+                            contentDescription = stringResource(R.string.help_button_cd),
+                            onClick = onOpenHelp,
+                            onHeroSurface = false,
+                            showBadgeDot = showHelpBadge,
+                            badgeDescription = stringResource(R.string.help_badge_new_cd),
+                            modifier = Modifier.testTag("btn_top_help")
+                        )
+                    }
                     if (currentScreen != ToyaScreen.SETTINGS && !isKaryawan) {
                         Spacer(modifier = Modifier.width(4.dp))
                         ToyaSettingsCapsuleButton(

@@ -6,6 +6,7 @@ import com.example.data.entity.Transaksi
 import com.example.data.entity.TransaksiDetail
 import com.example.util.KasbonReconcileHelper
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -185,5 +186,92 @@ class KasbonReconcileHelperUnitTest {
         assertTrue(corruptedResult.first().saldoTercatat.isFinite())
         assertTrue(corruptedResult.first().selisih.isFinite())
         assertEquals(0.0, corruptedResult.first().selisih, 0.001)
+    }
+
+    @Test
+    fun computeDerivedCustomerKasbon_mergesTwoOfflineKasbonTransactions() {
+        // Device A and Device B both recorded kasbon while offline:
+        // pelanggan.sisa_kasbon LWW only reflects Device A (12k), while Room has both tx_A (12k) + tx_B (6k).
+        val pelanggan = Pelanggan(id = 20, nama = "Pak Hendra", sisa_kasbon = 12_000.0)
+        val txA = makeTxDetail(
+            id = 101,
+            pelanggan = pelanggan,
+            totalHarga = 12_000.0,
+            status = "Kasbon",
+            sisaKasbon = 12_000L
+        ).transaksi
+        val txB = makeTxDetail(
+            id = 102,
+            pelanggan = pelanggan,
+            totalHarga = 6_000.0,
+            status = "Kasbon",
+            sisaKasbon = 6_000L
+        ).transaksi
+
+        val derived = KasbonReconcileHelper.computeDerivedCustomerKasbon(
+            pelanggan = pelanggan,
+            allCustomerTransactions = listOf(txA, txB),
+            customerLogs = emptyList()
+        )
+        assertEquals(18_000.0, derived ?: -1.0, 0.001)
+    }
+
+    @Test
+    fun computeDerivedCustomerKasbon_clearsStaleBalanceWhenOnlyKasbonNoteIsSoftDeleted() {
+        val pelanggan = Pelanggan(id = 21, nama = "Ibu Sari", sisa_kasbon = 6_000.0)
+        val deletedKasbonTx = makeTxDetail(
+            id = 103,
+            pelanggan = pelanggan,
+            totalHarga = 6_000.0,
+            status = "Dihapus",
+            sisaKasbon = 6_000L,
+            isDeleted = true
+        ).transaksi
+
+        val derived = KasbonReconcileHelper.computeDerivedCustomerKasbon(
+            pelanggan = pelanggan,
+            allCustomerTransactions = listOf(deletedKasbonTx),
+            customerLogs = emptyList()
+        )
+        assertEquals(0.0, derived ?: -1.0, 0.001)
+    }
+
+    @Test
+    fun computeDerivedCustomerKasbon_preservesManualOpeningBalanceWithoutNotesOrLogs() {
+        val pelanggan = Pelanggan(id = 22, nama = "Warung Berkah", sisa_kasbon = 25_000.0)
+
+        val derived = KasbonReconcileHelper.computeDerivedCustomerKasbon(
+            pelanggan = pelanggan,
+            allCustomerTransactions = emptyList(),
+            customerLogs = emptyList()
+        )
+        assertNull(derived)
+    }
+
+    @Test
+    fun computeDerivedCustomerKasbon_repairsCorruptedNanAndNegativeBalances() {
+        val nanCustomer = Pelanggan(id = 23, nama = "Pak Nan", sisa_kasbon = Double.NaN)
+        val negCustomer = Pelanggan(id = 24, nama = "Pak Neg", sisa_kasbon = -3_000.0)
+        val activeTx = makeTxDetail(
+            id = 104,
+            pelanggan = negCustomer,
+            totalHarga = 10_000.0,
+            status = "Kasbon",
+            sisaKasbon = 10_000L
+        ).transaksi
+
+        val derivedNan = KasbonReconcileHelper.computeDerivedCustomerKasbon(
+            pelanggan = nanCustomer,
+            allCustomerTransactions = emptyList(),
+            customerLogs = emptyList()
+        )
+        assertEquals(0.0, derivedNan ?: -1.0, 0.001)
+
+        val derivedNeg = KasbonReconcileHelper.computeDerivedCustomerKasbon(
+            pelanggan = negCustomer,
+            allCustomerTransactions = listOf(activeTx),
+            customerLogs = emptyList()
+        )
+        assertEquals(10_000.0, derivedNeg ?: -1.0, 0.001)
     }
 }

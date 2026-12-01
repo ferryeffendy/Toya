@@ -166,7 +166,6 @@ fun ProdukScreen(
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         ToyaSectionBanner(
                             title = stringResource(R.string.produk_tab_daftar),
-                            subtitle = stringResource(R.string.produk_banner_subtitle),
                             badgeText = stringResource(R.string.produk_banner_badge, displayList.size),
                             accentColor = MaterialTheme.colorScheme.primary,
                             onAccentColor = MaterialTheme.colorScheme.onPrimary,
@@ -184,7 +183,6 @@ fun ProdukScreen(
                             ToyaEmptyState(
                                 emptyType = ToyaEmptyType.DEPOT,
                                 title = stringResource(R.string.produk_empty_title),
-                                subtitle = stringResource(R.string.produk_empty_subtitle),
                                 primaryActionLabel = stringResource(R.string.cd_add_product),
                                 primaryActionIcon = IconixtoIcons.Linear.Add,
                                 onPrimaryAction = { showAddDialog = true },
@@ -389,7 +387,6 @@ fun ProdukScreen(
                 if (target == null) R.string.produk_form_add_title
                 else R.string.produk_form_edit_title
             ),
-            subtitle = stringResource(R.string.produk_form_subtitle),
             headerIconContent = {
                 ProdukCategoryIcon(
                     namaProduk = nama,
@@ -428,7 +425,7 @@ fun ProdukScreen(
                     .fillMaxWidth()
                     .bringIntoViewOnFocus()
                     .testTag("input_nama_produk"),
-                shape = RoundedCornerShape(ToyaRadius.lg),
+                shape = RoundedCornerShape(ToyaRadius.input),
                 colors = ToyaFieldDefaults.softOutlinedColors()
             )
             OutlinedTextField(
@@ -465,7 +462,7 @@ fun ProdukScreen(
                     .focusRequester(hargaFocusRequester)
                     .bringIntoViewOnFocus()
                     .testTag("input_harga_produk"),
-                shape = RoundedCornerShape(ToyaRadius.lg),
+                shape = RoundedCornerShape(ToyaRadius.input),
                 colors = ToyaFieldDefaults.softOutlinedColors()
             )
             if (errorMessage != null) {

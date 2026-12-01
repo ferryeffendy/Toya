@@ -1,8 +1,5 @@
 package com.example.ui.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,15 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -32,7 +27,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.icons.IconixtoIcons
+import com.example.ui.icons.TrendingDown
+import com.example.ui.icons.TrendingUp
 import com.example.ui.theme.ToyaCardDefaults
+import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.toyaColors
 import com.example.util.FormatUtils
@@ -43,7 +42,7 @@ import kotlin.math.roundToInt
 
 /**
  * Bagian Bento grid pendapatan/pengeluaran serta kartu rincian biaya operasional,
- * komisi kurir, piutang kasbon baru, dan pelunasan kasbon.
+ * komisi kurir, piutang kasbon baru, dan pelunasan kasbon dengan dukungan drill-down ke Rincian.
  */
 @Composable
 fun LaporanFinancialOverviewSection(
@@ -52,7 +51,10 @@ fun LaporanFinancialOverviewSection(
     showMonthlyComparison: Boolean,
     profitColor: Color,
     lossColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenOperationalExpenses: (() -> Unit)? = null,
+    onOpenKasbonReceivables: (() -> Unit)? = null,
+    onOpenKasbonPayments: (() -> Unit)? = null
 ) {
     val toyaColors = MaterialTheme.toyaColors
     val pendapatanSubtitle = when {
@@ -81,9 +83,9 @@ fun LaporanFinancialOverviewSection(
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Two Frosted Minimalist Bento Cards
+        // Two Pure Azure Bento Cards (Pendapatan Kas Masuk & Total Beban)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -94,7 +96,7 @@ fun LaporanFinancialOverviewSection(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
-                gradientColors = listOf(profitColor),
+                gradientColors = listOf(profitColor, toyaColors.waterCyan),
                 cardBackgroundColor = toyaColors.surfaceContainerLowest,
                 label = stringResource(R.string.laporan_total_revenue),
                 amount = FormatUtils.formatRupiah(summary.totalKasMasuk),
@@ -116,7 +118,7 @@ fun LaporanFinancialOverviewSection(
                 },
                 iconContent = {
                     HydroDropletSparkIcon(
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = profitColor,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -126,7 +128,7 @@ fun LaporanFinancialOverviewSection(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
-                gradientColors = listOf(lossColor),
+                gradientColors = listOf(lossColor, toyaColors.warning),
                 cardBackgroundColor = toyaColors.surfaceContainerLowest,
                 label = stringResource(R.string.laporan_total_expense),
                 amount = FormatUtils.formatRupiah(summary.totalBebanKeluar),
@@ -144,7 +146,7 @@ fun LaporanFinancialOverviewSection(
             )
         }
 
-        // 2-Column Bento Mini-Grid for Cost & Kasbon Breakdown
+        // 2-Column Bento Mini-Grid untuk Rincian Biaya & Arus Kasbon (mendukung tap-to-drilldown)
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -161,6 +163,8 @@ fun LaporanFinancialOverviewSection(
                     nominalText = "- ${FormatUtils.formatRupiah(summary.totalPengeluaran)}",
                     accentColor = lossColor,
                     iconWellColor = MaterialTheme.colorScheme.errorContainer,
+                    onClick = onOpenOperationalExpenses,
+                    testTagValue = "tile_laporan_operational_cost",
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -177,6 +181,7 @@ fun LaporanFinancialOverviewSection(
                     nominalText = "- ${FormatUtils.formatRupiah(summary.totalKomisiKurir)}",
                     accentColor = toyaColors.warning,
                     iconWellColor = toyaColors.warningContainer,
+                    testTagValue = "tile_laporan_courier_commission",
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -202,6 +207,8 @@ fun LaporanFinancialOverviewSection(
                             nominalText = FormatUtils.formatRupiah(summary.piutangKasbonPeriode),
                             accentColor = toyaColors.warning,
                             iconWellColor = toyaColors.warningContainer,
+                            onClick = onOpenKasbonReceivables,
+                            testTagValue = "tile_laporan_kasbon_receivables",
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
@@ -220,6 +227,8 @@ fun LaporanFinancialOverviewSection(
                             nominalText = FormatUtils.formatRupiah(summary.pelunasanKasbonPeriode),
                             accentColor = profitColor,
                             iconWellColor = toyaColors.successContainer,
+                            onClick = onOpenKasbonPayments,
+                            testTagValue = "tile_laporan_kasbon_payments",
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
@@ -237,7 +246,8 @@ fun LaporanFinancialOverviewSection(
 }
 
 /**
- * Kartu Proyeksi Akhir Bulan berdasarkan run-rate bulan berjalan.
+ * Kartu Proyeksi Akhir Bulan bergaya Pure Azure & Toska dengan aksen gelombang halus,
+ * laju harian (run-rate), bar progres gradien Azure → Toska, dan estimasi volume serta laba.
  */
 @Composable
 fun LaporanMonthlyProjectionCard(
@@ -250,22 +260,35 @@ fun LaporanMonthlyProjectionCard(
 ) {
     val toyaColors = MaterialTheme.toyaColors
     val monthProgress = (currentDay.toFloat() / daysInMonth.toFloat()).coerceIn(0f, 1f)
-    val projectedColor = if (monthlyProjection.projectedProfit >= 0.0) profitColor else lossColor
-
-    val animatedMonthProgress by animateFloatAsState(
-        targetValue = monthProgress,
-        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
-        label = "laporan_month_progress"
-    )
+    val isProjectedProfit = monthlyProjection.projectedProfit >= 0.0
+    val projectedColor = if (isProjectedProfit) profitColor else lossColor
+    val dailyPaceGalon = if (currentDay > 0) {
+        monthlyProjection.monthGalon.toDouble() / currentDay.toDouble()
+    } else {
+        0.0
+    }
+    val formattedPace = if (dailyPaceGalon >= 10.0) {
+        FormatUtils.formatNumber(dailyPaceGalon.roundToInt())
+    } else {
+        String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f", dailyPaceGalon)
+    }
 
     Surface(
         shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
-        color = toyaColors.surfaceContainerLowest,
-        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+        color = toyaColors.heroCardSurface,
+        border = BorderStroke(
+            ToyaCardDefaults.borderWidth,
+            toyaColors.waterCyan.copy(alpha = if (toyaColors.isDark) 0.30f else 0.22f)
+        ),
         shadowElevation = ToyaCardDefaults.elevation,
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pureAzureHeroWaves(toyaColors.waterCyan)
+                .padding(16.dp)
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -277,13 +300,13 @@ fun LaporanMonthlyProjectionCard(
                 ) {
                     ToyaIconBadge(
                         containerColor = toyaColors.pastelBlueCard,
-                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                        size = 42.dp,
+                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.26f),
+                        size = 40.dp,
                         cornerRadius = ToyaRadius.sm
                     ) {
                         HydroReportChartIcon(
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
@@ -292,46 +315,51 @@ fun LaporanMonthlyProjectionCard(
                             text = stringResource(R.string.laporan_projection_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = stringResource(R.string.laporan_projection_day, currentDay, daysInMonth),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
                         )
                     }
                 }
 
+                Spacer(modifier = Modifier.width(8.dp))
+
                 Surface(
                     shape = RoundedCornerShape(ToyaRadius.pill),
                     color = toyaColors.pastelBlueCard,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f))
                 ) {
                     Text(
                         text = stringResource(R.string.laporan_projection_percent_month, (monthProgress * 100).toInt()),
-                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = ToyaNumericFontFamily,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            LinearProgressIndicator(
-                progress = { animatedMonthProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(ToyaRadius.pill)),
-                color = toyaColors.waterCyan,
-                trackColor = toyaColors.waterTrack
+            LaporanGradientProgressBar(
+                progress = monthProgress,
+                startColor = MaterialTheme.colorScheme.primary,
+                endColor = toyaColors.waterCyan,
+                trackColor = toyaColors.waterTrack,
+                height = 8.dp
             )
 
             Spacer(modifier = Modifier.height(14.dp))
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -341,8 +369,10 @@ fun LaporanMonthlyProjectionCard(
                 Surface(
                     shape = RoundedCornerShape(ToyaRadius.lg),
                     color = toyaColors.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.weight(1f)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
                 ) {
                     Column(modifier = Modifier.padding(13.dp)) {
                         Row(
@@ -356,58 +386,86 @@ fun LaporanMonthlyProjectionCard(
                             Text(
                                 text = stringResource(R.string.laporan_projection_volume),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = toyaColors.onPastelCardMuted
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "${FormatUtils.formatNumber(monthlyProjection.projectedGalon)} ${stringResource(R.string.unit_galon)}",
                             style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = com.example.ui.theme.ToyaNumericFontFamily,
+                                fontFamily = ToyaNumericFontFamily,
                                 fontFeatureSettings = "tnum"
                             ),
                             fontWeight = FontWeight.ExtraBold,
-                            color = toyaColors.onPastelCard
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = stringResource(R.string.laporan_projection_actual_galon, monthlyProjection.monthGalon),
+                            text = stringResource(R.string.laporan_projection_actual_galon, monthlyProjection.monthGalon) +
+                                " • " + stringResource(R.string.laporan_projection_pace_fmt, formattedPace),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = com.example.ui.theme.ToyaNumericFontFamily,
+                                fontFamily = ToyaNumericFontFamily,
                                 fontFeatureSettings = "tnum"
                             ),
-                            color = toyaColors.onPastelCardMuted
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
+
                 Surface(
                     shape = RoundedCornerShape(ToyaRadius.lg),
-                    color = if (monthlyProjection.projectedProfit >= 0.0) {
+                    color = if (isProjectedProfit) {
                         toyaColors.surfaceContainerLow
                     } else {
                         MaterialTheme.colorScheme.errorContainer
                     },
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.weight(1f)
+                    border = BorderStroke(1.dp, projectedColor.copy(alpha = 0.22f)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
                 ) {
                     Column(modifier = Modifier.padding(13.dp)) {
-                        Text(
-                            text = stringResource(R.string.laporan_projection_profit),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = toyaColors.onPastelCardMuted
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isProjectedProfit) {
+                                    IconixtoIcons.Linear.TrendingUp
+                                } else {
+                                    IconixtoIcons.Linear.TrendingDown
+                                },
+                                contentDescription = null,
+                                tint = projectedColor,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.laporan_projection_profit),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         Spacer(modifier = Modifier.height(4.dp))
                         ToyaAdaptiveCurrencyText(
                             amount = monthlyProjection.projectedProfit,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
-                            color = if (monthlyProjection.projectedProfit >= 0.0) {
-                                toyaColors.onPastelCard
-                            } else {
-                                projectedColor
-                            },
+                            color = if (isProjectedProfit) MaterialTheme.colorScheme.onSurface else projectedColor,
                             minFontSize = 12.sp,
                             modifier = Modifier.fillMaxWidth()
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         ToyaAdaptiveCurrencyText(
                             amount = monthlyProjection.monthNetProfit,
                             customText = stringResource(
@@ -415,7 +473,7 @@ fun LaporanMonthlyProjectionCard(
                                 FormatUtils.formatRupiah(monthlyProjection.monthNetProfit)
                             ),
                             style = MaterialTheme.typography.labelSmall,
-                            color = toyaColors.onPastelCardMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             minFontSize = 12.sp,
                             modifier = Modifier.fillMaxWidth()
                         )

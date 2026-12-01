@@ -1,10 +1,10 @@
 <resources>
     <!-- TOYA x FinWise UI Redesign Strings -->
     <string name="dashboard_default_brand_header">SANTOYA</string>
-    <string name="pengeluaran_quick_add_title">Catat Biaya Cepat</string>
+    <string name="pengeluaran_quick_add_title">Catat Pengeluaran Cepat</string>
     <string name="pengeluaran_quick_add_full_form">Form Lengkap &gt;</string>
-    <string name="pengeluaran_quick_add_nominal_hint">Rp Nominal</string>
-    <string name="pengeluaran_quick_add_note_hint">Catatan (opsional)</string>
+    <string name="pengeluaran_quick_add_nominal_hint">Nominal (Rp)</string>
+    <string name="pengeluaran_quick_add_note_hint">Keterangan pengeluaran</string>
     <string name="currency_rp_prefix">Rp </string>
     <string name="kurir_total_deliveries_fmt">Total Antar: %1$s Galon (%2$dx)</string>
     <string name="kurir_total_commission_fmt">Komisi: %1$s</string>
@@ -12,12 +12,14 @@
 
     <!-- UI Audit Localization Strings (Waves 2–4) -->
     <string name="pengeluaran_cat_listrik_air">Listrik &amp; Air</string>
+    <string name="pengeluaran_cat_tutup_galon">Tutup Galon</string>
     <string name="pengeluaran_cat_filter_membran">Filter &amp; Membran</string>
     <string name="pengeluaran_cat_operasional">Operasional</string>
     <string name="pengeluaran_cat_tisu_segel">Tisu &amp; Segel</string>
     <string name="pengeluaran_cat_bensin_transport">Bensin &amp; Transport</string>
     <string name="pengeluaran_cat_perawatan">Perawatan</string>
     <string name="pengeluaran_date_range_fmt">%1$s – %2$s</string>
+    <string name="pengeluaran_template_tutup_galon">Tutup Galon</string>
     <string name="pengeluaran_template_segel_galon">Segel Galon</string>
     <string name="pengeluaran_template_tisu_galon">Tisu Galon</string>
     <string name="pengeluaran_template_token_listrik">Token Listrik Pompa</string>
@@ -31,8 +33,8 @@
     <string name="tx_dp_preset_10k">10rb</string>
     <string name="tx_dp_preset_20k">20rb</string>
     <string name="tx_dp_preset_amount_fmt">%1$s (%2$s)</string>
-    <string name="tx_search_galon_suffix">%1$d galon</string>
-    <string name="tx_search_unpaid_kasbon">belum dibayar kasbon</string>
+    <string name="tx_search_galon_suffix">%1$d Galon</string>
+    <string name="tx_search_unpaid_kasbon">belum lunas kasbon</string>
     <string name="tx_filter_count_fmt">%1$s (%2$d)</string>
 
     <string name="laporan_expense_category_row_fmt">%1$s (%2$dx)</string>
@@ -61,19 +63,19 @@
     <string name="msg_no_dialer_app">Aplikasi telepon tidak ditemukan di perangkat ini.</string>
     <string name="tx_special_price_badge">Harga Khusus: %1$s</string>
     <string name="tx_normal_price_badge">Harga Normal: %1$s</string>
-    <string name="tx_dp_section_title">Bayar DP / Sebagian</string>
+    <string name="tx_dp_section_title">Uang Muka (DP) / Bayar Sebagian</string>
     <string name="tx_dp_preset_50_label">DP 50%</string>
     <string name="tx_dp_preset_10k_label">DP 10rb</string>
     <string name="laporan_gross_revenue_label">Omzet Kotor</string>
-    <string name="laporan_total_expense_label">Total Biaya</string>
+    <string name="laporan_total_expense_label">Total Pengeluaran</string>
     <string name="laporan_sold_gallon_label">Galon Terjual</string>
-    <string name="laporan_gallon_short_fmt">%1$s gln</string>
-    <string name="laporan_btn_send_wa">Kirim WA</string>
-    <string name="laporan_btn_print_receipt">Cetak Struk</string>
+    <string name="laporan_gallon_short_fmt">%1$s Galon</string>
+    <string name="laporan_btn_send_wa">Kirim Nota WA</string>
+    <string name="laporan_btn_print_receipt">Cetak Nota</string>
 
     <!-- Aqua Clean UI Overhaul -->
     <string name="nav_bar_perawatan">Perawatan</string>
-    <string name="dashboard_water_status_normal">Layak WHO</string>
+    <string name="dashboard_water_status_normal">Layak Minum</string>
     <string name="dashboard_water_status_pure">RO Murni</string>
     <string name="dashboard_water_status_check">Perlu Cek</string>
     <string name="dashboard_water_status_unmeasured">Belum diukur</string>
@@ -89,35 +91,57 @@
     <string name="dashboard_bento_summary_title">Ringkasan Hari Ini</string>
     <string name="dashboard_summary_owner_cd">Ringkasan hari ini, buka laporan keuangan hari ini</string>
     <string name="dashboard_summary_staff_cd">Ringkasan kerja hari ini, buka riwayat transaksi hari ini</string>
-    <string name="dashboard_bento_galon_margin_pill">%1$d galon • %2$s</string>
-    <string name="dashboard_bento_galon_orders_pill">%1$d galon • %2$d nota</string>
-    <string name="dashboard_bento_trend_up_pill">↑ +%1$d%% 7h</string>
-    <string name="dashboard_bento_trend_down_pill">↓ %1$d%% 7h</string>
-    <string name="dashboard_bento_trend_flat_pill">Stabil 7h</string>
+    <string name="dashboard_bento_galon_margin_pill">%1$d Galon • %2$s</string>
+    <string name="dashboard_bento_galon_orders_pill">%1$d Galon • %2$d Transaksi</string>
+    <string name="dashboard_bento_trend_up_pill">↑ +%1$d%% (7 Hari)</string>
+    <string name="dashboard_bento_trend_down_pill">↓ %1$d%% (7 Hari)</string>
+    <string name="dashboard_bento_trend_flat_pill">Stabil 7 Hari</string>
+    <string name="dashboard_bento_trend_cd_up">Tren kas masuk 7 hari lengkap terakhir naik %1$d persen dibanding 7 hari sebelumnya</string>
+    <string name="dashboard_bento_trend_cd_down">Tren kas masuk 7 hari lengkap terakhir turun %1$d persen dibanding 7 hari sebelumnya</string>
+    <string name="dashboard_bento_trend_cd_flat">Tren kas masuk 7 hari lengkap terakhir stabil dibanding 7 hari sebelumnya</string>
+    <string name="dashboard_bento_trend_7d_title">Ritme 7 Hari</string>
+    <string name="dashboard_bento_trend_7d_summary_fmt">%1$s Galon • %2$s</string>
+    <string name="dashboard_bento_trend_7d_day_readout_fmt">%1$s: %2$s Galon • %3$s</string>
+    <string name="dashboard_bento_trend_7d_empty">Belum ada transaksi 7 hari terakhir</string>
+    <string name="dashboard_bento_trend_7d_cd">Grafik batang transaksi tujuh hari terakhir</string>
+    <string name="dashboard_tds_rej_pill_fmt">Rej %1$s%%</string>
+    <string name="dashboard_tds_age_today">Hari ini</string>
+    <string name="dashboard_tds_age_yesterday">Kemarin</string>
+    <string name="dashboard_tds_age_days_ago_fmt">%1$d hari lalu</string>
     <string name="dashboard_bento_kasir_title">Kasir Penjualan</string>
     <string name="dashboard_bento_kasir_subtitle_today">%1$d transaksi hari ini</string>
-    <string name="dashboard_bento_kasir_month_proj_badge">%1$s gln/bln</string>
-    <string name="dashboard_bento_kasir_cta_new_receipt">Catat Nota Baru</string>
-    <string name="dashboard_bento_piutang_title">Piutang Aktif</string>
+    <string name="dashboard_bento_kasir_month_proj_badge">%1$s Galon/Bln</string>
+    <string name="dashboard_bento_kasir_slim_meta_fmt">%1$d Transaksi • %2$s Galon/Bln</string>
+    <string name="dashboard_bento_kasir_cta_new_receipt">Catat Transaksi</string>
+    <string name="dashboard_bento_piutang_title">Kasbon Aktif</string>
     <string name="dashboard_bento_piutang_customers_sub">%1$d pelanggan kasbon</string>
-    <string name="dashboard_bento_piutang_clear_sub">Semua nota lunas</string>
+    <string name="dashboard_bento_piutang_clear_sub">Semua tagihan lunas</string>
+    <string name="dashboard_bento_piutang_cd">Kasbon aktif, buka daftar pelanggan kasbon</string>
+    <string name="dashboard_attention_section_title">Perlu Perhatian</string>
     <string name="dashboard_bento_jadwal_title">Jadwal Isi Ulang</string>
+    <string name="dashboard_bento_jadwal_short_title">Isi Ulang</string>
+    <string name="dashboard_bento_pelanggan_unit">Pelanggan</string>
     <string name="dashboard_bento_jadwal_count_value">%1$d Pelanggan</string>
-    <string name="dashboard_bento_jadwal_uncontacted_sub">%1$d belum dihubungi • ~%2$d gln</string>
+    <string name="dashboard_bento_jadwal_uncontacted_sub">%1$d belum • ~%2$s gln</string>
     <string name="dashboard_bento_jadwal_all_contacted_sub">Semua sudah dihubungi</string>
     <string name="dashboard_bento_jadwal_empty_sub">Jadwal hari ini aman</string>
     <string name="dashboard_bento_jadwal_cd">Buka jadwal isi ulang pelanggan hari ini</string>
+    <string name="dashboard_water_section_title">Kondisi Air</string>
+    <string name="dashboard_tds_short_label">TDS</string>
+    <string name="dashboard_tds_quality_bar_label">Kualitas Air</string>
     <string name="dashboard_tds_bar_title">TDS Meter Air RO</string>
     <string name="dashboard_tds_bar_quick_btn">Catat TDS</string>
     <string name="dashboard_tds_bar_quick_btn_cd">Catat pengukuran TDS cepat</string>
     <string name="dashboard_tds_bar_open_cd">Buka kalkulator kesehatan membran RO</string>
     <string name="dashboard_tds_bar_scale_0">0 ppm</string>
     <string name="dashboard_tds_bar_scale_10">50 (RO Murni)</string>
-    <string name="dashboard_tds_bar_scale_50">300 (Layak WHO)</string>
+    <string name="dashboard_tds_bar_scale_50">300 (Layak)</string>
+    <string name="dashboard_tds_bar_scale_10_short">50</string>
+    <string name="dashboard_tds_bar_scale_50_short">300</string>
     <string name="dashboard_tds_bar_scale_100">300+</string>
-    <string name="dashboard_tds_bar_who_standard_tag">Standar WHO</string>
-    <string name="dashboard_tds_bar_meta_baku_rej">Baku %1$s ppm • Rejeksi %2$s%%</string>
-    <string name="dashboard_tds_bar_meta_baku_only">Baku %1$s ppm</string>
+    <string name="dashboard_tds_bar_who_standard_tag">Baku Mutu ≤300 ppm</string>
+    <string name="dashboard_tds_bar_meta_baku_ideal">Air baku %1$s ppm • Ideal &lt; 50 ppm</string>
+    <string name="dashboard_tds_bar_meta_baku_only">Air baku %1$s ppm</string>
     <string name="dashboard_tds_bar_meta_unmeasured">Ketuk Catat TDS untuk pantau kemurnian air</string>
     <string name="dashboard_ops_section_title">Operasional Depot</string>
     <string name="dashboard_ops_rawat_ro_title">Rawat RO</string>
@@ -129,18 +153,21 @@
     <string name="dashboard_quick_tds_open_full_calc">Buka Kalkulator Membran Lengkap →</string>
     <string name="dashboard_quick_tds_saved_snackbar">TDS Air RO (%1$s ppm) berhasil diperbarui</string>
     <string name="dashboard_quick_tds_preview_rejection_fmt">Rejeksi %1$s%%</string>
+    <string name="dashboard_quick_tds_error_jadi_invalid">Masukkan angka TDS air hasil RO yang sesuai (0 ppm atau lebih).</string>
+    <string name="dashboard_quick_tds_error_baku_invalid">Masukkan angka TDS air baku lebih dari 0 ppm.</string>
+    <string name="dashboard_quick_tds_error_jadi_exceeds_baku">Angka TDS air hasil RO tidak boleh lebih tinggi dari TDS air baku.</string>
 
     <!-- Compact Ranking Filter & Summary Redesign -->
-    <string name="crm_ranking_period_bulan_ini_short">Bln Ini</string>
-    <string name="crm_ranking_period_30_hari_short">30 Hr</string>
-    <string name="crm_ranking_filter_sheet_title">Filter &amp; Urutkan Peringkat</string>
+    <string name="crm_ranking_period_bulan_ini_short">Bulan Ini</string>
+    <string name="crm_ranking_period_30_hari_short">30 Hari</string>
+    <string name="crm_ranking_filter_sheet_title">Filter &amp; Urutan Peringkat</string>
     <string name="crm_ranking_filter_sheet_subtitle">Fokuskan peringkat berdasarkan periode, segmen loyalitas, dan kurir</string>
     <string name="crm_ranking_section_period">Periode Waktu</string>
     <string name="crm_ranking_section_segment">Segmen Loyalitas</string>
-    <string name="crm_ranking_summary_metrics_compact">%1$d Plg • %2$d Gln • %3$s</string>
-    <string name="crm_ranking_summary_top3_galon_short">Top 3: %1$d%% gln</string>
-    <string name="crm_ranking_summary_top3_omzet_short">Top 3: %1$d%% omzet</string>
-    <string name="crm_ranking_order_galon_meta">%1$dx Pesan • %2$d Gln</string>
+    <string name="crm_ranking_summary_metrics_compact">%1$d Pelanggan • %2$d Galon • %3$s</string>
+    <string name="crm_ranking_summary_top3_galon_short">3 Teratas: %1$d%% Galon</string>
+    <string name="crm_ranking_summary_top3_omzet_short">3 Teratas: %1$d%% Omzet</string>
+    <string name="crm_ranking_order_galon_meta">%1$dx Pesan • %2$d Galon</string>
 
     <!-- Full-Screen Pelanggan Detail (3-Tab UX Redesign) -->
     <string name="pelanggan_detail_title">Detail Pelanggan</string>
@@ -158,23 +185,23 @@
     <string name="pelanggan_detail_label_kurir">Kurir Langganan</string>
     <string name="pelanggan_detail_no_kurir">Belum ditentukan</string>
     <string name="pelanggan_detail_btn_create_tx">Buat Transaksi</string>
-    <string name="pelanggan_detail_kasbon_card_title">Saldo Piutang Kasbon</string>
+    <string name="pelanggan_detail_kasbon_card_title">Total Tagihan Kasbon</string>
     <string name="pelanggan_detail_kasbon_zero_subtitle">Tidak ada tagihan kasbon aktif saat ini.</string>
     <string name="pelanggan_detail_kasbon_record_btn">Catat Transaksi Kasbon</string>
     <string name="pelanggan_detail_kasbon_print_btn">Cetak Tagihan</string>
-    <string name="pelanggan_detail_kasbon_share_btn">Kirim Tagihan</string>
+    <string name="pelanggan_detail_kasbon_share_btn">Kirim Tagihan WA</string>
     <string name="pelanggan_detail_kasbon_logs_title">Riwayat Pembayaran Kasbon</string>
     <string name="pelanggan_detail_rhythm_title">Ritme &amp; Volume Pembelian</string>
     <string name="pelanggan_detail_rhythm_total_galon">Total Galon</string>
-    <string name="pelanggan_detail_rhythm_total_tx">Total Pesan</string>
+    <string name="pelanggan_detail_rhythm_total_tx">Total Transaksi</string>
     <string name="pelanggan_detail_rhythm_avg_galon">Rata-rata</string>
     <string name="pelanggan_detail_rhythm_cycle">Siklus Pesan</string>
     <string name="pelanggan_detail_rhythm_cycle_unknown">Belum terpola</string>
     <string name="pelanggan_detail_rhythm_avg_unknown">-</string>
-    <string name="pelanggan_detail_rhythm_galon_value">%1$d gln</string>
+    <string name="pelanggan_detail_rhythm_galon_value">%1$d Galon</string>
     <string name="pelanggan_detail_rhythm_tx_value">%1$dx</string>
-    <string name="pelanggan_detail_rhythm_avg_value">±%1$d gln</string>
-    <string name="pelanggan_detail_riwayat_list_title">Daftar Transaksi</string>
+    <string name="pelanggan_detail_rhythm_avg_value">±%1$d Galon</string>
+    <string name="pelanggan_detail_riwayat_list_title">Riwayat Transaksi</string>
 
     <!-- Laporan Pure Azure & Leaf Sub-Tab Redesign -->
     <string name="laporan_section_ringkasan">Ringkasan</string>
@@ -189,16 +216,33 @@
     <string name="pengeluaran_hero_top_cat_label">Kategori Terbesar</string>
     <string name="pengeluaran_hero_top_cat_fmt">%1$s (%2$s)</string>
     <string name="pengeluaran_hero_empty_hint">Belum ada catatan pada filter ini</string>
+    <string name="pengeluaran_hero_delta_up">Naik %1$s vs %2$s</string>
+    <string name="pengeluaran_hero_delta_down">Hemat %1$s vs %2$s</string>
+    <string name="pengeluaran_hero_delta_flat">Stabil vs %1$s</string>
+    <string name="pengeluaran_hero_prev_yesterday">kemarin</string>
+    <string name="pengeluaran_hero_prev_week">minggu lalu</string>
+    <string name="pengeluaran_hero_prev_month">bulan lalu</string>
+    <string name="pengeluaran_hero_prev_range">periode sebelumnya</string>
     <string name="pengeluaran_quick_add_collapse_cd">Ciutkan catat cepat</string>
     <string name="pengeluaran_quick_add_expand_cd">Perluas catat cepat</string>
-    <string name="pengeluaran_quick_add_collapsed_hint">Ketuk panah untuk catat pengeluaran cepat</string>
+    <string name="pengeluaran_quick_add_collapsed_hint">Catat tutup galon, bensin, atau listrik 1 ketuk</string>
     <string name="pengeluaran_quick_add_full_form_label">Form Lengkap</string>
+    <string name="pengeluaran_quick_presets_label">Pintasan Depot</string>
+    <string name="pengeluaran_proportion_items_count">%1$dx</string>
+    <string name="pengeluaran_list_section_title">Riwayat Pengeluaran</string>
+    <string name="pengeluaran_sort_newest">Terbaru</string>
+    <string name="pengeluaran_sort_highest">Nominal Terbesar</string>
+    <string name="pengeluaran_sort_lowest">Nominal Terkecil</string>
+    <string name="pengeluaran_sort_cd">Ubah urutan pengeluaran</string>
+    <string name="pengeluaran_action_repeat_cd">Catat ulang pengeluaran ini</string>
+    <string name="pengeluaran_sheet_repeat_subtitle">Salin dari catatan sebelumnya untuk hari ini</string>
+    <string name="pengeluaran_chip_plus_25k">+25rb</string>
 
     <!-- Kurir Metric Micro-Labels & Appearance / Dark Mode Settings -->
     <string name="kurir_metric_deliveries_label">Total Antar</string>
     <string name="kurir_metric_commission_label">Total Komisi</string>
     <string name="kurir_metric_deliveries_value_fmt">%1$s Galon (%2$dx)</string>
-    <string name="settings_section_appearance">Tampilan Aplikasi</string>
+    <string name="settings_section_appearance">Tampilan</string>
     <string name="settings_theme_title">Mode Tema</string>
     <string name="settings_theme_subtitle">Pilih tampilan terang, gelap, atau ikuti pengaturan perangkat</string>
     <string name="settings_theme_system">Sistem</string>
@@ -206,22 +250,22 @@
     <string name="settings_theme_dark">Gelap</string>
 
     <!-- Bluetooth Thermal Print -->
-    <string name="bluetooth_target_printer_not_found">Printer terpilih belum terhubung. Cek Bluetooth atau pilih ulang printer.</string>
+    <string name="bluetooth_target_printer_not_found">Printer yang dipilih belum tersambung. Pastikan Bluetooth aktif dan printer menyala, atau pilih ulang printer.</string>
 
     <!-- ViewModel Progress & Sync Messages -->
-    <string name="msg_adding_produk">Menambahkan produk...</string>
-    <string name="msg_updating_produk">Memperbarui produk...</string>
-    <string name="msg_deleting_produk">Menghapus produk...</string>
-    <string name="msg_adding_kurir">Menambahkan kurir...</string>
-    <string name="msg_updating_kurir">Memperbarui data kurir...</string>
-    <string name="msg_deleting_kurir">Menghapus kurir...</string>
-    <string name="msg_importing_backup">Mengimpor data cadangan...</string>
-    <string name="msg_wiping_local">Menghapus data lokal...</string>
+    <string name="msg_adding_produk">Menambahkan produk…</string>
+    <string name="msg_updating_produk">Memperbarui produk…</string>
+    <string name="msg_deleting_produk">Menghapus produk…</string>
+    <string name="msg_adding_kurir">Menambahkan kurir…</string>
+    <string name="msg_updating_kurir">Memperbarui data kurir…</string>
+    <string name="msg_deleting_kurir">Menghapus kurir…</string>
+    <string name="msg_importing_backup">Mengimpor data cadangan…</string>
+    <string name="msg_wiping_local">Menghapus data lokal…</string>
     <string name="msg_owner_only_generic">Menu ini hanya dapat diakses oleh Pemilik Depot.</string>
-    <string name="sync_push_progress">Menyimpan data online...</string>
-    <string name="sync_pull_progress">Mengambil cadangan online...</string>
-    <string name="sync_push_success_snackbar">Data online tersimpan (%1$d pelanggan, %2$d nota)</string>
-    <string name="sync_pull_success_snackbar">Cadangan online diterapkan (%1$d pelanggan, %2$d nota)</string>
+    <string name="sync_push_progress">Menyimpan data ke cloud…</string>
+    <string name="sync_pull_progress">Mengambil cadangan dari cloud…</string>
+    <string name="sync_push_success_snackbar">Data berhasil dicadangkan ke cloud (%1$d pelanggan, %2$d transaksi)</string>
+    <string name="sync_pull_success_snackbar">Cadangan cloud berhasil dipulihkan (%1$d pelanggan, %2$d transaksi)</string>
 
     <!-- Quick TDS Log Notes -->
     <string name="msg_saving_tds_note">Menyimpan catatan TDS...</string>
@@ -261,7 +305,7 @@
     <!-- Redesign Menu Perawatan: Urgensi, Gauge Visual, Expandable Card & Wizard RO/CIP -->
     <string name="perawatan_group_urgent_title">Perlu Tindakan</string>
     <string name="perawatan_group_safe_title">Jadwal Aman</string>
-    <string name="perawatan_group_count_badge">%1$d item</string>
+    <string name="perawatan_group_count_badge">%1$d jadwal</string>
     <string name="perawatan_card_expand_cd">Buka rincian jadwal %1$s</string>
     <string name="perawatan_card_collapse_cd">Tutup rincian jadwal %1$s</string>
     <string name="perawatan_card_next_short">Jadwal %1$s</string>
@@ -314,4 +358,32 @@
     <string name="a11y_step_error">Perlu diperiksa</string>
     <string name="a11y_step_active">Langkah aktif</string>
     <string name="a11y_step_pending">Belum dibuka</string>
+
+    <!-- Pelanggan 10/10 Pure Azure & Leaf Redesign -->
+    <string name="pelanggan_overview_title">Ringkasan Pelanggan</string>
+    <string name="pelanggan_overview_active_label">Aktif</string>
+    <string name="pelanggan_overview_piutang_label">Kasbon</string>
+    <string name="pelanggan_overview_jadwal_label">Jadwal Isi Ulang</string>
+    <string name="pelanggan_overview_special_price_pill">%1$d Harga Khusus</string>
+    <string name="pelanggan_overview_no_phone_pill">%1$d Tanpa No. WA</string>
+    <string name="pelanggan_overview_all_complete">Data Lengkap</string>
+    <string name="pelanggan_overview_count_suffix">%1$d Pelanggan</string>
+    <string name="pelanggan_overview_jadwal_pending">%1$d perlu dihubungi</string>
+    <string name="pelanggan_overview_jadwal_done">Semua aman</string>
+    <string name="pelanggan_kasbon_total_notes_label">Nota Belum Lunas</string>
+    <string name="pelanggan_kasbon_total_notes_value">%1$d nota</string>
+    <string name="pelanggan_kasbon_avg_label">Rata-rata / Pelanggan</string>
+    <string name="crm_jadwal_hero_title">Target Pengingat Hari Ini</string>
+    <string name="crm_jadwal_hero_progress_pct">%1$d%% Selesai</string>
+    <string name="crm_jadwal_hero_progress_ratio">%1$d dari %2$d sudah dihubungi</string>
+    <string name="crm_jadwal_hero_overdue_pill">%1$d Terlambat</string>
+    <string name="crm_jadwal_hero_duesoon_pill">%1$d Hari Ini / Besok</string>
+    <string name="crm_pasif_hero_title">Pantauan Pelanggan Pasif</string>
+    <string name="crm_pasif_hero_threshold_pill">&gt;= %1$d Hari</string>
+    <string name="crm_pasif_hero_total_label">Total Pasif</string>
+    <string name="crm_pasif_hero_churn_label">Risiko Berhenti</string>
+    <string name="crm_pasif_hero_contacted_label">Sudah Disapa</string>
+    <string name="crm_ranking_podium_title">Podium Pelanggan Loyal</string>
+    <string name="crm_ranking_podium_vip_badge">%1$d VIP</string>
+    <string name="crm_ranking_podium_galon_short">%1$d Galon</string>
 </resources>

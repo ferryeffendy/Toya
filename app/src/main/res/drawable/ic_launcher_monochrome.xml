@@ -8,8 +8,9 @@
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:scaleX="0.88"
-        android:scaleY="0.88">
+        android:scaleX="0.82"
+        android:scaleY="0.82"
+        android:translateY="-0.8">
         <!-- Water Droplet Silhouette (carved cleanly for leaf separation) -->
         <path
             android:fillColor="#FF000000"

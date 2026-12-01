@@ -407,4 +407,61 @@ object KasbonReconcileHelper {
             else -> recorded
         }
     }
+
+    /**
+     * Menghitung saldo `sisa_kasbon` otoritatif dari daftar seluruh transaksi pelanggan
+     * (aktif maupun soft-deleted) dan riwayat [KasbonLog].
+     *
+     * Mengembalikan nilai saldo baru apabila terdapat drift lintas perangkat (mis. dua perangkat
+     * sama-sama mencatat kasbon saat offline, atau satu perangkat melunasi/menghapus nota kasbon
+     * sementara dokumen `pelanggan` perangkat lain menang LWW), atau `null` jika saldo tercatat
+     * sudah konsisten maupun merupakan saldo kasbon awal manual tanpa riwayat nota/log.
+     */
+    fun computeDerivedCustomerKasbon(
+        pelanggan: Pelanggan,
+        allCustomerTransactions: List<Transaksi>,
+        customerLogs: List<KasbonLog>
+    ): Double? {
+        if (KaryawanScopeHelper.isSoftDeletedPelanggan(pelanggan)) return null
+
+        var unpaidTotal = 0.0
+        var hasSettledNote = false
+        var hasDeletedKasbonNote = false
+        for (tx in allCustomerTransactions) {
+            if (KaryawanScopeHelper.isDeletedTransaksi(tx)) {
+                if (tx.sisaKasbon > 0L) {
+                    hasDeletedKasbonNote = true
+                }
+                continue
+            }
+            if (tx.status.equals("Kasbon", ignoreCase = true)) {
+                val rem = tx.remainingKasbonAmount()
+                if (rem.isFinite() && rem > 0.0) {
+                    unpaidTotal += rem
+                }
+            } else if (tx.status.equals("Lunas", ignoreCase = true) &&
+                tx.tanggalBayar != null &&
+                tx.tanggalBayar != tx.tanggal
+            ) {
+                hasSettledNote = true
+            }
+        }
+
+        val hasLogs = customerLogs.any { it.jumlah_bayar.isFinite() && it.jumlah_bayar > KASBON_EPSILON }
+        val unallocatedLegacyPaid = computeUnallocatedLegacyLogTotal(customerLogs)
+        val isCorrupted = !pelanggan.sisa_kasbon.isFinite() ||
+            pelanggan.sisa_kasbon < -KASBON_EPSILON
+        val recorded = if (pelanggan.sisa_kasbon.isFinite()) pelanggan.sisa_kasbon.coerceAtLeast(0.0) else 0.0
+
+        val shouldRefreshToUnpaid = isCorrupted ||
+            (unpaidTotal > recorded + KASBON_EPSILON &&
+                unallocatedLegacyPaid <= KASBON_EPSILON) ||
+            (recorded > unpaidTotal + KASBON_EPSILON &&
+                (hasSettledNote || hasLogs || hasDeletedKasbonNote || unpaidTotal > KASBON_EPSILON))
+
+        if (!shouldRefreshToUnpaid) return null
+        val target = if (unpaidTotal < KASBON_EPSILON) 0.0 else unpaidTotal
+        if (!isCorrupted && abs(target - recorded) <= KASBON_EPSILON) return null
+        return target
+    }
 }

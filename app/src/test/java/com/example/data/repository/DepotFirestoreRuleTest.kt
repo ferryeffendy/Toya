@@ -22,7 +22,7 @@ class DepotFirestoreRuleTest : FirestoreEmulatorTestBase() {
         ownerEmail: String,
         staffEmails: List<String> = emptyList()
     ): String {
-        val depotId = "depot_${ownerUid}_${UUID.randomUUID().toString().take(8)}"
+        val depotId = "depot_$ownerUid"
         withTimeout(DEFAULT_TIMEOUT_MS) {
             firestore.collection("depots").document(depotId).set(
                 mapOf(

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navigation & Entry -->
+    <string name="nav_title_super_admin">Panel Super Admin</string>
+    <string name="nav_sub_super_admin">Pantau depot, pengguna &amp; kuota Firestore</string>
+    <string name="settings_section_super_admin">Mode Pengembang</string>
+    <string name="settings_super_admin_title">Panel Super Admin</string>
+    <string name="settings_super_admin_subtitle">Pantau depot terdaftar, aktivitas rilis &amp; kuota Firestore per depot</string>
+    <string name="settings_super_admin_badge">BACA-SAJA</string>
+    <string name="super_admin_access_denied">Akses Panel Super Admin hanya tersedia untuk akun pengembang terverifikasi.</string>
+
+    <!-- Hero & Global Telemetry -->
+    <string name="super_admin_hero_eyebrow">TELEMETRI RILIS PLAY STORE</string>
+    <string name="super_admin_hero_title">Pusat Kendali TOYA</string>
+    <string name="super_admin_live_badge">BACA-SAJA</string>
+    <string name="super_admin_last_updated">Sinkron %1$s</string>
+    <string name="super_admin_refresh_cd">Muat ulang data pemantauan</string>
+    <string name="super_admin_metric_depots">Total Depot</string>
+    <string name="super_admin_metric_users">Total Akun</string>
+    <string name="super_admin_metric_active_24h">Aktif 24 Jam</string>
+    <string name="super_admin_metric_active_7d">Aktif 7 Hari</string>
+    <string name="super_admin_stickiness_label">Retensi DAU/WAU %1$d%%</string>
+    <string name="super_admin_new_7d_chip">+%1$d depot baru (7 Hari)</string>
+    <string name="super_admin_breakdown_roles">Pemilik %1$d • Karyawan %2$d</string>
+    <string name="super_admin_breakdown_tiers">Gratis %1$d • Pro %2$d</string>
+    <string name="super_admin_multi_staff_chip">%1$d depot dengan Karyawan</string>
+    <string name="super_admin_limit_notice">Menampilkan maks. %1$d depot &amp; %2$d akun terbaru dari Firestore (mode baca-saja).</string>
+
+    <!-- Global Firestore Quota Card -->
+    <string name="super_admin_quota_card_title">Estimasi Kuota Firestore (Spark Gratis)</string>
+    <string name="super_admin_quota_card_subtitle">Dihitung via agregasi server count() tanpa mengunduh isi dokumen</string>
+    <string name="super_admin_quota_scanned_progress">Terpindai %1$d/%2$d depot</string>
+    <string name="super_admin_quota_scanning_btn">Memindai %1$d/%2$d…</string>
+    <string name="super_admin_quota_scan_all_btn">Pindai Semua Depot</string>
+    <string name="super_admin_quota_rescan_btn">Pindai Ulang Kuota</string>
+    <string name="super_admin_quota_storage_label">Estimasi Storage</string>
+    <string name="super_admin_quota_storage_limit">Batas Spark 1 GiB</string>
+    <string name="super_admin_quota_reads_label">Est. Read/Hari</string>
+    <string name="super_admin_quota_reads_limit">Batas 50K/hari</string>
+    <string name="super_admin_quota_writes_label">Est. Write/Hari</string>
+    <string name="super_admin_quota_writes_limit">Batas 20K/hari</string>
+    <string name="super_admin_quota_total_docs_label">Total Dokumen Cloud</string>
+    <string name="super_admin_quota_self_cost">Biaya sesi panel ini: ~%1$s read (dari 50.000/hari)</string>
+    <string name="super_admin_quota_level_safe">AMAN</string>
+    <string name="super_admin_quota_level_moderate">SEDANG</string>
+    <string name="super_admin_quota_level_heavy">PADAT</string>
+    <string name="super_admin_quota_level_critical">KRITIS</string>
+
+    <!-- Overview Growth, Versions & Leaderboard -->
+    <string name="super_admin_version_section">Adopsi Versi Play Store</string>
+    <string name="super_admin_version_adoption_sub">%1$d%% pengguna sudah di v%2$s</string>
+    <string name="super_admin_version_chip">v%1$s</string>
+    <string name="super_admin_version_unknown">Versi lama</string>
+    <string name="super_admin_version_users_count">%1$d akun (%2$d%%)</string>
+    <string name="super_admin_top_quota_title">Depot Pemakai Kuota Terbesar</string>
+    <string name="super_admin_top_quota_subtitle">Ketuk depot untuk melihat rincian 8 koleksi cloud</string>
+    <string name="super_admin_top_quota_empty">Tekan \"Pindai Semua Depot\" di atas untuk memeringkat pemakaian Firestore tiap depot.</string>
+    <string name="super_admin_view_all_depots">Lihat Semua Depot</string>
+
+    <!-- Tabs, Search, Filters & Sort -->
+    <string name="super_admin_tab_overview">Ringkasan</string>
+    <string name="super_admin_tab_depots">Depot</string>
+    <string name="super_admin_tab_users">Pengguna</string>
+    <string name="super_admin_search_depots_placeholder">Cari nama depot, pemilik, email, kota…</string>
+    <string name="super_admin_search_users_placeholder">Cari nama, email, depot, versi…</string>
+    <string name="super_admin_filter_all">Semua</string>
+    <string name="super_admin_filter_active_24h">Aktif 24 Jam</string>
+    <string name="super_admin_filter_active_7d">Aktif 7 Hari</string>
+    <string name="super_admin_filter_inactive">Pasif &gt;7 Hari</string>
+    <string name="super_admin_sort_active">Aktif Terbaru</string>
+    <string name="super_admin_sort_quota">Kuota Terbesar</string>
+    <string name="super_admin_sort_newest">Daftar Terbaru</string>
+    <string name="super_admin_sort_staff">Karyawan Terbanyak</string>
+    <string name="super_admin_role_filter_all">Semua Peran</string>
+    <string name="super_admin_role_filter_owner">Pemilik</string>
+    <string name="super_admin_role_filter_staff">Karyawan</string>
+
+    <!-- Depot & User Cards -->
+    <string name="super_admin_status_active_24h">Aktif 24 Jam</string>
+    <string name="super_admin_status_active_7d">Aktif 7 Hari</string>
+    <string name="super_admin_status_inactive">Pasif</string>
+    <string name="super_admin_status_unknown">Belum tercatat</string>
+    <string name="super_admin_role_owner">Pemilik</string>
+    <string name="super_admin_role_staff">Karyawan</string>
+    <string name="super_admin_outdated_badge">Perlu Perbarui</string>
+    <string name="super_admin_staff_count_badge">%1$d Karyawan</string>
+    <string name="super_admin_no_staff_badge">Pemilik Saja</string>
+    <string name="super_admin_unnamed_depot">Depot Tanpa Nama</string>
+    <string name="super_admin_unnamed_user">Pengguna TOYA</string>
+    <string name="super_admin_last_active_label">Aktif %1$s</string>
+    <string name="super_admin_registered_label">Daftar %1$s</string>
+    <string name="super_admin_depot_quota_inline">%1$s dok • %2$s • ±%3$s baca/hari</string>
+    <string name="super_admin_depot_quota_loading">Menghitung kuota Firestore…</string>
+    <string name="super_admin_depot_quota_tap">Ketuk untuk hitung kuota &amp; rincian koleksi</string>
+
+    <!-- Relative Time -->
+    <string name="super_admin_time_just_now">Baru saja</string>
+    <string name="super_admin_time_minutes_ago">%1$d menit lalu</string>
+    <string name="super_admin_time_hours_ago">%1$d jam lalu</string>
+    <string name="super_admin_time_days_ago">%1$d hari lalu</string>
+
+    <!-- Depot Detail Bottom Sheet -->
+    <string name="super_admin_detail_title">Detail &amp; Kuota Depot</string>
+    <string name="super_admin_detail_close_cd">Tutup detail depot</string>
+    <string name="super_admin_detail_quota_title">Kuota Firestore Depot</string>
+    <string name="super_admin_detail_quota_spark_share">%1$s dari 1 GiB Spark (%2$s)</string>
+    <string name="super_admin_detail_initial_sync_reads">Initial sync perangkat baru: ~%1$s read</string>
+    <string name="super_admin_detail_usage_title">Rincian 8 Koleksi Cloud</string>
+    <string name="super_admin_detail_usage_loading">Menghitung 8 koleksi di Firestore…</string>
+    <string name="super_admin_detail_usage_error">Gagal menghitung statistik &amp; kuota Firestore</string>
+    <string name="super_admin_detail_usage_retry">Coba Lagi</string>
+    <string name="super_admin_stat_transaksi">Transaksi</string>
+    <string name="super_admin_stat_pelanggan">Pelanggan</string>
+    <string name="super_admin_stat_produk">Produk</string>
+    <string name="super_admin_stat_kurir">Kurir</string>
+    <string name="super_admin_stat_kasbon">Log Kasbon</string>
+    <string name="super_admin_stat_pengeluaran">Pengeluaran</string>
+    <string name="super_admin_stat_perawatan_jadwal">Jadwal RO</string>
+    <string name="super_admin_stat_perawatan_log">Log RO</string>
+    <string name="super_admin_detail_info_title">Informasi Depot</string>
+    <string name="super_admin_detail_depot_id">ID Depot</string>
+    <string name="super_admin_detail_owner">Pemilik</string>
+    <string name="super_admin_detail_email">Email Owner</string>
+    <string name="super_admin_detail_phone">No. HP / WA</string>
+    <string name="super_admin_detail_address">Alamat</string>
+    <string name="super_admin_detail_version">Versi Aplikasi</string>
+    <string name="super_admin_detail_tier">Paket</string>
+    <string name="super_admin_detail_registered">Terdaftar</string>
+    <string name="super_admin_detail_last_active">Terakhir Aktif</string>
+    <string name="super_admin_detail_staff_title">Daftar Staff Tertaut (%1$d)</string>
+    <string name="super_admin_detail_staff_empty">Belum ada staff/kurir yang ditautkan ke depot ini.</string>
+    <string name="super_admin_detail_staff_active">Aktif</string>
+    <string name="super_admin_detail_staff_revoked">Nonaktif</string>
+    <string name="super_admin_action_copy_summary">Salin</string>
+    <string name="super_admin_action_whatsapp">WhatsApp</string>
+    <string name="super_admin_action_email">Email</string>
+    <string name="super_admin_summary_copied">Ringkasan depot &amp; kuota disalin ke clipboard</string>
+    <string name="super_admin_email_intent_error">Tidak ada aplikasi email yang tersedia di perangkat ini.</string>
+    <string name="super_admin_whatsapp_intent_error">Tidak dapat membuka WhatsApp di perangkat ini.</string>
+
+    <!-- Loading, Empty & Error States -->
+    <string name="super_admin_loading_message">Memuat pusat kendali &amp; telemetri Firestore…</string>
+    <string name="super_admin_error_title">Gagal Memuat Data Monitoring</string>
+    <string name="super_admin_error_retry">Muat Ulang</string>
+    <string name="super_admin_empty_depots_title">Belum Ada Depot Cocok</string>
+    <string name="super_admin_empty_depots_subtitle">Coba ubah kata kunci pencarian atau filter aktivitas.</string>
+    <string name="super_admin_empty_users_title">Belum Ada Pengguna Cocok</string>
+    <string name="super_admin_empty_users_subtitle">Coba ubah kata kunci pencarian, peran, atau filter aktivitas.</string>
+
+    <!-- Redesign Pure Azure Telemetry Labels -->
+    <string name="super_admin_section_telemetry">Kuota &amp; Telemetri Cloud</string>
+    <string name="super_admin_section_release">Rilis &amp; Pemakaian Terbesar</string>
+    <string name="super_admin_version_latest_badge">Terbaru</string>
+    <string name="super_admin_quota_storage_short">Penyimpanan</string>
+    <string name="super_admin_quota_reads_short">Baca / Hari</string>
+    <string name="super_admin_quota_writes_short">Tulis / Hari</string>
+    <string name="super_admin_quota_limit_storage_short">Maks. 1 GiB</string>
+    <string name="super_admin_quota_limit_reads_short">Maks. 50K</string>
+    <string name="super_admin_quota_limit_writes_short">Maks. 20K</string>
+    <string name="super_admin_results_count_depots">Menampilkan %1$d dari %2$d depot</string>
+    <string name="super_admin_results_count_users">Menampilkan %1$d dari %2$d akun</string>
+    <string name="super_admin_active_ratio_label">%1$d%% aktif 7 Hari</string>
+    <string name="super_admin_metric_dau_wau">DAU / WAU</string>
+    <string name="super_admin_docs_count_short">%1$s dok</string>
+</resources>

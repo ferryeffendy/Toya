@@ -89,7 +89,7 @@ internal class SnapshotApplierAndReconciler(
                     !snapshotsByCollection[SyncCollections.KASBON_LOGS].isNullOrEmpty()
                 if (kasbonRelatedChanged) {
                     val allPelangganIds = db.pelangganDao().getAllOnce().mapTo(HashSet()) { it.id }
-                    refreshDerivedPelangganKasbon(allPelangganIds, pendingMap)
+                    refreshDerivedPelangganKasbon(allPelangganIds)
                 }
 
                 if (activeRole == DepotRole.OWNER &&
@@ -239,56 +239,36 @@ internal class SnapshotApplierAndReconciler(
                     }
                 }
                 if (!affectedPelangganIds.isNullOrEmpty()) {
-                    refreshDerivedPelangganKasbon(affectedPelangganIds, pendingMap)
+                    refreshDerivedPelangganKasbon(affectedPelangganIds)
                 }
             }
         }
     }
 
     /**
-     * Memperbarui saldo `pelanggan.sisa_kasbon` lokal dari nota kasbon aktif ketika terjadi
-     * drift lintas perangkat (LWW) tanpa mengubah `updatedAt` maupun memicu antrean sync baru.
+     * Memperbarui saldo `pelanggan.sisa_kasbon` lokal dari gabungan seluruh nota kasbon aktif
+     * setiap kali transaksi/pelanggan/kasbon_log sinkron masuk.
+     *
+     * Tidak lagi melewati pelanggan yang sedang berada di `pending_sync`: jika Perangkat A
+     * memiliki transaksi kasbon offline lalu menerima transaksi kasbon dari Perangkat B sebelum
+     * flush selesai, saldo lokal langsung terakumulasi (`tx_A + tx_B`) sehingga tidak menimpa
+     * kasbon perangkat lain saat push berikutnya.
      */
     private suspend fun refreshDerivedPelangganKasbon(
-        affectedPelangganIds: Set<Int>,
-        pendingMap: Map<String, PendingSyncEntity>
+        affectedPelangganIds: Set<Int>
     ) {
         for (pelangganId in affectedPelangganIds) {
             val pelanggan = db.pelangganDao().getById(pelangganId) ?: continue
-            if (KaryawanScopeHelper.isSoftDeletedPelanggan(pelanggan)) continue
-            if (pendingMap.containsKey("${SyncCollections.PELANGGAN}:${pelanggan.syncId}")) continue
-
-            val activeTxs = db.transaksiDao().getByPelangganOnce(pelangganId)
-                .filter { !KaryawanScopeHelper.isDeletedTransaksi(it) }
+            val allCustomerTxs = db.transaksiDao().getByPelangganOnce(pelangganId)
             val custLogs = db.kasbonLogDao().getByPelangganIdOnce(pelangganId)
 
-            val unpaidTotal = activeTxs
-                .filter { it.status.equals("Kasbon", ignoreCase = true) }
-                .sumOf {
-                    val rem = it.remainingKasbonAmount()
-                    if (rem.isFinite() && rem > 0.0) rem else 0.0
-                }
-            val hasSettledNote = activeTxs.any {
-                it.status.equals("Lunas", ignoreCase = true) &&
-                    it.tanggalBayar != null &&
-                    it.tanggalBayar != it.tanggal
-            }
-            val hasLogs = custLogs.any { it.jumlah_bayar.isFinite() && it.jumlah_bayar > 0.0 }
-            val unallocatedLegacyPaid = KasbonReconcileHelper.computeUnallocatedLegacyLogTotal(custLogs)
+            val derivedKasbon = KasbonReconcileHelper.computeDerivedCustomerKasbon(
+                pelanggan = pelanggan,
+                allCustomerTransactions = allCustomerTxs,
+                customerLogs = custLogs
+            ) ?: continue
 
-            val isCorrupted = !pelanggan.sisa_kasbon.isFinite() ||
-                pelanggan.sisa_kasbon < -KasbonReconcileHelper.KASBON_EPSILON
-            val recorded = if (pelanggan.sisa_kasbon.isFinite()) pelanggan.sisa_kasbon.coerceAtLeast(0.0) else 0.0
-
-            val shouldRefreshToUnpaid = isCorrupted ||
-                (unpaidTotal > recorded + KasbonReconcileHelper.KASBON_EPSILON &&
-                    unallocatedLegacyPaid <= KasbonReconcileHelper.KASBON_EPSILON) ||
-                (recorded > unpaidTotal + KasbonReconcileHelper.KASBON_EPSILON &&
-                    (hasSettledNote || hasLogs || unpaidTotal > KasbonReconcileHelper.KASBON_EPSILON))
-
-            if (shouldRefreshToUnpaid) {
-                db.pelangganDao().update(pelanggan.copy(sisa_kasbon = unpaidTotal))
-            }
+            db.pelangganDao().update(pelanggan.copy(sisa_kasbon = derivedKasbon))
         }
     }
 }

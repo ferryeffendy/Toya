@@ -286,18 +286,12 @@ fun RoMembraneCatalogSheet(
                                 modifier = Modifier.size(21.dp)
                             )
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.ro_catalog_sheet_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = stringResource(R.string.ro_catalog_sheet_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.ro_catalog_sheet_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                     IconButton(
                         onClick = onDismiss,
@@ -455,12 +449,6 @@ fun RoMembraneCatalogSheet(
                                 text = stringResource(R.string.ro_catalog_empty_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.padding(top = 4.dp))
-                            Text(
-                                text = stringResource(R.string.ro_catalog_empty_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.padding(top = 12.dp))
                             Button(

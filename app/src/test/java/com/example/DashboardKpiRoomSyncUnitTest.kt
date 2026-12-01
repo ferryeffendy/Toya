@@ -581,8 +581,8 @@ class DashboardKpiRoomSyncUnitTest {
         composeTestRule.onNodeWithTag("dashboard_wave_header").assertIsDisplayed()
         composeTestRule.onNodeWithTag("dashboard_summary_today_card").assertIsDisplayed()
         composeTestRule.onNodeWithText("Rp 32.000", useUnmergedTree = true).assertIsDisplayed()
-        composeTestRule.onNodeWithTag("dashboard_bento_kasir_card").assertIsDisplayed()
         composeTestRule.onNodeWithTag("dashboard_piutang_card").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("dashboard_bento_kasir_card").assertDoesNotExist()
         composeTestRule.onNodeWithTag("dashboard_ocean_hero_card").assertDoesNotExist()
         composeTestRule.onNodeWithTag("dashboard_water_quality_card").assertDoesNotExist()
         composeTestRule.onNodeWithTag("dashboard_est_month_gallon_cell").assertDoesNotExist()
@@ -649,10 +649,10 @@ class DashboardKpiRoomSyncUnitTest {
         }
         composeTestRule.waitForIdle()
 
-        // 1. KPI pair & primary CTA >= 48dp visible above the fold
+        // 1. KPI pair & quick TDS action >= 48dp visible above the fold
         composeTestRule.onNodeWithTag("dashboard_summary_today_card").assertIsDisplayed()
         composeTestRule.onNodeWithTag("dashboard_piutang_card").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("btn_pos_catat_nota_baru")
+        composeTestRule.onNodeWithTag("btn_dashboard_quick_tds")
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
 
@@ -667,8 +667,8 @@ class DashboardKpiRoomSyncUnitTest {
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
 
-        // 3. Single-screen Bento sections (Kasir, Jadwal CRM, Horizontal TDS Meter Bar, and 3 Operational Menus) are all visible without scrolling
-        composeTestRule.onNodeWithTag("dashboard_bento_kasir_card").assertIsDisplayed()
+        // 3. Single-screen 4-section Bento layout (Hero, Perlu Perhatian, Kondisi Air, and 3 Operational Menus) visible without scrolling
+        composeTestRule.onNodeWithTag("dashboard_bento_kasir_card").assertDoesNotExist()
         composeTestRule.onNodeWithTag("dashboard_bento_crm_jadwal_card").assertIsDisplayed()
         composeTestRule.onNodeWithTag("dashboard_bento_tds_meter_bar").assertIsDisplayed()
         composeTestRule.onNodeWithTag("btn_dashboard_quick_tds").assertIsDisplayed()
@@ -702,6 +702,35 @@ class DashboardKpiRoomSyncUnitTest {
         org.junit.Assert.assertTrue(acceptable175 in 0.55f..0.58f)
         org.junit.Assert.assertEquals(0.75f, acceptable300, 0.005f)
         org.junit.Assert.assertTrue(alert450 > 0.85f)
+    }
+
+    @Test
+    fun `resolveDashboardTdsSnapshot preserves measuredAtMillis and computes calendar day age accurately`() {
+        val zone = java.time.ZoneId.of("Asia/Jakarta")
+        val nowMillis = java.time.LocalDateTime.of(2026, 11, 30, 9, 0)
+            .atZone(zone).toInstant().toEpochMilli()
+        val yesterdayLate = java.time.LocalDateTime.of(2026, 11, 29, 22, 0)
+            .atZone(zone).toInstant().toEpochMilli()
+        val tenDaysAgo = java.time.LocalDateTime.of(2026, 11, 20, 14, 0)
+            .atZone(zone).toInstant().toEpochMilli()
+
+        val point = com.example.util.TdsTrendPoint(
+            tanggalSelesai = tenDaysAgo,
+            tdsJadiPpm = 50.0,
+            tdsBakuPpm = 1_200.0,
+            rejectionPercent = 95.8,
+            quality = com.example.util.TdsWaterQuality.MURNI,
+            sourceName = "Cek Membran RO",
+            logSyncId = "tds_log_age_1"
+        )
+        val snapshot = com.example.ui.components.resolveDashboardTdsSnapshot(latestTdsPoint = point)
+        assertEquals(tenDaysAgo, snapshot.measuredAtMillis)
+
+        assertEquals(0L, com.example.ui.components.computeTdsMeasurementAgeDays(nowMillis, nowMillis, zone))
+        assertEquals(1L, com.example.ui.components.computeTdsMeasurementAgeDays(yesterdayLate, nowMillis, zone))
+        val staleAge = com.example.ui.components.computeTdsMeasurementAgeDays(snapshot.measuredAtMillis, nowMillis, zone)
+        assertEquals(10L, staleAge)
+        assertTrue((staleAge ?: 0L) > com.example.ui.components.TDS_STALE_THRESHOLD_DAYS)
     }
 
     @Test

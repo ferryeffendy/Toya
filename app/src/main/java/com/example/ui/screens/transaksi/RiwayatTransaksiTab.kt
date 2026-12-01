@@ -119,7 +119,6 @@ fun RiwayatTransaksiTab(
             transaksiViewModel.consumePendingRiwayatFilterToday()
         }
     }
-    var showAllHistory by remember { mutableStateOf(false) }
     var editingTransaksi by remember { mutableStateOf<TransaksiDetail?>(null) }
     var deletingTransaksi by remember { mutableStateOf<TransaksiDetail?>(null) }
     var markingLunasTransaksi by remember { mutableStateOf<TransaksiDetail?>(null) }
@@ -225,9 +224,6 @@ fun RiwayatTransaksiTab(
     }
     val totalNominalFiltered = totalLunasFiltered + totalKasbonFiltered
 
-    val displayedHistory = remember(filtered, showAllHistory) {
-        if (showAllHistory) filtered else filtered.take(30)
-    }
     val toyaColors = MaterialTheme.toyaColors
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -241,7 +237,6 @@ fun RiwayatTransaksiTab(
                 query = searchQuery,
                 onQueryChange = {
                     searchQuery = it
-                    showAllHistory = false
                 },
                 placeholder = stringResource(R.string.tx_history_search_placeholder),
                 testTag = "input_search_transaksi",
@@ -284,7 +279,6 @@ fun RiwayatTransaksiTab(
                             focusManager.clearFocus()
                             keyboardController?.hide()
                             selectedFilter = option
-                            showAllHistory = false
                         },
                         selectedContainerColor = when (option) {
                             RiwayatFilterOption.KASBON -> toyaColors.warningContainer
@@ -305,7 +299,7 @@ fun RiwayatTransaksiTab(
         }
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val gridColumns = if (maxWidth >= ToyaBreakpoint.compactMax) 2 else 1
+            val gridColumns = if (maxWidth >= ToyaBreakpoint.mediumMax) 2 else 1
             SkeletonCrossfadeContainer(
                 isLoading = items.loadState.refresh is LoadState.Loading,
                 skeletonContent = {
@@ -360,12 +354,11 @@ fun RiwayatTransaksiTab(
 
                     val hasActiveFilter = searchQuery.isNotBlank() || selectedFilter != RiwayatFilterOption.SEMUA
                     val paperWidthCols = appPreferences.paperWidth.columns
-                    if (!hasActiveFilter && items.itemCount == 0 && items.loadState.refresh is LoadState.NotLoading) {
+                    if (!hasActiveFilter && items.itemCount == 0 && activeTransactions.isEmpty() && items.loadState.refresh is LoadState.NotLoading) {
                         item(span = { GridItemSpan(maxLineSpan) }, key = "history_empty_paging") {
                             ToyaEmptyState(
                                 emptyType = ToyaEmptyType.TRANSAKSI,
                                 title = stringResource(R.string.tx_history_empty_title),
-                                subtitle = stringResource(R.string.transaksi_empty_list),
                                 primaryActionLabel = stringResource(R.string.tx_history_cta_record),
                                 primaryActionIcon = IconixtoIcons.Linear.Add,
                                 onPrimaryAction = { transaksiViewModel.setTransaksiTab(0) },
@@ -373,13 +366,14 @@ fun RiwayatTransaksiTab(
                                 modifier = Modifier.padding(top = 8.dp)
                             )
                         }
-                    } else if (!hasActiveFilter && activeTransactions.isNotEmpty()) {
+                    } else if (!hasActiveFilter && items.itemCount > 0 && activeTransactions.isNotEmpty()) {
                         items(
                             count = items.itemCount,
                             key = items.itemKey { it.syncId },
                             contentType = { "transaksi_history_card" }
                         ) { index ->
                             val tx = items[index] ?: return@items
+                            if (KaryawanScopeHelper.isDeletedTransaksi(tx)) return@items
                             val detail = detailById[tx.id] ?: TransaksiDetail(
                                 transaksi = tx,
                                 pelanggan = tx.id_pelanggan?.let { pelangganById[it] },
@@ -418,9 +412,7 @@ fun RiwayatTransaksiTab(
                                 ),
                                 subtitle = if (searchQuery.isNotBlank()) {
                                     stringResource(R.string.tx_history_empty_search_sub, searchQuery)
-                                } else {
-                                    stringResource(R.string.tx_history_empty_filter_sub, stringResource(selectedFilter.labelRes).lowercase())
-                                },
+                                } else null,
                                 primaryActionLabel = if (!hasActiveFilter) stringResource(R.string.tx_history_cta_record) else null,
                                 primaryActionIcon = if (!hasActiveFilter) IconixtoIcons.Linear.Add else null,
                                 onPrimaryAction = if (!hasActiveFilter) {
@@ -442,7 +434,7 @@ fun RiwayatTransaksiTab(
                             )
                         }
                     } else {
-                        items(displayedHistory, key = { it.transaksi.syncId }, contentType = { "transaksi_history_card" }) { detail ->
+                        items(filtered, key = { it.transaksi.syncId }, contentType = { "transaksi_history_card" }) { detail ->
                             TransaksiHistoryCard(
                                 detail = detail,
                                 searchQuery = searchQuery,
@@ -459,32 +451,6 @@ fun RiwayatTransaksiTab(
                                 onDelete = { deletingTransaksi = detail },
                                 onMarkLunas = { markingLunasTransaksi = detail }
                             )
-                        }
-                        if (filtered.size > 30) {
-                            item(span = { GridItemSpan(maxLineSpan) }, key = "show_all_history_btn") {
-                                FilledTonalButton(
-                                    onClick = { showAllHistory = !showAllHistory },
-                                    shape = RoundedCornerShape(ToyaRadius.pill),
-                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = toyaColors.surfaceContainerLow,
-                                        contentColor = MaterialTheme.colorScheme.primary
-                                    ),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = ToyaSize.touchTarget)
-                                        .testTag("btn_riwayat_show_all")
-                                ) {
-                                    Text(
-                                        text = if (showAllHistory) {
-                                            stringResource(R.string.tx_history_show_recent_only)
-                                        } else {
-                                            stringResource(R.string.tx_history_show_all_fmt, filtered.size)
-                                        },
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
                         }
                     }
                 }

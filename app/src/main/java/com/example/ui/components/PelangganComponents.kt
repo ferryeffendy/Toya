@@ -61,10 +61,12 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.entity.Kurir
 import com.example.data.entity.Pelanggan
+import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
+import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
 import com.example.util.ContactLookupHelper
 import com.example.util.CrmFollowUpHelper
@@ -184,10 +186,13 @@ fun PelangganFilterSortBarContainer(
 ) {
     val toyaColors = MaterialTheme.toyaColors
     Surface(
-        shape = RoundedCornerShape(ToyaRadius.lg),
+        shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
         color = toyaColors.surfaceContainerLowest,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 0.dp,
+        border = androidx.compose.foundation.BorderStroke(
+            ToyaCardDefaults.borderWidth,
+            MaterialTheme.colorScheme.outlineVariant
+        ),
+        shadowElevation = ToyaCardDefaults.elevation,
         modifier = modifier
             .fillMaxWidth()
             .padding(start = ToyaSpacing.pageHorizontal, end = ToyaSpacing.pageHorizontal, bottom = 6.dp)
@@ -219,7 +224,7 @@ fun PelangganFilterTriggerChip(
         modifier = modifier
             .heightIn(min = ToyaSize.touchTarget)
             .clip(shape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .pressClickEffect(onClick = onClick)
             .testTag(testTag),
         contentAlignment = Alignment.Center
     ) {
@@ -228,7 +233,7 @@ fun PelangganFilterTriggerChip(
             color = if (isActive) {
                 MaterialTheme.colorScheme.primary
             } else {
-                toyaColors.surfaceContainerLowest
+                toyaColors.surfaceContainerLow
             },
             border = if (isActive) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.heightIn(min = 36.dp)
@@ -301,8 +306,11 @@ fun PelangganActiveFilterChipsRow(
             ) {
                 Surface(
                     shape = chipShape,
-                    color = toyaColors.surfaceContainerLow,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    color = toyaColors.pastelBlueCard,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                    )
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -505,11 +513,11 @@ fun CrmCompactActionPill(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(ToyaRadius.pill))
-            .clickable(role = Role.Button, onClick = onClick)
+            .pressClickEffect(onClick = onClick)
             .testTag(testTag)
     ) {
         Surface(
-            shape = RoundedCornerShape(ToyaRadius.sm),
+            shape = RoundedCornerShape(ToyaRadius.pill),
             color = containerColor,
             border = if (isFilled) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {

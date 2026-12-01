@@ -25,6 +25,8 @@ data class RealtimeSyncState(
     val ownerEmail: String = "",
     val pendingCount: Int = 0,
     val pendingByCollection: Map<String, Int> = emptyMap(),
+    val failedCount: Int = 0,
+    val failedByCollection: Map<String, Int> = emptyMap(),
     val isOnline: Boolean = true,
     val lastSyncedAt: Long? = null,
     val errorMessage: String? = null,

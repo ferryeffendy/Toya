@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -49,6 +48,7 @@ import com.example.ui.components.ToyaKeycapFab
 import com.example.ui.components.ToyaTabPillItem
 import com.example.ui.components.rememberContactPhonePicker
 import com.example.ui.components.rememberIsImeVisible
+import com.example.ui.components.toyaAmbientWaterGlow
 import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaSpacing
 import com.example.ui.screens.pelanggan.PelangganJadwalTab
@@ -353,11 +353,18 @@ fun PelangganScreen(
                                 kurirList = kurirList,
                                 kurirById = kurirById,
                                 contactedTimestamps = crmContactedTimestamps,
+                                pendingJadwalCount = uncontactedJadwalCount,
                                 isKaryawan = effectiveIsKaryawan,
                                 isInitialDataLoaded = isInitialDataLoaded,
                                 depotProfile = depotProfile,
                                 isOwner = isOwnerProfile,
                                 onRequireQuickFill = { quickFillPendingAction = it },
+                                onJumpToKasbon = {
+                                    coroutineScope.launch { pagerState.animateScrollToPage(1) }
+                                },
+                                onJumpToJadwal = {
+                                    coroutineScope.launch { pagerState.animateScrollToPage(2) }
+                                },
                                 onLaunchWhatsApp = { model ->
                                     val ctx = CrmFollowUpHelper.resolveFollowUpContext(model.crmPrediction)
                                     val passiveDays = if (CrmFollowUpHelper.isChurnRiskPrediction(model.crmPrediction)) {
@@ -399,6 +406,11 @@ fun PelangganScreen(
                                 contactedTimestamps = crmContactedTimestamps,
                                 isKaryawan = effectiveIsKaryawan,
                                 onOpenDetail = { detailPelangganId = it.id },
+                                onLaunchWhatsApp = { model ->
+                                    val ctx = CrmFollowUpHelper.resolveFollowUpContext(model.crmPrediction)
+                                    launchDepotAwareWhatsApp(model.pelanggan, model.crmPrediction, ctx, null)
+                                },
+                                onAddContactPhone = startContactPickFor,
                                 onClearContacted = { pelangganViewModel.clearCrmCustomerContacted(it) }
                             )
                             3 -> PelangganPasifTab(
@@ -409,6 +421,19 @@ fun PelangganScreen(
                                 kurirById = kurirById,
                                 isKaryawan = effectiveIsKaryawan,
                                 onOpenDetail = { detailPelangganId = it.id },
+                                onLaunchWhatsApp = { entry ->
+                                    val ctx = CrmFollowUpHelper.resolveFollowUpContext(
+                                        prediction = entry.prediction,
+                                        isPassiveTab = true
+                                    )
+                                    launchDepotAwareWhatsApp(
+                                        entry.pelanggan,
+                                        entry.prediction,
+                                        ctx,
+                                        entry.daysPassive
+                                    )
+                                },
+                                onAddContactPhone = startContactPickFor,
                                 onClearContacted = { pelangganViewModel.clearCrmCustomerContacted(it) }
                             )
                             4 -> PelangganRankingTab(
@@ -445,7 +470,7 @@ fun PelangganScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .toyaAmbientWaterGlow()
             .imePadding(),
         contentAlignment = Alignment.TopCenter
     ) {

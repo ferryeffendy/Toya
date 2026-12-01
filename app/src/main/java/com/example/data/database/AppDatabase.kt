@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.data.dao.FailedSyncDao
 import com.example.data.dao.KasbonLogDao
 import com.example.data.dao.KurirDao
 import com.example.data.dao.PelangganDao
@@ -16,6 +17,7 @@ import com.example.data.dao.ProdukDao
 import com.example.data.dao.TransaksiDao
 import com.example.data.database.migrations.AppDatabaseMigrations16To25
 import com.example.data.database.migrations.AppDatabaseMigrations4To15
+import com.example.data.entity.FailedSyncEntity
 import com.example.data.entity.KasbonLog
 import com.example.data.entity.Kurir
 import com.example.data.entity.Pelanggan
@@ -37,10 +39,11 @@ import com.example.util.PerawatanScheduler
         Transaksi::class,
         KasbonLog::class,
         PendingSyncEntity::class,
+        FailedSyncEntity::class,
         PerawatanItem::class,
         PerawatanLog::class
     ],
-    version = 25,
+    version = 26,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -52,6 +55,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun transaksiDao(): TransaksiDao
     abstract fun kasbonLogDao(): KasbonLogDao
     abstract fun pendingSyncDao(): PendingSyncDao
+    abstract fun failedSyncDao(): FailedSyncDao
     abstract fun perawatanDao(): PerawatanDao
     abstract fun perawatanLogDao(): PerawatanLogDao
 
@@ -81,6 +85,7 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_22_23 = AppDatabaseMigrations16To25.MIGRATION_22_23
         val MIGRATION_23_24 = AppDatabaseMigrations16To25.MIGRATION_23_24
         val MIGRATION_24_25 = AppDatabaseMigrations16To25.MIGRATION_24_25
+        val MIGRATION_25_26 = AppDatabaseMigrations16To25.MIGRATION_25_26
 
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -90,7 +95,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "toya_database"
                 )
-                    .fallbackToDestructiveMigrationFrom(1, 2, 3)
+                    .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1, 2, 3)
                     .addMigrations(
                         MIGRATION_4_5,
                         MIGRATION_5_6,
@@ -112,7 +117,8 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_21_22,
                         MIGRATION_22_23,
                         MIGRATION_23_24,
-                        MIGRATION_24_25
+                        MIGRATION_24_25,
+                        MIGRATION_25_26
                     )
                     .addCallback(DatabaseCallback())
                     .build()

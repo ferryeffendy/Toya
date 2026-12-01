@@ -263,5 +263,74 @@ class AppPreferencesAndSettingsTest {
         assertTrue(privacyUrl.startsWith("https://"))
         assertTrue(deleteUrl.startsWith("https://"))
     }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h640dp-xxhdpi")
+    fun `redesigned settingsScreen renders all executive sections cleanly on narrow phone`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val viewModel = ToyaViewModel(app)
+        val pelangganViewModel = PelangganViewModel(app, viewModel.sharedDeps)
+        val transaksiViewModel = TransaksiViewModel(app, viewModel.sharedDeps)
+        val perawatanViewModel = PerawatanViewModel(app, viewModel.sharedDeps)
+
+        composeTestRule.setContent {
+            ToyaTheme(darkTheme = false) {
+                SettingsScreen(
+                    viewModel = viewModel,
+                    pelangganViewModel = pelangganViewModel,
+                    transaksiViewModel = transaksiViewModel,
+                    perawatanViewModel = perawatanViewModel,
+                    isOfflineMode = true
+                )
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("card_depot_profile").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_edit_depot_profile").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("settings_list").performScrollToKey("settings_operations")
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("settings_nav_produk_button").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("settings_nav_kurir_button").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("settings_nav_perawatan_button").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("settings_list").performScrollToKey("settings_backup")
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("btn_export_json").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_export_csv").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_import_json").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("settings_list").performScrollToKey("settings_about")
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("btn_open_privacy_policy").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w840dp-h1000dp-xhdpi")
+    fun `redesigned settingsScreen renders balanced two-column layout on tablet`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val viewModel = ToyaViewModel(app)
+        val pelangganViewModel = PelangganViewModel(app, viewModel.sharedDeps)
+        val transaksiViewModel = TransaksiViewModel(app, viewModel.sharedDeps)
+        val perawatanViewModel = PerawatanViewModel(app, viewModel.sharedDeps)
+
+        composeTestRule.setContent {
+            ToyaTheme(darkTheme = true) {
+                SettingsScreen(
+                    viewModel = viewModel,
+                    pelangganViewModel = pelangganViewModel,
+                    transaksiViewModel = transaksiViewModel,
+                    perawatanViewModel = perawatanViewModel,
+                    isOfflineMode = true
+                )
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("card_depot_profile").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("btn_connect_google_offline").assertIsDisplayed()
+    }
 }
+
 

@@ -181,7 +181,6 @@ fun KurirScreen(
                         }
                         ToyaSectionBanner(
                             title = stringResource(R.string.kurir_banner_staff_title),
-                            subtitle = stringResource(R.string.kurir_banner_staff_desc),
                             badgeText = stringResource(
                                 R.string.kurir_summary_active_count,
                                 displayKurirList.size,
@@ -203,7 +202,6 @@ fun KurirScreen(
                             ToyaEmptyState(
                                 emptyType = ToyaEmptyType.DEPOT,
                                 title = stringResource(R.string.kurir_empty_title),
-                                subtitle = stringResource(R.string.kurir_empty_subtitle),
                                 primaryActionLabel = stringResource(R.string.kurir_form_add_title),
                                 primaryActionIcon = IconixtoIcons.Linear.Add,
                                 onPrimaryAction = { showAddDialog = true },

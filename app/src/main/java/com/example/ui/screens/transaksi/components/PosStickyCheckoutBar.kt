@@ -12,6 +12,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -50,7 +53,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.components.ToyaAdaptiveCurrencyText
-import com.example.ui.icons.*
+import com.example.ui.icons.Calculate
+import com.example.ui.icons.Check
+import com.example.ui.icons.IconixtoIcons
 import com.example.ui.theme.ToyaBorder
 import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaElevation
@@ -59,18 +64,16 @@ import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.ToyaSpacing
+import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
 import com.example.util.FormatUtils
 import com.example.util.PaymentMethodHelper
 
 /**
- * Sticky Bottom Bar POS (Stateless) yang selalu berada di area jangkauan ibu jari
- * tanpa perlu menggulir formulir jauh.
- *
- * Menampilkan total nominal dengan angka tabular ([ToyaNumericFontFamily]),
- * pil konfirmasi metode & status pembayaran (Lunas / Kasbon / DP),
- * serta tombol utama Simpan dengan tinggi sentuh minimal 48.dp ([ToyaSize.touchTarget]).
- * Membaca jumlah & total lewat lambda agar hanya bar ini yang ikut rekomposisi saat angka berubah.
+ * Sticky Bottom Bar POS (Pure Azure & Leaf Floating Dock):
+ * Selalu berada di jangkauan ibu jari tanpa perlu menggulir formulir.
+ * Menampilkan total nominal tabular, pil status Lunas/Kasbon/DP, tombol kalkulator kembalian tunai (opsional),
+ * serta tombol utama Simpan gradien Pure Azure dengan tinggi sentuh >= 48.dp.
  */
 @Composable
 fun PosStickyCheckoutBar(
@@ -81,15 +84,23 @@ fun PosStickyCheckoutBar(
     modifier: Modifier = Modifier,
     metodeBayar: String = "Cash",
     status: String = "Lunas",
-    uangMuka: Long = 0L
+    uangMuka: Long = 0L,
+    onOpenCashCalculator: (() -> Unit)? = null
 ) {
     val toyaColors = MaterialTheme.toyaColors
     val borderColor = MaterialTheme.colorScheme.outlineVariant
+    val isKasbon = status.equals("Kasbon", ignoreCase = true) ||
+        PaymentMethodHelper.isPartialPayment(metodeBayar)
+    val showCashCalc = onOpenCashCalculator != null &&
+        !isKasbon &&
+        metodeBayar.equals("Cash", ignoreCase = true)
 
     Surface(
         color = toyaColors.sheetSurface,
         shadowElevation = ToyaElevation.floating,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("pos_sticky_checkout_bar")
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -97,15 +108,15 @@ fun PosStickyCheckoutBar(
         ) {
             HorizontalDivider(
                 thickness = ToyaBorder.thin,
-                color = borderColor.copy(alpha = 0.72f)
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
             )
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = ToyaBreakpoint.contentMaxWidth)
-                    .padding(horizontal = ToyaSpacing.pageHorizontal, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(horizontal = ToyaSpacing.pageHorizontal, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Scope angka total, jumlah galon & pil konfirmasi status bayar terisolasi
@@ -115,12 +126,39 @@ fun PosStickyCheckoutBar(
                     metodeBayar = metodeBayar,
                     status = status,
                     uangMuka = uangMuka,
-                    modifier = Modifier.weight(1f, fill = false)
+                    modifier = Modifier.weight(1f)
                 )
 
-                Spacer(modifier = Modifier.width(8.dp))
+                // Tombol Kalkulator Kembalian Tunai 1-ketuk (hanya saat Tunai + Lunas)
+                if (showCashCalc) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                        modifier = Modifier
+                            .size(ToyaSize.touchTarget)
+                            .clip(CircleShape)
+                            .pressClickEffect(
+                                pressedScale = 0.94f,
+                                enabled = !isBusyAction,
+                                role = Role.Button
+                            ) {
+                                onOpenCashCalculator?.invoke()
+                            }
+                            .testTag("btn_pos_calc_change")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = IconixtoIcons.Linear.Calculate,
+                                contentDescription = stringResource(R.string.cd_pos_calc_change),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(ToyaIconSize.md)
+                            )
+                        }
+                    }
+                }
 
-                // Tombol Aksi Utama Simpan Transaksi (gradien merek biru air + tinggi sentuh >= 48.dp)
+                // Tombol Aksi Utama Simpan Transaksi (gradien Pure Azure + tinggi sentuh >= 48.dp)
                 val ctaShape = RoundedCornerShape(ToyaRadius.pill)
                 val ctaBrush = remember(toyaColors.oceanHeroStart, toyaColors.oceanHeroEnd, isBusyAction) {
                     if (!isBusyAction) {
@@ -179,7 +217,9 @@ fun PosStickyCheckoutBar(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = stringResource(R.string.tx_btn_simpan_transaksi),
+                            text = stringResource(
+                                if (showCashCalc) R.string.tx_btn_simpan_short else R.string.tx_btn_simpan_transaksi
+                            ),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -247,11 +287,11 @@ private fun PosCheckoutTotalSummary(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Text(
                 text = stringResource(R.string.tx_total_summary_galon, jumlah),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false,
@@ -272,7 +312,7 @@ private fun PosCheckoutTotalSummary(
                     color = pillFg,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
                 )
             }
         }
@@ -289,9 +329,9 @@ private fun PosCheckoutTotalSummary(
             ToyaAdaptiveCurrencyText(
                 amount = animatedTotal,
                 style = ToyaNumericTypography.transactionTotal.copy(
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.ExtraBold
                 ),
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 minFontSize = 14.sp,
                 opticalPrefixSplit = true

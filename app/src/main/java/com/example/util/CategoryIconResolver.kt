@@ -6,6 +6,7 @@ package com.example.util
 enum class PengeluaranIconType {
     LISTRIK_AIR,
     FILTER_MEMBRAN,
+    TUTUP_GALON,
     TUTUP_TISU_GALON,
     BENSIN_TRANSPORT,
     PERAWATAN,
@@ -117,7 +118,8 @@ object CategoryIconResolver {
             normKat == "lainnya" || normKat == "umum" || normKat == "lain-lain" -> null
             containsAny(normKat, "listrik", "bahan baku", "pdam", "pln", "token") -> PengeluaranIconType.LISTRIK_AIR
             containsAny(normKat, "filter", "membran", "sedimen", "karbon") -> PengeluaranIconType.FILTER_MEMBRAN
-            containsAny(normKat, "tutup", "tisu", "tissue", "segel") -> PengeluaranIconType.TUTUP_TISU_GALON
+            containsAny(normKat, "tisu", "tissue", "segel") -> PengeluaranIconType.TUTUP_TISU_GALON
+            containsAny(normKat, "tutup", "cap") -> PengeluaranIconType.TUTUP_GALON
             containsAny(normKat, "bensin", "transport", "bbm", "solar", "ongkir") -> PengeluaranIconType.BENSIN_TRANSPORT
             containsAny(normKat, "perawatan", "servis", "service", "maintenance") -> PengeluaranIconType.PERAWATAN
             containsAny(normKat, "operasional", "harian", "kantor", "kas") -> PengeluaranIconType.OPERASIONAL
@@ -131,8 +133,10 @@ object CategoryIconResolver {
                 PengeluaranIconType.BENSIN_TRANSPORT
             containsAny(normText, "listrik", "token", "pln", "pdam", "air baku", "tangki air") ->
                 PengeluaranIconType.LISTRIK_AIR
-            containsAny(normText, "tutup", "tisu", "tissue", "segel", "plastik galon") ->
+            containsAny(normText, "tisu", "tissue", "segel", "plastik galon") ->
                 PengeluaranIconType.TUTUP_TISU_GALON
+            containsAny(normText, "tutup", "cap galon") ->
+                PengeluaranIconType.TUTUP_GALON
             containsAny(normText, "filter", "membran", "sedimen", "karbon", "cartridge") ->
                 PengeluaranIconType.FILTER_MEMBRAN
             containsAny(normText, "perawatan", "servis", "service", "pompa", "lampu uv", "cuci tangki", "tds") ->

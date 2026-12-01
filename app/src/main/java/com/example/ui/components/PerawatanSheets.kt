@@ -101,7 +101,6 @@ fun PerawatanFormBottomSheet(
         title = stringResource(
             if (initialItem == null) R.string.perawatan_form_add_title else R.string.perawatan_form_edit_title
         ),
-        subtitle = stringResource(R.string.perawatan_form_subtitle),
         headerAccent = MaterialTheme.colorScheme.primary,
         headerIconContent = {
             PerawatanComponentIcon(

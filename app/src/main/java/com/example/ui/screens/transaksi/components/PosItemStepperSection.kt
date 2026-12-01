@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -56,9 +58,14 @@ import com.example.data.entity.Produk
 import com.example.ui.components.PosQuickQtyPresetRow
 import com.example.ui.components.ProdukCategoryIcon
 import com.example.ui.components.bringIntoViewOnFocus
-import com.example.ui.icons.*
+import com.example.ui.components.pureAzureHeroWaves
+import com.example.ui.icons.Add
+import com.example.ui.icons.Edit
+import com.example.ui.icons.IconixtoIcons
+import com.example.ui.icons.Remove
 import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaIconSize
+import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
@@ -67,12 +74,13 @@ import com.example.ui.theme.toyaColors
 import com.example.util.FormatUtils
 
 /**
- * Blok 2 POS (Stateless): Pilihan produk galon + stepper jumlah `+`/`-` ramah ibu jari
- * yang terhubung dengan [PosQuickQtyPresetRow] di `PosQuickControls.kt`.
+ * Blok 2 POS (Pure Azure Wave Hero Console):
+ * 1. Pemilih produk 1 baris (2 produk terbagi rata, >=3 produk horizontal scroll — tidak pernah melipat vertikal)
+ * 2. Stepper jumlah galon taktil (`-` / angka tabular + pil harga satuan yang bisa diedit Owner / `+`)
+ * 3. Preset cepat 1-ketuk (1, 2, 4, 10, 20)
  *
- * Menggunakan state hoisting berbasis lambda ([jumlahProvider], [hargaSatuanProvider])
- * sehingga mengetuk stepper atau preset hanya merekomposisi baris stepper & preset,
- * tanpa merekomposisi daftar produk ataupun kartu pelanggan.
+ * State `jumlahProvider` & `hargaSatuanProvider` dibaca hanya di sub-scope terkait
+ * agar ketukan stepper tetap super responsif tanpa merekomposisi daftar produk.
  */
 @Composable
 fun PosItemStepperSection(
@@ -84,63 +92,54 @@ fun PosItemStepperSection(
     onIncrementJumlah: () -> Unit,
     onDecrementJumlah: () -> Unit,
     onSetJumlah: (Int) -> Unit,
+    canEditUnitPrice: Boolean = false,
+    onOpenEditPrice: (() -> Unit)? = null,
+    isCompactHeight: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val toyaColors = MaterialTheme.toyaColors
-    val borderColor = MaterialTheme.colorScheme.outlineVariant
-    val cardBg = toyaColors.surfaceContainerLowest
+    val verticalPad = if (isCompactHeight) 8.dp else 12.dp
+    val innerGap = if (isCompactHeight) 6.dp else 9.dp
 
     Surface(
         shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
-        color = cardBg,
-        border = BorderStroke(ToyaCardDefaults.borderWidth, borderColor),
-        shadowElevation = ToyaCardDefaults.elevation,
-        modifier = modifier.fillMaxWidth()
+        color = toyaColors.heroCardSurface,
+        border = BorderStroke(
+            ToyaCardDefaults.borderWidth,
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
+        ),
+        shadowElevation = ToyaCardDefaults.heroElevation,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("pos_hero_stepper_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    horizontal = ToyaCardDefaults.contentPaddingHorizontal,
-                    vertical = ToyaCardDefaults.contentPaddingVertical
-                ),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .pureAzureHeroWaves(MaterialTheme.colorScheme.primary)
+                .padding(horizontal = 12.dp, vertical = verticalPad),
+            verticalArrangement = Arrangement.spacedBy(innerGap)
         ) {
-            // Baris Judul Blok 2 & Tarif Satuan (harga dibaca di sub-scope terisolasi)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.tx_block_produk_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                PosUnitPriceLabel(hargaSatuanProvider = hargaSatuanProvider)
-            }
-
-            // Grid Pilihan Produk (tidak membaca jumlahProvider -> tidak ikut rekomposisi saat stepper diketuk)
-            PosProductSelectionGrid(
+            // Baris 1: Pilihan Produk 1 Baris (tidak pernah membengkak vertikal meski >2 produk)
+            PosProductSelectionStrip(
                 produkList = produkList,
                 selectedProdukId = selectedProdukId,
                 onSelectProduk = onSelectProduk
             )
 
-            // Stepper Besar Jumlah Galon (terisolasi pada scope pembacaan jumlahProvider)
+            // Baris 2: Stepper Besar Jumlah Galon + Pil Harga Satuan Interaktif
             PosGallonStepperControl(
                 jumlahProvider = jumlahProvider,
+                hargaSatuanProvider = hargaSatuanProvider,
+                canEditUnitPrice = canEditUnitPrice,
+                onOpenEditPrice = onOpenEditPrice,
+                isCompactHeight = isCompactHeight,
                 onIncrement = onIncrementJumlah,
                 onDecrement = onDecrementJumlah,
                 onSetJumlah = onSetJumlah
             )
 
-            // Preset Jumlah Cepat (1, 2, 4, 10, 20) terhubung ke PosQuickControls.kt
+            // Baris 3: Preset Jumlah Cepat (1, 2, 4, 10, 20)
             PosQuickQtyPresetRow(
                 currentQtyProvider = jumlahProvider,
                 onSelectQty = onSetJumlah,
@@ -152,113 +151,123 @@ fun PosItemStepperSection(
 }
 
 @Composable
-private fun PosUnitPriceLabel(
-    hargaSatuanProvider: () -> Double
-) {
-    Text(
-        text = stringResource(
-            R.string.tx_unit_price_per_galon,
-            FormatUtils.formatRupiah(hargaSatuanProvider())
-        ),
-        style = ToyaNumericTypography.badgeCounter.copy(
-            fontWeight = FontWeight.Bold
-        ),
-        color = MaterialTheme.colorScheme.primary,
-        maxLines = 1
-    )
-}
-
-@Composable
-private fun PosProductSelectionGrid(
+private fun PosProductSelectionStrip(
     produkList: List<Produk>,
     selectedProdukId: Int?,
     onSelectProduk: (Produk) -> Unit
 ) {
     if (produkList.isEmpty()) return
 
+    val useEqualWeight = produkList.size <= 2
+    if (useEqualWeight) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            produkList.forEach { prod ->
+                PosProductPill(
+                    produk = prod,
+                    isSelected = prod.id == selectedProdukId,
+                    onClick = { onSelectProduk(prod) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            produkList.forEach { prod ->
+                PosProductPill(
+                    produk = prod,
+                    isSelected = prod.id == selectedProdukId,
+                    onClick = { onSelectProduk(prod) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PosProductPill(
+    produk: Produk,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val haptic = LocalHapticFeedback.current
     val toyaColors = MaterialTheme.toyaColors
     val borderColor = MaterialTheme.colorScheme.outlineVariant
-    val chunkedProducts = remember(produkList) { produkList.chunked(2) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        chunkedProducts.forEach { pair ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+    val tileBg by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            toyaColors.surfaceContainerLowest.copy(alpha = 0.90f)
+        },
+        animationSpec = tween(160),
+        label = "pos_produk_bg_${produk.id}"
+    )
+    val tileBorder by animateColorAsState(
+        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else borderColor,
+        animationSpec = tween(160),
+        label = "pos_produk_border_${produk.id}"
+    )
+    val tileContent by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = tween(160),
+        label = "pos_produk_fg_${produk.id}"
+    )
+
+    Surface(
+        shape = RoundedCornerShape(ToyaRadius.pill),
+        color = tileBg,
+        border = BorderStroke(
+            if (isSelected) 1.5.dp else 1.dp,
+            tileBorder
+        ),
+        shadowElevation = 0.dp,
+        modifier = modifier
+            .heightIn(min = ToyaSize.touchTarget)
+            .clip(RoundedCornerShape(ToyaRadius.pill))
+            .semantics { selected = isSelected }
+            .pressClickEffect(
+                pressedScale = 0.96f,
+                role = Role.RadioButton
             ) {
-                pair.forEach { prod ->
-                    val isSelected = prod.id == selectedProdukId
-                    val tileBg by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else toyaColors.surfaceContainerLow,
-                        animationSpec = tween(160),
-                        label = "pos_produk_bg_${prod.id}"
-                    )
-                    val tileBorder by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else borderColor,
-                        animationSpec = tween(160),
-                        label = "pos_produk_border_${prod.id}"
-                    )
-                    val tileContent by animateColorAsState(
-                        targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        animationSpec = tween(160),
-                        label = "pos_produk_fg_${prod.id}"
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(ToyaRadius.pill),
-                        color = tileBg,
-                        border = BorderStroke(
-                            if (isSelected) 1.5.dp else 1.dp,
-                            tileBorder
-                        ),
-                        shadowElevation = 0.dp,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = ToyaSize.touchTarget)
-                            .clip(RoundedCornerShape(ToyaRadius.pill))
-                            .semantics { selected = isSelected }
-                            .pressClickEffect(
-                                pressedScale = 0.96f,
-                                role = Role.RadioButton
-                            ) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSelectProduk(prod)
-                            }
-                            .testTag("tile_pos_produk_${prod.id}")
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = ToyaSize.touchTarget)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ProdukCategoryIcon(
-                                namaProduk = prod.nama_produk,
-                                tint = tileContent,
-                                modifier = Modifier.size(ToyaIconSize.md)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = prod.nama_produk,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = tileContent,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-                if (pair.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
             }
+            .testTag("tile_pos_produk_${produk.id}")
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = ToyaSize.touchTarget)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ProdukCategoryIcon(
+                namaProduk = produk.nama_produk,
+                tint = tileContent,
+                modifier = Modifier.size(ToyaIconSize.sm)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = produk.nama_produk,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                color = tileContent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -266,6 +275,10 @@ private fun PosProductSelectionGrid(
 @Composable
 private fun PosGallonStepperControl(
     jumlahProvider: () -> Int,
+    hargaSatuanProvider: () -> Double,
+    canEditUnitPrice: Boolean,
+    onOpenEditPrice: (() -> Unit)?,
+    isCompactHeight: Boolean,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
     onSetJumlah: (Int) -> Unit
@@ -278,6 +291,7 @@ private fun PosGallonStepperControl(
     val cardBg = toyaColors.surfaceContainerLowest
 
     val jumlah = jumlahProvider()
+    val buttonSize = if (isCompactHeight) 48.dp else 52.dp
 
     var jumlahField by remember {
         mutableStateOf(
@@ -299,28 +313,35 @@ private fun PosGallonStepperControl(
 
     Surface(
         shape = RoundedCornerShape(ToyaRadius.xl),
-        color = toyaColors.surfaceContainerLow,
-        border = BorderStroke(1.dp, borderColor),
+        color = toyaColors.surfaceContainerLowest.copy(alpha = 0.92f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 8.dp, vertical = if (isCompactHeight) 3.dp else 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Tombol Minus Besar (Ramah Ibu Jari, 52dp >= 48dp, jarak 12dp >= 8dp)
+            // Tombol Minus (>= 48dp touch target)
+            val isMinusEnabled = jumlah > 1
             Surface(
                 shape = CircleShape,
-                color = cardBg,
-                border = BorderStroke(ToyaCardDefaults.borderWidth, borderColor),
-                shadowElevation = ToyaCardDefaults.elevation,
+                color = if (isMinusEnabled) toyaColors.surfaceContainerLow else toyaColors.surfaceContainerLow.copy(alpha = 0.45f),
+                border = BorderStroke(
+                    ToyaCardDefaults.borderWidth,
+                    if (isMinusEnabled) borderColor else borderColor.copy(alpha = 0.45f)
+                ),
                 modifier = Modifier
-                    .size(52.dp)
+                    .size(buttonSize)
                     .heightIn(min = ToyaSize.touchTarget)
                     .clip(CircleShape)
-                    .clickable(enabled = jumlah > 1, role = Role.Button) {
+                    .pressClickEffect(
+                        pressedScale = 0.92f,
+                        enabled = isMinusEnabled,
+                        role = Role.Button
+                    ) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onDecrement()
                     }
@@ -330,19 +351,20 @@ private fun PosGallonStepperControl(
                     Icon(
                         imageVector = IconixtoIcons.Linear.Remove,
                         contentDescription = stringResource(R.string.cd_qty_decrease),
-                        tint = if (jumlah > 1) {
+                        tint = if (isMinusEnabled) {
                             MaterialTheme.colorScheme.onSurface
                         } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.40f)
                         },
                         modifier = Modifier.size(ToyaIconSize.xl)
                     )
                 }
             }
 
-            // Nilai Jumlah & Label Satuan
+            // Nilai Jumlah Galon + Pil Harga Satuan Terintegrasi
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(0.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 BasicTextField(
@@ -419,23 +441,27 @@ private fun PosGallonStepperControl(
                         }
                         .testTag("input_jumlah_galon")
                 )
-                Text(
-                    text = stringResource(R.string.unit_galon),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+
+                PosInlineUnitPriceBadge(
+                    hargaSatuanProvider = hargaSatuanProvider,
+                    canEditUnitPrice = canEditUnitPrice,
+                    onOpenEditPrice = onOpenEditPrice
                 )
             }
 
-            // Tombol Plus Besar (Ramah Ibu Jari, 52dp >= 48dp, jarak 12dp >= 8dp)
+            // Tombol Plus Pure Azure (>= 48dp touch target)
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
-                shadowElevation = ToyaCardDefaults.elevation,
+                shadowElevation = ToyaCardDefaults.heroElevation,
                 modifier = Modifier
-                    .size(52.dp)
+                    .size(buttonSize)
                     .heightIn(min = ToyaSize.touchTarget)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button) {
+                    .pressClickEffect(
+                        pressedScale = 0.92f,
+                        role = Role.Button
+                    ) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onIncrement()
                     }
@@ -451,5 +477,68 @@ private fun PosGallonStepperControl(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PosInlineUnitPriceBadge(
+    hargaSatuanProvider: () -> Double,
+    canEditUnitPrice: Boolean,
+    onOpenEditPrice: (() -> Unit)?
+) {
+    val editable = canEditUnitPrice && onOpenEditPrice != null
+    val formatted = FormatUtils.formatRupiah(hargaSatuanProvider())
+    val pillShape = RoundedCornerShape(ToyaRadius.pill)
+    val badgeSurface: @Composable (Modifier) -> Unit = { surfaceMod ->
+        Surface(
+            shape = pillShape,
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (editable) 0.78f else 0.50f),
+            border = if (editable) {
+                BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+            } else {
+                null
+            },
+            modifier = surfaceMod
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.tx_unit_price_inline, formatted),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = ToyaNumericFontFamily,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1
+                )
+                if (editable) {
+                    Icon(
+                        imageVector = IconixtoIcons.Linear.Edit,
+                        contentDescription = stringResource(R.string.cd_pos_edit_price),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(11.dp)
+                    )
+                }
+            }
+        }
+    }
+
+    if (editable) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .heightIn(min = ToyaSize.touchTarget)
+                .clip(pillShape)
+                .clickable(role = Role.Button) { onOpenEditPrice?.invoke() }
+                .testTag("btn_pos_edit_price")
+        ) {
+            badgeSurface(Modifier)
+        }
+    } else {
+        badgeSurface(Modifier.clip(pillShape))
     }
 }

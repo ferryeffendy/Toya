@@ -179,14 +179,26 @@ class LegacyStorageAndSecurityRobolectricTest {
     assertTrue(gsText.contains("\"id.toya.pos\""))
     assertTrue(gsText.contains("\"0be9cd661f222f05700dbdd8ba3af6b97e3fb1e4\""))
     assertFalse(gsText.contains("000000000000-dummy"))
+    assertFalse("google-services.json tidak boleh mengandung paket stale com.aistudio.*", gsText.contains("com.aistudio."))
+    assertFalse("google-services.json tidak boleh mengandung SHA-1 kosong da39a3ee", gsText.contains("da39a3ee5e6b4b0d3255bfef95601890afd80709"))
+
+    val appGradleFile = File(repoRoot, "app/build.gradle.kts")
+    assertTrue(appGradleFile.exists())
+    assertFalse(
+      "app/build.gradle.kts tidak boleh menyimpan provisionedGoogleServicesB64Z tertanam",
+      appGradleFile.readText().contains("provisionedGoogleServicesB64Z")
+    )
 
     listOf("BuildAPK.yml", "CompileCheck.yml", "ReleaseAAB.yml").forEach { wfName ->
       val wfFile = File(repoRoot, ".github/workflows/$wfName")
       if (wfFile.exists()) {
         val wfText = wfFile.readText()
-        assertTrue("$wfName harus menyediakan DEFAULT_GS_B64Z", wfText.contains("DEFAULT_GS_B64Z"))
+        assertFalse("$wfName tidak boleh menanamkan DEFAULT_GS_B64Z", wfText.contains("DEFAULT_GS_B64Z"))
         assertFalse("$wfName tidak boleh menulis proyek dummy toya-offline-build", wfText.contains("toya-offline-build"))
         assertFalse("$wfName tidak boleh menulis proyek dummy toya-compile-check", wfText.contains("toya-compile-check"))
+        if (wfName == "ReleaseAAB.yml") {
+          assertTrue("$wfName wajib memvalidasi secret GOOGLE_SERVICES_JSON", wfText.contains("GOOGLE_SERVICES_JSON"))
+        }
       }
     }
   }

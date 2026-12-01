@@ -22,8 +22,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,7 +41,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSpacing
@@ -275,16 +280,21 @@ fun PelangganSkeletonItem(modifier: Modifier = Modifier) {
 }
 
 /**
- * Skeleton layout khusus Dashboard yang selaras dengan tata letak Bento Beranda:
+ * Skeleton layout khusus Dashboard yang selaras dengan tata letak Bento Beranda (1-kolom HP & 2-kolom tablet):
  * 1. Kartu Hero Keuangan Hari Ini
- * 2. Kartu Aksi Utama Catat Penjualan (Kasir)
- * 3. Baris 2 Kartu Piutang & Jadwal Kirim
- * 4. Kartu Meter TDS Horizontal
+ * 2. Baris 2 Kartu Piutang & Jadwal Kirim
+ * 3. Kartu Meter TDS Horizontal
+ * 4. Baris 3 Kolom Operasional Depot (Produk, Kurir, Rawat RO)
+ * 5. Kartu Aksi Utama Catat Penjualan (Kasir + CTA) di posisi bawah (thumb zone)
+ *
+ * Menggunakan shared shimmer clock dari [SkeletonCrossfadeContainer] bila tersedia (tanpa double host).
  */
 @Composable
 fun DashboardSkeletonContent(
     message: String? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isTwoColumn: Boolean = false,
+    maxContentWidth: Dp = ToyaBreakpoint.sheetMaxWidth
 ) {
     val border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant)
     val cardBg = MaterialTheme.toyaColors.surfaceContainerLowest
@@ -292,136 +302,92 @@ fun DashboardSkeletonContent(
     val pillShape = RoundedCornerShape(ToyaRadius.pill)
     val barShape = RoundedCornerShape(ToyaRadius.xs)
 
-    ToyaShimmerHost {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = ToyaSpacing.pageHorizontal, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+    val heroSkeleton: @Composable () -> Unit = {
+        Surface(
+            shape = cardShape,
+            color = cardBg,
+            border = border,
+            shadowElevation = ToyaCardDefaults.heroElevation,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            if (!message.isNullOrBlank()) {
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            // 1. Kartu Hero Keuangan Hari Ini
-            Surface(
-                shape = cardShape,
-                color = cardBg,
-                border = border,
-                shadowElevation = ToyaCardDefaults.heroElevation,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(126.dp)
-                                .height(14.dp)
-                                .clip(barShape)
-                                .shimmerEffect()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .width(72.dp)
-                                .height(22.dp)
-                                .clip(pillShape)
-                                .shimmerEffect()
-                        )
-                    }
                     Box(
                         modifier = Modifier
-                            .width(180.dp)
-                            .height(28.dp)
+                            .width(126.dp)
+                            .height(14.dp)
                             .clip(barShape)
                             .shimmerEffect()
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        repeat(2) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp)
-                                    .clip(RoundedCornerShape(ToyaRadius.md))
-                                    .shimmerEffect()
-                            )
-                        }
-                    }
-                }
-            }
-
-            // 2. Kartu Aksi Kasir Utama
-            Surface(
-                shape = cardShape,
-                color = cardBg,
-                border = border,
-                shadowElevation = ToyaCardDefaults.heroElevation,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .shimmerEffect()
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .width(116.dp)
-                                    .height(15.dp)
-                                    .clip(barShape)
-                                    .shimmerEffect()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .width(146.dp)
-                                    .height(11.dp)
-                                    .clip(barShape)
-                                    .shimmerEffect()
-                            )
-                        }
-                    }
                     Box(
                         modifier = Modifier
-                            .width(74.dp)
-                            .height(32.dp)
+                            .width(86.dp)
+                            .height(20.dp)
                             .clip(pillShape)
                             .shimmerEffect()
                     )
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    repeat(2) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(72.dp)
+                                    .height(12.dp)
+                                    .clip(barShape)
+                                    .shimmerEffect()
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.85f)
+                                    .height(24.dp)
+                                    .clip(barShape)
+                                    .shimmerEffect()
+                            )
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(ToyaRadius.sm))
+                        .shimmerEffect()
+                )
             }
+        }
+    }
 
-            // 3. Baris 2 Kartu Piutang & Jadwal Kirim
+    val piutangJadwalSkeleton: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(114.dp)
+                    .height(14.dp)
+                    .clip(barShape)
+                    .shimmerEffect()
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.xs)
             ) {
                 repeat(2) {
                     Surface(
@@ -435,7 +401,7 @@ fun DashboardSkeletonContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
                             Box(
                                 modifier = Modifier
@@ -453,17 +419,30 @@ fun DashboardSkeletonContent(
                             )
                             Box(
                                 modifier = Modifier
-                                    .width(82.dp)
-                                    .height(18.dp)
-                                    .clip(pillShape)
+                                    .width(92.dp)
+                                    .height(12.dp)
+                                    .clip(barShape)
                                     .shimmerEffect()
                             )
                         }
                     }
                 }
             }
+        }
+    }
 
-            // 4. Kartu Meter TDS Horizontal
+    val tdsSkeleton: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(92.dp)
+                    .height(14.dp)
+                    .clip(barShape)
+                    .shimmerEffect()
+            )
             Surface(
                 shape = cardShape,
                 color = cardBg,
@@ -485,7 +464,7 @@ fun DashboardSkeletonContent(
                         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Box(
                                 modifier = Modifier
-                                    .width(110.dp)
+                                    .width(48.dp)
                                     .height(12.dp)
                                     .clip(barShape)
                                     .shimmerEffect()
@@ -493,7 +472,7 @@ fun DashboardSkeletonContent(
                             Box(
                                 modifier = Modifier
                                     .width(132.dp)
-                                    .height(18.dp)
+                                    .height(20.dp)
                                     .clip(barShape)
                                     .shimmerEffect()
                             )
@@ -502,7 +481,7 @@ fun DashboardSkeletonContent(
                             modifier = Modifier
                                 .width(84.dp)
                                 .height(34.dp)
-                                .clip(RoundedCornerShape(ToyaRadius.sm))
+                                .clip(pillShape)
                                 .shimmerEffect()
                         )
                     }
@@ -515,6 +494,105 @@ fun DashboardSkeletonContent(
                     )
                 }
             }
+        }
+    }
+
+    val operationalSkeleton: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(120.dp)
+                    .height(14.dp)
+                    .clip(barShape)
+                    .shimmerEffect()
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                repeat(3) {
+                    Surface(
+                        shape = cardShape,
+                        color = cardBg,
+                        border = border,
+                        shadowElevation = 0.dp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(54.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(10.dp)
+                                .clip(barShape)
+                                .shimmerEffect()
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    val renderContent: @Composable () -> Unit = {
+        Box(
+            contentAlignment = Alignment.TopCenter,
+            modifier = modifier.fillMaxSize()
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = maxContentWidth)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = ToyaSpacing.pageHorizontal, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(ToyaSpacing.sm)
+            ) {
+                if (!message.isNullOrBlank()) {
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (isTwoColumn) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1.06f),
+                            verticalArrangement = Arrangement.spacedBy(ToyaSpacing.sm)
+                        ) {
+                            heroSkeleton()
+                            piutangJadwalSkeleton()
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(ToyaSpacing.sm)
+                        ) {
+                            tdsSkeleton()
+                            operationalSkeleton()
+                        }
+                    }
+                } else {
+                    heroSkeleton()
+                    piutangJadwalSkeleton()
+                    tdsSkeleton()
+                    operationalSkeleton()
+                }
+            }
+        }
+    }
+
+    if (LocalShimmerProgress.current != null) {
+        renderContent()
+    } else {
+        ToyaShimmerHost {
+            renderContent()
         }
     }
 }

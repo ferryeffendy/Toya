@@ -229,6 +229,8 @@ fun PerawatanAnalyticsPanel(
                         ) {
                             chartTabs.forEachIndexed { idx, tabItem ->
                                 val isSelected = selectedChartIndex == idx
+                                val resolvedIcon = if (isSelected) tabItem.selectedIcon ?: tabItem.icon else tabItem.icon
+                                val tabTag = tabItem.testTag
                                 Surface(
                                     onClick = { selectedChartIndex = idx },
                                     shape = RoundedCornerShape(ToyaRadius.pill),
@@ -236,20 +238,22 @@ fun PerawatanAnalyticsPanel(
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = ToyaSize.touchTarget)
-                                        .testTag(tabItem.testTag!!)
+                                        .let { base -> if (tabTag != null) base.testTag(tabTag) else base }
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.Center
                                     ) {
-                                        Icon(
-                                            imageVector = if (isSelected) tabItem.selectedIcon!! else tabItem.icon!!,
-                                            contentDescription = null,
-                                            tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(ToyaIconSize.md)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        if (resolvedIcon != null) {
+                                            Icon(
+                                                imageVector = resolvedIcon,
+                                                contentDescription = null,
+                                                tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(ToyaIconSize.md)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                        }
                                         Text(
                                             text = tabItem.label,
                                             style = MaterialTheme.typography.labelMedium,
@@ -316,12 +320,6 @@ private fun TdsTrendChartSection(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = stringResource(R.string.perawatan_tds_empty_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
                 Button(
@@ -516,7 +514,7 @@ private fun TdsTrendChartSection(
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
                         )
 
-                        // Garis ambang Layak WHO 300 ppm (merah tipis)
+                        // Garis ambang baku mutu air minum 300 ppm (merah tipis)
                         val yWarn = yFor(PerawatanAnalyticsEngine.TDS_ACCEPTABLE_MAX_PPM)
                         drawLine(
                             color = warnColor.copy(alpha = 0.4f),

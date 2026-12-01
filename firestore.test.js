@@ -1099,7 +1099,7 @@ test("staff cannot modify harga_khusus or kurirSyncId on existing pelanggan, inf
     })
   );
 
-  // Staff creates valid transaction, then tries to reassign pelangganSyncId on update -> must fail
+  // Staff creates valid transaction matching cust_protected.harga_khusus (5500), then tries to reassign pelangganSyncId on update -> must fail
   const txRefStaff = sDb.collection("depots").doc(DEPOT_ID).collection("transaksi").doc("tx_lock_cust");
   await assertSucceeds(
     txRefStaff.set({
@@ -1107,13 +1107,13 @@ test("staff cannot modify harga_khusus or kurirSyncId on existing pelanggan, inf
       tanggal: 1700000000000,
       pelangganSyncId: "cust_protected",
       jumlah: 2,
-      harga_satuan: 6000,
-      total_harga: 12000,
+      harga_satuan: 5500,
+      total_harga: 11000,
       total_komisi: 2000,
       metode_bayar: "-",
       status: "Kasbon",
       uangMuka: 0,
-      sisaKasbon: 12000,
+      sisaKasbon: 11000,
       updatedAt: 1700000000000,
       isDeleted: false,
       serverUpdatedAt: ts(),
@@ -1126,13 +1126,13 @@ test("staff cannot modify harga_khusus or kurirSyncId on existing pelanggan, inf
       tanggal: 1700000000000,
       pelangganSyncId: "other_customer",
       jumlah: 2,
-      harga_satuan: 6000,
-      total_harga: 12000,
+      harga_satuan: 5500,
+      total_harga: 11000,
       total_komisi: 2000,
       metode_bayar: "-",
       status: "Kasbon",
       uangMuka: 0,
-      sisaKasbon: 12000,
+      sisaKasbon: 11000,
       updatedAt: 1700000005000,
       isDeleted: false,
       serverUpdatedAt: ts(),
@@ -1165,13 +1165,13 @@ test("staff cannot modify harga_khusus or kurirSyncId on existing pelanggan, inf
       tanggal: 1700000000000,
       pelangganSyncId: "cust_protected",
       jumlah: 1,
-      harga_satuan: 6000,
-      total_harga: 6000,
+      harga_satuan: 5500,
+      total_harga: 5500,
       total_komisi: 2000,
       metode_bayar: "-",
       status: "Kasbon",
       uangMuka: 0,
-      sisaKasbon: 6000,
+      sisaKasbon: 5500,
       updatedAt: 1700000007000,
       isDeleted: false,
       serverUpdatedAt: ts(),
@@ -1185,8 +1185,8 @@ test("staff cannot modify harga_khusus or kurirSyncId on existing pelanggan, inf
       tanggal: 1700000000000,
       pelangganSyncId: "cust_protected",
       jumlah: 2,
-      harga_satuan: 6000,
-      total_harga: 12000,
+      harga_satuan: 5500,
+      total_harga: 11000,
       total_komisi: 2000,
       metode_bayar: "Cash",
       status: "Lunas",
@@ -1281,4 +1281,550 @@ test("staff cannot modify harga_khusus or kurirSyncId on existing pelanggan, inf
     sDb.collection("staff_links").doc(STAFF_EMAIL).delete()
   );
 });
+
+test("depot creation enforces canonical depot_<uid> id and staff transaksi create enforces authoritative price and TETAP commission cap", async () => {
+  const oDb = ownerDb();
+
+  // Creating a depot with arbitrary non-canonical depotId must fail
+  await assertFails(
+    oDb.collection("depots").doc("depot_arbitrary_spam_123").set({
+      depotId: "depot_arbitrary_spam_123",
+      ownerUid: OWNER_UID,
+      ownerEmail: OWNER_EMAIL,
+      name: "Spam Depot",
+      memberEmails: [],
+      createdAt: ts(),
+      updatedAt: ts(),
+    })
+  );
+
+  await seedDepotWithStaff();
+  const sDb = staffDb(true);
+
+  // Seed authoritative produk, kurir (TETAP Rp 1.000/galon), and pelanggan (custom price & standard price)
+  await assertSucceeds(
+    oDb.collection("depots").doc(DEPOT_ID).collection("produk").doc("prod_ro_19l").set({
+      syncId: "prod_ro_19l",
+      nama_produk: "Galon RO 19L",
+      harga: 6000,
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+  await assertSucceeds(
+    oDb.collection("depots").doc(DEPOT_ID).collection("kurir").doc("kur_tetap").set({
+      syncId: "kur_tetap",
+      nama: "Kurir Budi",
+      komisi_per_galon: 1000,
+      email: STAFF_EMAIL,
+      akses_aktif: true,
+      skema_komisi: "TETAP",
+      aturan_komisi: "",
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+  await assertSucceeds(
+    oDb.collection("depots").doc(DEPOT_ID).collection("pelanggan").doc("cust_std").set({
+      syncId: "cust_std",
+      nama: "Ibu Rina",
+      alamat: "Jl. Mawar",
+      no_hp: "08123",
+      sisa_kasbon: 0,
+      harga_khusus: null,
+      kurirSyncId: "kur_tetap",
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+  await assertSucceeds(
+    oDb.collection("depots").doc(DEPOT_ID).collection("pelanggan").doc("cust_vip").set({
+      syncId: "cust_vip",
+      nama: "Warung VIP",
+      alamat: "Jl. Melati",
+      no_hp: "08456",
+      sisa_kasbon: 0,
+      harga_khusus: 5000,
+      kurirSyncId: "kur_tetap",
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  const txCol = sDb.collection("depots").doc(DEPOT_ID).collection("transaksi");
+
+  // Valid staff sale using standard product price (6000) and valid TETAP commission (2 * 1000 = 2000)
+  await assertSucceeds(
+    txCol.doc("tx_staff_ok_std").set({
+      syncId: "tx_staff_ok_std",
+      tanggal: 1700000000000,
+      pelangganSyncId: "cust_std",
+      kurirSyncId: "kur_tetap",
+      produkSyncId: "prod_ro_19l",
+      jumlah: 2,
+      harga_satuan: 6000,
+      total_harga: 12000,
+      total_komisi: 2000,
+      metode_bayar: "Cash",
+      status: "Lunas",
+      uangMuka: 0,
+      sisaKasbon: 0,
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // Valid staff sale using customer custom price (5000) overrides product price (6000)
+  await assertSucceeds(
+    txCol.doc("tx_staff_ok_vip").set({
+      syncId: "tx_staff_ok_vip",
+      tanggal: 1700000000000,
+      pelangganSyncId: "cust_vip",
+      kurirSyncId: "kur_tetap",
+      produkSyncId: "prod_ro_19l",
+      jumlah: 3,
+      harga_satuan: 5000,
+      total_harga: 15000,
+      total_komisi: 3000,
+      metode_bayar: "Cash",
+      status: "Lunas",
+      uangMuka: 0,
+      sisaKasbon: 0,
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // Staff tampering product price down (1000 instead of 6000) -> MUST FAIL
+  await assertFails(
+    txCol.doc("tx_staff_bad_price").set({
+      syncId: "tx_staff_bad_price",
+      tanggal: 1700000000000,
+      pelangganSyncId: "cust_std",
+      kurirSyncId: "kur_tetap",
+      produkSyncId: "prod_ro_19l",
+      jumlah: 2,
+      harga_satuan: 1000,
+      total_harga: 2000,
+      total_komisi: 2000,
+      metode_bayar: "Cash",
+      status: "Lunas",
+      uangMuka: 0,
+      sisaKasbon: 0,
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // Staff ignoring VIP harga_khusus (charging 6000 instead of 5000) -> MUST FAIL
+  await assertFails(
+    txCol.doc("tx_staff_bad_vip_price").set({
+      syncId: "tx_staff_bad_vip_price",
+      tanggal: 1700000000000,
+      pelangganSyncId: "cust_vip",
+      kurirSyncId: "kur_tetap",
+      produkSyncId: "prod_ro_19l",
+      jumlah: 2,
+      harga_satuan: 6000,
+      total_harga: 12000,
+      total_komisi: 2000,
+      metode_bayar: "Cash",
+      status: "Lunas",
+      uangMuka: 0,
+      sisaKasbon: 0,
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // Staff inflating TETAP commission (5000 for 2 gallons when rate is 1000/gallon) -> MUST FAIL
+  await assertFails(
+    txCol.doc("tx_staff_bad_komisi").set({
+      syncId: "tx_staff_bad_komisi",
+      tanggal: 1700000000000,
+      pelangganSyncId: "cust_std",
+      kurirSyncId: "kur_tetap",
+      produkSyncId: "prod_ro_19l",
+      jumlah: 2,
+      harga_satuan: 6000,
+      total_harga: 12000,
+      total_komisi: 5000,
+      metode_bayar: "Cash",
+      status: "Lunas",
+      uangMuka: 0,
+      sisaKasbon: 0,
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // Staff creating Rp 0 free sale -> MUST FAIL
+  await assertFails(
+    txCol.doc("tx_staff_zero_price").set({
+      syncId: "tx_staff_zero_price",
+      tanggal: 1700000000000,
+      pelangganSyncId: "cust_std",
+      kurirSyncId: "kur_tetap",
+      produkSyncId: null,
+      jumlah: 2,
+      harga_satuan: 0,
+      total_harga: 0,
+      total_komisi: 0,
+      metode_bayar: "Cash",
+      status: "Lunas",
+      uangMuka: 0,
+      sisaKasbon: 0,
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+});
+
+test("staff transaksi WriteBatch exceeds 20-call rules limit at 50 distinct customers, but succeeds when chunked to STAFF_TRANSAKSI_BATCH_SIZE = 5", async () => {
+  await seedDepotWithStaff();
+  const sDb = staffDb(true);
+  const totalTx = 50;
+
+  // Seed 50 distinct customers, 10 distinct products, and 10 distinct TETAP couriers
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const adminDb = ctx.firestore();
+    const depotRef = adminDb.collection("depots").doc(DEPOT_ID);
+    const seedBatch = adminDb.batch();
+    for (let i = 0; i < 10; i++) {
+      seedBatch.set(depotRef.collection("produk").doc(`prod_batch_${i}`), {
+        syncId: `prod_batch_${i}`,
+        nama_produk: `Galon RO #${i}`,
+        harga: 6000 + i * 500,
+        updatedAt: 1700000000000,
+        isDeleted: false,
+        serverUpdatedAt: ts(),
+      });
+      seedBatch.set(depotRef.collection("kurir").doc(`kur_batch_${i}`), {
+        syncId: `kur_batch_${i}`,
+        nama: `Kurir #${i}`,
+        komisi_per_galon: 1000,
+        email: i === 0 ? STAFF_EMAIL : `kurir${i}@santoya.test`,
+        akses_aktif: true,
+        skema_komisi: "TETAP",
+        aturan_komisi: "",
+        updatedAt: 1700000000000,
+        isDeleted: false,
+        serverUpdatedAt: ts(),
+      });
+    }
+    for (let i = 0; i < totalTx; i++) {
+      seedBatch.set(depotRef.collection("pelanggan").doc(`cust_batch_${i}`), {
+        syncId: `cust_batch_${i}`,
+        nama: `Pelanggan #${i}`,
+        alamat: `Jl. Test ${i}`,
+        no_hp: `0812000${i}`,
+        sisa_kasbon: 0,
+        harga_khusus: i % 5 === 0 ? 5500 : null,
+        kurirSyncId: `kur_batch_${i % 10}`,
+        updatedAt: 1700000000000,
+        isDeleted: false,
+        serverUpdatedAt: ts(),
+      });
+    }
+    await seedBatch.commit();
+  });
+
+  const makeStaffTxPayload = (idx, prefix) => {
+    const prodIdx = idx % 10;
+    const isVip = idx % 5 === 0;
+    const price = isVip ? 5500 : 6000 + prodIdx * 500;
+    return {
+      syncId: `${prefix}_${idx}`,
+      tanggal: 1700000000000 + idx * 1000,
+      pelangganSyncId: `cust_batch_${idx}`,
+      kurirSyncId: `kur_batch_${prodIdx}`,
+      produkSyncId: `prod_batch_${prodIdx}`,
+      jumlah: 2,
+      harga_satuan: price,
+      total_harga: price * 2,
+      total_komisi: 2000,
+      metode_bayar: "Cash",
+      status: "Lunas",
+      uangMuka: 0,
+      sisaKasbon: 0,
+      updatedAt: 1700000000000 + idx * 1000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    };
+  };
+
+  const txCol = sDb.collection("depots").doc(DEPOT_ID).collection("transaksi");
+
+  // 1. Sending all 50 staff transactions across 50 distinct customers in a single WriteBatch MUST FAIL (exceeds 20 get/exists limit)
+  const oversizedBatch = sDb.batch();
+  for (let i = 0; i < totalTx; i++) {
+    const payload = makeStaffTxPayload(i, "tx_big50");
+    oversizedBatch.set(txCol.doc(payload.syncId), payload);
+  }
+  await assertFails(oversizedBatch.commit());
+
+  // 2. Chunking the exact same 50 transactions into batches of 5 (matching SyncBatchHelper.STAFF_TRANSAKSI_BATCH_SIZE) MUST SUCCEED
+  const CHUNK_SIZE = 5;
+  for (let start = 0; start < totalTx; start += CHUNK_SIZE) {
+    const chunkBatch = sDb.batch();
+    for (let i = start; i < Math.min(start + CHUNK_SIZE, totalTx); i++) {
+      const payload = makeStaffTxPayload(i, "tx_chunk5");
+      chunkBatch.set(txCol.doc(payload.syncId), payload);
+    }
+    await assertSucceeds(chunkBatch.commit());
+  }
+});
+
+test("offline product price update by owner rejects stale-price staff sync while accepting updated price and VIP harga_khusus", async () => {
+  await seedDepotWithStaff();
+  const oDb = ownerDb();
+  const sDb = staffDb(true);
+  const depotOwner = oDb.collection("depots").doc(DEPOT_ID);
+
+  await assertSucceeds(
+    depotOwner.collection("produk").doc("prod_ro_price_change").set({
+      syncId: "prod_ro_price_change",
+      nama_produk: "Galon RO 19L",
+      harga: 6000,
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+  await assertSucceeds(
+    depotOwner.collection("pelanggan").doc("cust_regular_offline").set({
+      syncId: "cust_regular_offline",
+      nama: "Pak Budi",
+      alamat: "Jl. Mawar",
+      no_hp: "08111",
+      sisa_kasbon: 0,
+      harga_khusus: null,
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+  await assertSucceeds(
+    depotOwner.collection("pelanggan").doc("cust_vip_offline").set({
+      syncId: "cust_vip_offline",
+      nama: "Warung VIP",
+      alamat: "Jl. Anggrek",
+      no_hp: "08222",
+      sisa_kasbon: 0,
+      harga_khusus: 5500,
+      updatedAt: 1700000000000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // While staff is offline, owner raises standard product price from Rp 6.000 -> Rp 7.000
+  await assertSucceeds(
+    depotOwner.collection("produk").doc("prod_ro_price_change").set({
+      syncId: "prod_ro_price_change",
+      nama_produk: "Galon RO 19L",
+      harga: 7000,
+      updatedAt: 1700000050000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  const txColStaff = sDb.collection("depots").doc(DEPOT_ID).collection("transaksi");
+
+  // Staff comes back online and pushes stale Rp 6.000 sale for regular customer -> rejected by rules (routes to failed_sync)
+  await assertFails(
+    txColStaff.doc("tx_offline_stale_price").set({
+      syncId: "tx_offline_stale_price",
+      tanggal: 1700000060000,
+      pelangganSyncId: "cust_regular_offline",
+      produkSyncId: "prod_ro_price_change",
+      jumlah: 2,
+      harga_satuan: 6000,
+      total_harga: 12000,
+      total_komisi: 0,
+      metode_bayar: "Cash",
+      status: "Lunas",
+      uangMuka: 0,
+      sisaKasbon: 0,
+      updatedAt: 1700000060000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // Sale recorded with updated Rp 7.000 price succeeds
+  await assertSucceeds(
+    txColStaff.doc("tx_online_new_price").set({
+      syncId: "tx_online_new_price",
+      tanggal: 1700000070000,
+      pelangganSyncId: "cust_regular_offline",
+      produkSyncId: "prod_ro_price_change",
+      jumlah: 2,
+      harga_satuan: 7000,
+      total_harga: 14000,
+      total_komisi: 0,
+      metode_bayar: "Cash",
+      status: "Lunas",
+      uangMuka: 0,
+      sisaKasbon: 0,
+      updatedAt: 1700000070000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+
+  // Offline VIP sale with customer's fixed harga_khusus (Rp 5.500) still succeeds despite standard product price increase
+  await assertSucceeds(
+    txColStaff.doc("tx_offline_vip_unaffected").set({
+      syncId: "tx_offline_vip_unaffected",
+      tanggal: 1700000080000,
+      pelangganSyncId: "cust_vip_offline",
+      produkSyncId: "prod_ro_price_change",
+      jumlah: 2,
+      harga_satuan: 5500,
+      total_harga: 11000,
+      total_komisi: 0,
+      metode_bayar: "Cash",
+      status: "Lunas",
+      uangMuka: 0,
+      sisaKasbon: 0,
+      updatedAt: 1700000080000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    })
+  );
+});
+
+test("super admin has strictly read-only monitoring access across depots, users, staff_links, and usage counts", async () => {
+  await seedDepotWithStaff();
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.collection("users").doc(OWNER_UID).set({
+      uid: OWNER_UID,
+      email: OWNER_EMAIL,
+      depotName: "Santoya RO",
+      ownerName: "Pemilik Test",
+      role: "OWNER",
+      subscriptionTier: "FREE",
+      appVersion: "1.0.0",
+      registeredAt: ts(),
+      lastActiveAt: ts(),
+    });
+    await db.collection("depots").doc(DEPOT_ID).collection("produk").doc("prod_sa_1").set({
+      syncId: "prod_sa_1",
+      nama_produk: "Galon RO",
+      harga: 6000,
+      updatedAt: 1700000010000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    });
+    await db.collection("depots").doc(DEPOT_ID).collection("kurir").doc("kurir_sa_1").set({
+      syncId: "kurir_sa_1",
+      nama: "Budi",
+      email: STAFF_EMAIL,
+      aktif: true,
+      updatedAt: 1700000010000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    });
+    await db.collection("depots").doc(DEPOT_ID).collection("pelanggan").doc("pel_sa_1").set({
+      syncId: "pel_sa_1",
+      nama: "Pelanggan A",
+      updatedAt: 1700000010000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    });
+    await db.collection("depots").doc(DEPOT_ID).collection("transaksi").doc("tx_sa_1").set({
+      syncId: "tx_sa_1",
+      tanggal: 1700000010000,
+      pelangganSyncId: "pel_sa_1",
+      produkSyncId: "prod_sa_1",
+      jumlah: 1,
+      harga_satuan: 6000,
+      total_harga: 6000,
+      total_komisi: 0,
+      metode_bayar: "Cash",
+      status: "Lunas",
+      uangMuka: 0,
+      sisaKasbon: 0,
+      updatedAt: 1700000010000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    });
+    await db.collection("depots").doc(DEPOT_ID).collection("pengeluaran").doc("exp_sa_1").set({
+      syncId: "exp_sa_1",
+      kategori: "Listrik",
+      nominal: 50000,
+      tanggal: 1700000010000,
+      updatedAt: 1700000010000,
+      isDeleted: false,
+      serverUpdatedAt: ts(),
+    });
+  });
+
+  const superAdmin = testEnv
+    .authenticatedContext("super_admin_uid_1", {
+      email: "FerryEffendy@gmail.com",
+      email_verified: true,
+    })
+    .firestore();
+
+  const unverifiedSuperAdmin = testEnv
+    .authenticatedContext("super_admin_uid_unverified", {
+      email: "ferryeffendy@gmail.com",
+      email_verified: false,
+    })
+    .firestore();
+
+  // Verified super admin can list/count all 8 depot subcollections for Firestore quota analytics
+  await assertSucceeds(superAdmin.collection("users").get());
+  await assertSucceeds(superAdmin.collection("users").doc(OWNER_UID).get());
+  await assertSucceeds(superAdmin.collection("depots").get());
+  await assertSucceeds(superAdmin.collection("depots").doc(DEPOT_ID).get());
+  await assertSucceeds(superAdmin.collection("staff_links").get());
+  await assertSucceeds(superAdmin.collection("staff_links").doc(STAFF_EMAIL).get());
+  await assertSucceeds(superAdmin.collection("depots").doc(DEPOT_ID).collection("produk").get());
+  await assertSucceeds(superAdmin.collection("depots").doc(DEPOT_ID).collection("kurir").get());
+  await assertSucceeds(superAdmin.collection("depots").doc(DEPOT_ID).collection("pelanggan").get());
+  await assertSucceeds(superAdmin.collection("depots").doc(DEPOT_ID).collection("transaksi").get());
+  await assertSucceeds(superAdmin.collection("depots").doc(DEPOT_ID).collection("kasbon_logs").get());
+  await assertSucceeds(superAdmin.collection("depots").doc(DEPOT_ID).collection("pengeluaran").get());
+  await assertSucceeds(superAdmin.collection("depots").doc(DEPOT_ID).collection("perawatan_jadwal").get());
+  await assertSucceeds(superAdmin.collection("depots").doc(DEPOT_ID).collection("perawatan_log").get());
+
+  // Super admin CANNOT get individual private subcollection docs directly or mutate/delete another depot's data
+  await assertFails(superAdmin.collection("depots").doc(DEPOT_ID).collection("pengeluaran").doc("exp_sa_1").get());
+  await assertFails(superAdmin.collection("depots").doc(DEPOT_ID).collection("pengeluaran").doc("exp_sa_1").delete());
+  await assertFails(superAdmin.collection("depots").doc(DEPOT_ID).update({ name: "Hacked" }));
+  await assertFails(superAdmin.collection("depots").doc(DEPOT_ID).delete());
+  await assertFails(superAdmin.collection("users").doc(OWNER_UID).update({ role: "STAFF" }));
+  await assertFails(superAdmin.collection("staff_links").doc(STAFF_EMAIL).update({ active: false }));
+  await assertFails(
+    superAdmin.collection("depots").doc(DEPOT_ID).collection("produk").doc("prod_sa_1").update({ harga: 100 })
+  );
+  await assertFails(
+    superAdmin.collection("depots").doc(DEPOT_ID).collection("produk").doc("prod_sa_1").delete()
+  );
+
+  // Unverified super admin email, normal owner, staff, and outsider CANNOT list global collections
+  for (const db of [unverifiedSuperAdmin, ownerDb(), staffDb(), outsiderDb()]) {
+    await assertFails(db.collection("users").get());
+    await assertFails(db.collection("depots").get());
+    await assertFails(db.collection("staff_links").get());
+  }
+});
+
+
+
 

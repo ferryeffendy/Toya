@@ -148,37 +148,25 @@ fun PerawatanSummaryBanner(
                         }
                     }
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = when {
-                                stats.overdueCount > 0 -> stringResource(
-                                    R.string.perawatan_banner_overdue_title,
-                                    stats.overdueCount
-                                )
-                                stats.dueActionCount > 0 -> stringResource(
-                                    R.string.perawatan_banner_soon_title,
-                                    stats.dueActionCount
-                                )
-                                else -> stringResource(R.string.perawatan_banner_safe_title)
-                            },
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.perawatan_banner_subtitle,
-                                stats.totalCount,
+                    Text(
+                        text = when {
+                            stats.overdueCount > 0 -> stringResource(
+                                R.string.perawatan_banner_overdue_title,
+                                stats.overdueCount
+                            )
+                            stats.dueActionCount > 0 -> stringResource(
+                                R.string.perawatan_banner_soon_title,
                                 stats.dueActionCount
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                            )
+                            else -> stringResource(R.string.perawatan_banner_safe_title)
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
                 if (stats.totalCount > 0) {
                     Spacer(modifier = Modifier.width(8.dp))

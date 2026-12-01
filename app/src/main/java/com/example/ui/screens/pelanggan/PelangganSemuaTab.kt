@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import com.example.ui.icons.*
@@ -52,6 +53,7 @@ import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaSpacing
 import com.example.util.CrmFollowUpHelper
 import com.example.util.KaryawanScopeHelper
+import com.example.util.KasbonReconcileHelper
 import com.example.util.PelangganAuditHelper
 import com.example.util.SemuaPelangganQuickFilter
 import com.example.util.SemuaPelangganSort
@@ -73,11 +75,14 @@ internal fun PelangganSemuaTab(
     kurirList: List<Kurir>,
     kurirById: Map<Int, String>,
     contactedTimestamps: Map<Int, Long>,
+    pendingJadwalCount: Int = 0,
     isKaryawan: Boolean,
     isInitialDataLoaded: Boolean,
     depotProfile: DepotProfile,
     isOwner: Boolean,
     onRequireQuickFill: ((DepotProfile) -> Unit) -> Unit,
+    onJumpToKasbon: () -> Unit = {},
+    onJumpToJadwal: () -> Unit = {},
     onLaunchWhatsApp: (PelangganUiModel) -> Unit,
     onOpenDetail: (Pelanggan) -> Unit,
     onQuickOrder: (Pelanggan) -> Unit,
@@ -122,6 +127,22 @@ internal fun PelangganSemuaTab(
     }
     val deletedModels = remember(pelangganUiModels) {
         pelangganUiModels.filter { KaryawanScopeHelper.isSoftDeletedPelanggan(it.pelanggan) }
+    }
+    val overviewMetrics = remember(activeModels) {
+        var kasbonCount = 0
+        var totalPiutang = 0.0
+        var specialPriceCount = 0
+        var noPhoneCount = 0
+        activeModels.forEach { model ->
+            val p = model.pelanggan
+            if (p.sisa_kasbon > KasbonReconcileHelper.KASBON_EPSILON) {
+                kasbonCount++
+                totalPiutang += p.sisa_kasbon
+            }
+            if (p.harga_khusus != null && p.harga_khusus > 0.0) specialPriceCount++
+            if (p.no_hp.isBlank()) noPhoneCount++
+        }
+        Triple(kasbonCount to totalPiutang, specialPriceCount, noPhoneCount)
     }
 
     LaunchedEffect(isKaryawan, deletedModels.size) {
@@ -319,14 +340,9 @@ internal fun PelangganSemuaTab(
                         activeFilterCount > 0 -> stringResource(R.string.pelanggan_empty_filter_title)
                         else -> stringResource(R.string.pelanggan_empty_semua_title)
                     },
-                    subtitle = when {
-                        searchQuery.isNotBlank() ->
-                            stringResource(R.string.pelanggan_empty_search_subtitle, searchQuery.trim())
-                        activeFilterCount > 0 ->
-                            stringResource(R.string.pelanggan_empty_filter_subtitle)
-                        else ->
-                            stringResource(R.string.pelanggan_empty_semua_subtitle)
-                    },
+                    subtitle = if (searchQuery.isNotBlank()) {
+                        stringResource(R.string.pelanggan_empty_search_subtitle, searchQuery.trim())
+                    } else null,
                     secondaryActionTestTag = "btn_empty_reset_semua",
                     onResetSearch = if (hasActiveCriteria) resetAllFilters else null
                 )
@@ -346,6 +362,23 @@ internal fun PelangganSemuaTab(
                         horizontalArrangement = Arrangement.spacedBy(ToyaSpacing.gridGap),
                         verticalArrangement = Arrangement.spacedBy(ToyaSpacing.cardGap)
                     ) {
+                        if (searchQuery.isBlank() && activeFilterCount == 0 && activeModels.isNotEmpty()) {
+                            item(key = "pelanggan_overview_hero", span = { GridItemSpan(maxLineSpan) }) {
+                                PelangganOverviewHeroCard(
+                                    activeCount = activeModels.size,
+                                    kasbonCustomerCount = overviewMetrics.first.first,
+                                    totalPiutang = overviewMetrics.first.second,
+                                    pendingJadwalCount = pendingJadwalCount,
+                                    specialPriceCount = overviewMetrics.second,
+                                    noPhoneCount = overviewMetrics.third,
+                                    onJumpToKasbon = onJumpToKasbon,
+                                    onJumpToJadwal = onJumpToJadwal,
+                                    onFilterNoPhone = {
+                                        quickFilterName = SemuaPelangganQuickFilter.TANPA_HP.name
+                                    }
+                                )
+                            }
+                        }
                         items(filtered, key = { it.pelanggan.syncId }, contentType = { "pelanggan_card" }) { item ->
                             val isSoftDeleted = KaryawanScopeHelper.isSoftDeletedPelanggan(item.pelanggan)
                             val deletedBy = KaryawanScopeHelper.extractDeletedByPelanggan(item.pelanggan)

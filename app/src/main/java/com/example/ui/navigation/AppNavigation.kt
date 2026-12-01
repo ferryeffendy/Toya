@@ -1,5 +1,6 @@
 package com.example.ui.navigation
 
+import android.app.Application
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -17,11 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.ui.screens.DashboardScreen
+import com.example.ui.screens.HelpCenterScreen
 import com.example.ui.screens.KurirScreen
 import com.example.ui.screens.LaporanScreen
 import com.example.ui.screens.PelangganScreen
@@ -29,10 +33,13 @@ import com.example.ui.screens.PengeluaranScreen
 import com.example.ui.screens.PerawatanScreen
 import com.example.ui.screens.ProdukScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SuperAdminScreen
 import com.example.ui.screens.TransaksiScreen
+import com.example.util.SuperAdminConfig
 import com.example.viewmodel.LaporanViewModel
 import com.example.viewmodel.PelangganViewModel
 import com.example.viewmodel.PerawatanViewModel
+import com.example.viewmodel.SuperAdminViewModel
 import com.example.viewmodel.ToyaScreen
 import com.example.viewmodel.ToyaViewModel
 import com.example.viewmodel.TransaksiViewModel
@@ -265,6 +272,35 @@ fun AppNavigation(
                     viewModel = viewModel,
                     perawatanViewModel = perawatanViewModel
                 )
+            }
+        }
+        composable(ToyaScreen.HELP_CENTER.name) {
+            HelpCenterScreen(
+                viewModel = viewModel,
+                perawatanViewModel = perawatanViewModel,
+                isKaryawan = isKaryawan,
+                isOfflineMode = isOfflineMode
+            )
+        }
+        composable(ToyaScreen.SUPER_ADMIN.name) {
+            val currentUser = if (isOfflineMode) null else auth.currentUser
+            val canAccessSuperAdmin = !isOfflineMode &&
+                !isKaryawan &&
+                SuperAdminConfig.isSuperAdminUser(currentUser)
+            if (canAccessSuperAdmin && currentUser != null) {
+                val app = context.applicationContext as Application
+                val superAdminVm: SuperAdminViewModel = viewModel(
+                    key = "super_admin_${currentUser.uid}",
+                    factory = ViewModelProvider.AndroidViewModelFactory.getInstance(app)
+                )
+                SuperAdminScreen(
+                    toyaViewModel = viewModel,
+                    superAdminViewModel = superAdminVm
+                )
+            } else {
+                LaunchedEffect(Unit) {
+                    viewModel.navigateTo(ToyaScreen.DASHBOARD)
+                }
             }
         }
     }

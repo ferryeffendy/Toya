@@ -322,4 +322,28 @@ internal object AppDatabaseMigrations16To25 {
             db.execSQL("ALTER TABLE `kasbon_log` ADD COLUMN `transaksiSyncIds` TEXT NOT NULL DEFAULT ''")
         }
     }
+
+    val MIGRATION_25_26 = object : Migration(25, 26) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `failed_sync` (
+                    `collectionName` TEXT NOT NULL,
+                    `syncId` TEXT NOT NULL,
+                    `operation` TEXT NOT NULL,
+                    `updatedAt` INTEGER NOT NULL,
+                    `failedAt` INTEGER NOT NULL,
+                    `errorCode` TEXT NOT NULL,
+                    `errorMessage` TEXT NOT NULL,
+                    `attempts` INTEGER NOT NULL,
+                    PRIMARY KEY(`collectionName`, `syncId`)
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_failed_sync_failedAt` ON `failed_sync` (`failedAt`)")
+            db.execSQL("UPDATE `transaksi` SET `status` = 'Kasbon' WHERE LOWER(`status`) = 'kasbon' AND `status` != 'Kasbon'")
+            db.execSQL("UPDATE `transaksi` SET `status` = 'Lunas' WHERE LOWER(`status`) = 'lunas' AND `status` != 'Lunas'")
+            db.execSQL("UPDATE `transaksi` SET `status` = 'Dihapus' WHERE LOWER(`status`) = 'dihapus' AND `status` != 'Dihapus'")
+        }
+    }
 }

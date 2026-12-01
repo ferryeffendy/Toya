@@ -8,9 +8,9 @@ Data disimpan secara *offline-first* di database lokal Room (SQLite) dan disinkr
 - Kasir cepat (tunai, transfer/QRIS, bayar sebagian/DP, kasbon) dan cetak struk termal Bluetooth.
 - Pelanggan, harga khusus, piutang kasbon, cicilan/pelunasan, serta pengingat jadwal isi ulang (CRM).
 - Kurir/karyawan, komisi per galon, dan laporan komisi historis.
--Jadwal perawatan mesin RO, kalkulator rejeksi TDS membran RO, dan kalkulator takaran pencucian kimia (CIP).
+- Jadwal perawatan mesin RO, kalkulator rejeksi TDS membran RO, dan kalkulator takaran pencucian kimia (CIP).
 - Produk, pengeluaran operasional, laporan arus kas/omzet/laba bersih, serta ekspor PDF/CSV/JSON.
-- Multi-perangkat dengan sinkronisasi *real-time* (`documentChanges`) dan antrean *offline* (`pending_sync`).
+- Multi-perangkat dengan sinkronisasi *real-time* (`documentChanges`), antrean *offline* (`pending_sync`), dan tabel *dead-letter* (`failed_sync`) untuk item gagal kirim.
 - Peran **Pemilik** dan **Karyawan**; karyawan hanya melihat data depot yang ditautkan.
 
 ## Prasyarat
@@ -23,8 +23,8 @@ Data disimpan secara *offline-first* di database lokal Room (SQLite) dan disinkr
 ## Setup lokal
 
 1. Clone repo, lalu buka di Android Studio.
-2. Salin `app/google-services.json` dari Firebase Console ke folder `app/`.
-   File ini sudah masuk `.gitignore` dan **tidak boleh** di-commit ke repositori publik.
+2. Salin `app/google-services.json` dari Firebase Console untuk `id.toya.pos` ke folder `app/`.
+   Untuk rilis Play Store, pastikan SHA-1 **Play App Signing** juga didaftarkan di Firebase Console agar Google Sign-In berjalan di build Play Store.
 3. Build APK debug:
 
    ```bash
@@ -81,18 +81,18 @@ Data disimpan secara *offline-first* di database lokal Room (SQLite) dan disinkr
 
 - `.github/workflows/CompileCheck.yml`: Berjalan otomatis pada setiap push/PR, memvalidasi kompilasi APK debug dan menjalankan seluruh suite unit test (`testDebugUnitTest`).
 - `.github/workflows/BuildAPK.yml`: Membuat APK debug dengan konfigurasi `GOOGLE_SERVICES_JSON` dari GitHub Secrets.
-- `.github/workflows/ReleaseAAB.yml`: Memvalidasi seluruh unit test + tes emulator `firestore.rules`, lalu membangun Android App Bundle (`bundleRelease`) yang ditandatangani dengan keystore produksi (wajib mengisi secret `GOOGLE_SERVICES_JSON`, `RELEASE_KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_ALIAS`, dan `KEY_PASSWORD`).
+- `.github/workflows/ReleaseAAB.yml`: Memvalidasi seluruh unit test + tes emulator `firestore.rules`, lalu membangun Android App Bundle (`bundleRelease`) yang ditandatangani dengan keystore produksi (wajib mengisi secret `GOOGLE_SERVICES_JSON`, `RELEASE_KEYSTORE_BASE64`, `STORE_PASSWORD`, dan `KEY_PASSWORD`; `keyAlias` tetap `"upload"`).
 
 ## Catatan migrasi database
 
-Database Room saat ini berada di **versi 25** (`exportSchema = true` di `app/schemas/`). Semua perubahan skema sejak versi 4 hingga 25 wajib disertai
-`Migration` eksplisit di `AppDatabase.kt` (`MIGRATION_4_5` s/d `MIGRATION_24_25`). `fallbackToDestructiveMigrationFrom(1, 2, 3)` hanya diterapkan untuk skema prototipe pra-rilis kuno (v1–v3), sedangkan `fallbackToDestructiveMigration()` penuh dilarang agar data pengguna tidak pernah terhapus otomatis.
+Database Room saat ini berada di **versi 26** (`exportSchema = true` di `app/schemas/`). Semua perubahan skema sejak versi 4 hingga 26 wajib disertai
+`Migration` eksplisit di `AppDatabase.kt` (`MIGRATION_4_5` s/d `MIGRATION_25_26`). `fallbackToDestructiveMigrationFrom(1, 2, 3)` hanya diterapkan untuk skema prototipe pra-rilis kuno (v1–v3), sedangkan `fallbackToDestructiveMigration()` penuh dilarang agar data pengguna tidak pernah terhapus otomatis.
 
 ## Struktur singkat
 
 ```text
 app/src/main/java/com/example/
-  data/          entity, DAO, repository delegates, AppDatabase (Room v25)
+  data/          entity, DAO, repository delegates, AppDatabase (Room v26)
   ui/            layar Jetpack Compose, navigasi, tema, dan komponen
   util/          RealtimeSyncEngine, ekspor PDF/CSV/JSON, printer Bluetooth, kalkulator RO/CIP
   viewmodel/     ViewModel terpisah per domain (Toya, Transaksi, Pelanggan, Laporan, Perawatan)

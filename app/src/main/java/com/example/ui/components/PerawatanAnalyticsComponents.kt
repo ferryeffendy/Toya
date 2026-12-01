@@ -569,23 +569,15 @@ fun PerawatanBatchActionBanner(
                     modifier = Modifier.size(18.dp)
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.perawatan_batch_banner_title, urgentCount),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = toyaColors.onWarningContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = stringResource(R.string.perawatan_batch_banner_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = toyaColors.onWarningContainer.copy(alpha = 0.85f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = stringResource(R.string.perawatan_batch_banner_title, urgentCount),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = toyaColors.onWarningContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
             Button(
                 onClick = onOpenBatchSheet,
                 shape = RoundedCornerShape(ToyaRadius.pill),
@@ -770,7 +762,6 @@ fun BatchCompletePerawatanBottomSheet(
 
     ToyaFormBottomSheet(
         title = stringResource(R.string.perawatan_batch_sheet_title),
-        subtitle = stringResource(R.string.perawatan_batch_sheet_subtitle),
         headerAccent = MaterialTheme.toyaColors.success,
         headerContentColor = MaterialTheme.toyaColors.onSuccess,
         headerIconContent = {

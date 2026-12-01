@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -86,6 +85,7 @@ import com.example.ui.components.ToyaKeycapFab
 import com.example.ui.components.ToyaSearchBar
 import com.example.ui.components.ToyaTabPillItem
 import com.example.ui.components.rememberIsImeVisible
+import com.example.ui.components.toyaAmbientWaterGlow
 import com.example.ui.theme.ToyaBreakpoint
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSpacing
@@ -228,7 +228,7 @@ fun PerawatanScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .toyaAmbientWaterGlow()
             .testTag("perawatan_screen"),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -399,7 +399,9 @@ fun PerawatanScreen(
                         ToyaAdaptiveTabPillRow(
                             items = roSubTabItems,
                             selectedIndex = roMembraneSubTab.coerceIn(0, 1),
-                            onSelect = { perawatanViewModel.setRoMembraneSubTab(it) }
+                            onSelect = { perawatanViewModel.setRoMembraneSubTab(it) },
+                            verticalPadding = 2.dp,
+                            tonalSecondary = true
                         )
 
                         AnimatedContent(

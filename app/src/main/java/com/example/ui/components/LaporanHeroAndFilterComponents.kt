@@ -1,40 +1,24 @@
 package com.example.ui.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.example.ui.icons.*
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,10 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,26 +40,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.icons.CalendarToday
+import com.example.ui.icons.DateRange
+import com.example.ui.icons.IconixtoIcons
+import com.example.ui.icons.ReceiptLong
 import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaNumericFontFamily
-import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.toyaColors
 import com.example.util.FormatUtils
-import com.example.util.LaporanAnalyticsHelper
-import com.example.util.LaporanPeriodCompareKind
 import com.example.util.LaporanPeriodSummary
-import com.example.util.MonthlyComparisonSummary
-import com.example.util.MonthlyProjectionSummary
 import com.example.util.PreviousPeriodComparison
 import com.example.viewmodel.LaporanPeriode
 import kotlin.math.roundToInt
 
 /**
- * Kartu pemilih periode laporan (Harian/Mingguan/Bulanan/Tahunan/Semua + Kalender kustom)
- * dengan ringkasan berikon mini (Galon, Nota, dan Rata-rata Galon/Hari) di bawah tanggal
- * serta Segmented Bar 1 baris penuh untuk 5 pilihan periode.
+ * Kartu pemilih periode laporan bertema Pure Azure & Toska
+ * (Harian/Mingguan/Bulanan/Tahunan/Semua + Kalender kustom) dengan ringkasan cepat
+ * berikon mini (Galon, Nota, dan Rata-rata Galon/Hari) serta Segmented Pill Bar 1 baris penuh.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -119,11 +99,18 @@ fun LaporanPeriodFilterCard(
     Surface(
         shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
         color = toyaColors.surfaceContainerLowest,
-        border = BorderStroke(ToyaCardDefaults.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(
+            ToyaCardDefaults.borderWidth,
+            if (isCustomDateRange) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            }
+        ),
         shadowElevation = ToyaCardDefaults.elevation,
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -136,14 +123,14 @@ fun LaporanPeriodFilterCard(
                     ToyaIconBadge(
                         containerColor = toyaColors.pastelBlueCard,
                         borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                        size = 36.dp,
+                        size = 38.dp,
                         cornerRadius = ToyaRadius.sm
                     ) {
                         Icon(
                             imageVector = IconixtoIcons.Linear.CalendarToday,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
@@ -158,9 +145,12 @@ fun LaporanPeriodFilterCard(
                         )
                         Text(
                             text = periodRangeLabel,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = ToyaNumericFontFamily,
+                                fontFeatureSettings = "tnum"
+                            ),
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -247,7 +237,7 @@ fun LaporanPeriodFilterCard(
                                             fontFeatureSettings = "tnum"
                                         ),
                                         fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = toyaColors.waterCyan,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -279,11 +269,12 @@ fun LaporanPeriodFilterCard(
                         } else {
                             BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f))
                         },
-                        modifier = Modifier.heightIn(min = 34.dp)
+                        shadowElevation = if (isCustomDateRange) 1.dp else 0.dp,
+                        modifier = Modifier.heightIn(min = 36.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Icon(
                                 imageVector = IconixtoIcons.Linear.DateRange,
@@ -295,7 +286,7 @@ fun LaporanPeriodFilterCard(
                                 },
                                 modifier = Modifier.size(14.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = stringResource(R.string.laporan_calendar_label),
                                 style = MaterialTheme.typography.labelSmall,
@@ -313,7 +304,7 @@ fun LaporanPeriodFilterCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             val lblDaily = stringResource(R.string.laporan_period_daily)
             val lblWeekly = stringResource(R.string.laporan_period_weekly)
@@ -330,9 +321,9 @@ fun LaporanPeriodFilterCard(
                 )
             }
 
-            // Segmented Bar 1 Baris Penuh (5 Pilihan Periode Tanpa Ikon Berulang)
+            // Segmented Bar 1 Baris Penuh bergaya Pure Azure Pill Track
             Surface(
-                shape = RoundedCornerShape(ToyaRadius.md),
+                shape = RoundedCornerShape(ToyaRadius.lg),
                 color = toyaColors.surfaceContainerLow,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -347,49 +338,53 @@ fun LaporanPeriodFilterCard(
                     LaporanPeriode.entries.forEach { filter ->
                         val isSelected = !isCustomDateRange && selectedPeriode == filter
                         val label = chipLabels[filter] ?: filter.label
+                        val pillBg by animateColorAsState(
+                            targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            animationSpec = tween(durationMillis = 180),
+                            label = "laporan_period_bg_${filter.name}"
+                        )
+                        val pillText by animateColorAsState(
+                            targetValue = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            animationSpec = tween(durationMillis = 180),
+                            label = "laporan_period_txt_${filter.name}"
+                        )
 
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = ToyaSize.touchTarget)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(ToyaRadius.md))
                                 .semantics { selected = isSelected }
                                 .clickable(role = Role.RadioButton) { onSelectPeriode(filter) }
                                 .testTag("chip_periode_${filter.name.lowercase()}"),
                             contentAlignment = Alignment.Center
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isSelected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    Color.Transparent
-                                },
+                                shape = RoundedCornerShape(ToyaRadius.md),
+                                color = pillBg,
                                 shadowElevation = if (isSelected) 1.dp else 0.dp,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 34.dp)
+                                    .heightIn(min = 36.dp)
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier.padding(horizontal = 2.dp, vertical = 6.dp)
                                 ) {
-                                    Text(
+                                    ToyaAdaptiveSingleLineText(
                                         text = label,
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontSize = 12.sp,
                                             letterSpacing = (-0.25).sp
                                         ),
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                        color = if (isSelected) {
-                                            MaterialTheme.colorScheme.onPrimary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis
+                                        color = pillText,
+                                        minFontSize = 10.sp,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
@@ -400,4 +395,3 @@ fun LaporanPeriodFilterCard(
         }
     }
 }
-

@@ -3,7 +3,6 @@ package com.example.ui.screens.transaksi
 import android.app.Application
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +61,7 @@ import com.example.ui.theme.ToyaIconSize
 import com.example.ui.theme.ToyaNumericTypography
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
+import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
 import com.example.util.FormatUtils
 import com.example.util.KaryawanScopeHelper
@@ -284,11 +284,11 @@ internal fun TransaksiHistoryCard(
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     Column(
                         horizontalAlignment = Alignment.End,
-                        modifier = Modifier.widthIn(min = 96.dp, max = 152.dp)
+                        modifier = Modifier.widthIn(min = 84.dp, max = 132.dp)
                     ) {
                         ToyaAdaptiveCurrencyText(
                             amount = detail.transaksi.total_harga,
@@ -324,10 +324,10 @@ internal fun TransaksiHistoryCard(
                                 else -> FormatUtils.formatMetodeBayarLabel(detail.transaksi.metode_bayar)
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Normal,
+                            fontWeight = if (isKasbon) FontWeight.SemiBold else FontWeight.Normal,
                             color = when {
                                 isDeletedTx -> MaterialTheme.colorScheme.error
-                                isKasbon -> toyaColors.onWarningContainer
+                                isKasbon -> toyaColors.warning
                                 else -> MaterialTheme.colorScheme.onSurfaceVariant
                             },
                             textAlign = TextAlign.End,
@@ -405,18 +405,21 @@ internal fun TransaksiHistoryCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(toyaColors.surfaceContainerLow)
-                        .padding(horizontal = 10.dp, vertical = 2.dp),
+                        .padding(start = 10.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (isKasbon) {
                         Box(
                             modifier = Modifier
+                                .weight(1f, fill = false)
                                 .heightIn(min = ToyaSize.touchTarget)
                                 .clip(RoundedCornerShape(ToyaRadius.pill))
-                                .clickable(role = Role.Button, onClick = onMarkLunas)
+                                .pressClickEffect(pressedScale = 0.95f, role = Role.Button) {
+                                    onMarkLunas()
+                                }
                                 .testTag("btn_mark_lunas_tx_${detail.transaksi.id}"),
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.CenterStart
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(ToyaRadius.pill),
@@ -440,7 +443,7 @@ internal fun TransaksiHistoryCard(
                                         fontWeight = FontWeight.Bold,
                                         color = toyaColors.onSuccessContainer,
                                         maxLines = 1,
-                                        softWrap = false
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -470,9 +473,7 @@ internal fun TransaksiHistoryCard(
                         IconButton(
                             onClick = {
                                 val custId = detail.transaksi.id_pelanggan
-                                val custKasbon = if (custId != null) {
-                                    effectiveKasbonByCustomer[custId] ?: kasbonByPelangganId[custId] ?: 0.0
-                                } else 0.0
+                                val custKasbon = effectiveKasbonByCustomer[custId] ?: kasbonByPelangganId[custId] ?: 0.0
                                 val text = ToyaReceiptHelper.generateSaleReceipt(
                                     detail = detail,
                                     customerKasbon = custKasbon,
@@ -511,9 +512,7 @@ internal fun TransaksiHistoryCard(
                         IconButton(
                             onClick = {
                                 val custId = detail.transaksi.id_pelanggan
-                                val custKasbon = if (custId != null) {
-                                    effectiveKasbonByCustomer[custId] ?: kasbonByPelangganId[custId] ?: 0.0
-                                } else 0.0
+                                val custKasbon = effectiveKasbonByCustomer[custId] ?: kasbonByPelangganId[custId] ?: 0.0
                                 val action: (DepotProfile) -> Unit = { activeProfile ->
                                     val text = ToyaReceiptHelper.generateSaleReceipt(
                                         detail = detail,

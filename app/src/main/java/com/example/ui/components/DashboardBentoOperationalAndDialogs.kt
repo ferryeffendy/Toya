@@ -2,48 +2,29 @@ package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -52,28 +33,22 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.ui.icons.*
 import com.example.ui.theme.ToyaCardDefaults
-import com.example.ui.theme.ToyaFieldDefaults
-import com.example.ui.theme.ToyaIconSize
 import com.example.ui.theme.ToyaOperationalTypography
-import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
 import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
-import com.example.util.PerawatanAnalyticsEngine
 import com.example.util.PerawatanEvaluation
 import com.example.util.PerawatanStatus
-import com.example.util.RoMembraneCalculator
-import com.example.util.TdsWaterQuality
 
 /**
- * Kartu Bento 5: Baris Operasional Depot 3 Kolom (Produk, Kurir, dan Rawat RO) dengan tata letak
- * horizontal (ikon di kiri, teks judul + subjudul ringkas di kanan) agar pas tanpa terpotong.
+ * Bagian "Operasional Depot": Baris 3 kartu horizontal ringkas sejajar (Produk, Kurir, dan Rawat RO)
+ * dengan lencana ikon domain melingkar di sebelah kiri dan judul + status ringkas bertumpuk di sebelah kanan.
  */
 @Composable
 fun BentoOperationalSection(
@@ -84,9 +59,11 @@ fun BentoOperationalSection(
     onProdukClick: () -> Unit,
     onKurirClick: () -> Unit,
     onPerawatanClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSpaciousVertical: Boolean = false
 ) {
     val toyaColors = MaterialTheme.toyaColors
+    val fontScale = LocalDensity.current.fontScale
 
     val overdueCount = perawatanReminders.count { it.status == PerawatanStatus.TERLAMBAT }
     val reminderCount = perawatanReminders.size
@@ -94,19 +71,24 @@ fun BentoOperationalSection(
     val isOverdue = overdueCount > 0
 
     val rawatBorderColor = when {
-        isOverdue -> MaterialTheme.colorScheme.error.copy(alpha = 0.65f)
-        hasReminders -> toyaColors.warning.copy(alpha = 0.65f)
+        isOverdue -> MaterialTheme.colorScheme.error.copy(alpha = 0.55f)
+        hasReminders -> toyaColors.warning.copy(alpha = 0.55f)
         else -> MaterialTheme.colorScheme.outlineVariant
     }
     val rawatBadgeBg = when {
         isOverdue -> MaterialTheme.colorScheme.errorContainer
         hasReminders -> toyaColors.warningContainer
-        else -> toyaColors.surfaceContainer
+        else -> toyaColors.successContainer
     }
     val rawatBadgeFg = when {
         isOverdue -> MaterialTheme.colorScheme.onErrorContainer
         hasReminders -> toyaColors.onWarningContainer
-        else -> MaterialTheme.colorScheme.primary
+        else -> toyaColors.onSuccessContainer
+    }
+    val rawatBadgeBorder = when {
+        isOverdue -> MaterialTheme.colorScheme.error
+        hasReminders -> toyaColors.warning
+        else -> toyaColors.success
     }
     val rawatSubtitle = when {
         isOverdue -> stringResource(R.string.dashboard_ops_rawat_ro_overdue_sub, overdueCount)
@@ -124,37 +106,37 @@ fun BentoOperationalSection(
         modifier = modifier
             .fillMaxWidth()
             .testTag("dashboard_bento_ops_section"),
-        verticalArrangement = Arrangement.spacedBy(if (isCompact) 4.dp else 6.dp)
+        verticalArrangement = Arrangement.spacedBy(if (isSpaciousVertical) 8.dp else 5.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 2.dp),
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.dashboard_ops_section_title),
-                style = ToyaOperationalTypography.sectionHeading,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        Text(
+            text = stringResource(R.string.dashboard_ops_section_title),
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = if (isCompact) 14.5.sp else 15.5.sp,
+                lineHeight = 20.sp
+            ),
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 2.dp)
+        )
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val isNarrowWidth = maxWidth < 340.dp
-            val rowSpacing = if (isNarrowWidth) 5.dp else 7.dp
+            val isTightWidth = maxWidth < 345.dp || fontScale >= 1.2f
+            val rowSpacing = if (isTightWidth) 6.dp else 8.dp
+            val cardCompact = isCompact || isTightWidth
+            val iconGlyphSize = if (isTightWidth) 15.dp else 17.dp
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
+                    .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(rowSpacing)
             ) {
-                // 1. Tombol Produk (Ikon di kiri, teks di kanan)
-                BentoOperationalHorizontalCard(
-                    icon = IconixtoIcons.Linear.Inventory2,
-                    iconContainerColor = toyaColors.surfaceContainer,
-                    iconTint = MaterialTheme.colorScheme.primary,
+                // 1. Kartu Horizontal Produk
+                BentoOperationalCard(
+                    iconContainerColor = toyaColors.successContainer,
+                    iconBorderColor = toyaColors.success,
                     title = stringResource(R.string.dashboard_chip_produk),
                     subtitle = stringResource(R.string.dashboard_quick_ops_produk_short, produkCount),
                     subtitleColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -164,18 +146,24 @@ fun BentoOperationalSection(
                     statusDotColor = Color.Transparent,
                     contentDescriptionText = stringResource(R.string.dashboard_produk_card_cd),
                     testTagName = "dashboard_bento_menu_produk",
-                    isCompact = isCompact || isNarrowWidth,
+                    isCompact = cardCompact,
+                    isTight = isTightWidth,
+                    isSpaciousVertical = isSpaciousVertical,
                     onClick = onProdukClick,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                )
+                ) {
+                    HydroGalonIcon(
+                        tint = toyaColors.onSuccessContainer,
+                        modifier = Modifier.size(iconGlyphSize)
+                    )
+                }
 
-                // 2. Tombol Kurir (Ikon di kiri, teks di kanan)
-                BentoOperationalHorizontalCard(
-                    icon = IconixtoIcons.Linear.LocalShipping,
-                    iconContainerColor = toyaColors.surfaceContainer,
-                    iconTint = MaterialTheme.colorScheme.primary,
+                // 2. Kartu Horizontal Kurir
+                BentoOperationalCard(
+                    iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    iconBorderColor = MaterialTheme.colorScheme.primary,
                     title = stringResource(R.string.dashboard_chip_kurir),
                     subtitle = stringResource(R.string.dashboard_quick_ops_kurir_short, activeKurirCount),
                     subtitleColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -185,18 +173,24 @@ fun BentoOperationalSection(
                     statusDotColor = Color.Transparent,
                     contentDescriptionText = stringResource(R.string.dashboard_kurir_card_cd),
                     testTagName = "dashboard_bento_menu_kurir",
-                    isCompact = isCompact || isNarrowWidth,
+                    isCompact = cardCompact,
+                    isTight = isTightWidth,
+                    isSpaciousVertical = isSpaciousVertical,
                     onClick = onKurirClick,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                )
+                ) {
+                    HydroCourierWaveIcon(
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(iconGlyphSize)
+                    )
+                }
 
-                // 3. Tombol Rawat RO (Ikon di kiri, teks di kanan)
-                BentoOperationalHorizontalCard(
-                    icon = IconixtoIcons.Linear.Build,
+                // 3. Kartu Horizontal Rawat RO
+                BentoOperationalCard(
                     iconContainerColor = rawatBadgeBg,
-                    iconTint = rawatBadgeFg,
+                    iconBorderColor = rawatBadgeBorder,
                     title = stringResource(R.string.dashboard_ops_rawat_ro_title),
                     subtitle = rawatSubtitle,
                     subtitleColor = rawatSubtitleColor,
@@ -206,22 +200,28 @@ fun BentoOperationalSection(
                     statusDotColor = rawatDotColor,
                     contentDescriptionText = stringResource(R.string.dashboard_perawatan_card_cd),
                     testTagName = "dashboard_bento_menu_perawatan",
-                    isCompact = isCompact || isNarrowWidth,
+                    isCompact = cardCompact,
+                    isTight = isTightWidth,
+                    isSpaciousVertical = isSpaciousVertical,
                     onClick = onPerawatanClick,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                )
+                ) {
+                    HydroMaintenanceWrenchIcon(
+                        tint = rawatBadgeFg,
+                        modifier = Modifier.size(iconGlyphSize)
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun BentoOperationalHorizontalCard(
-    icon: ImageVector,
+private fun BentoOperationalCard(
     iconContainerColor: Color,
-    iconTint: Color,
+    iconBorderColor: Color,
     title: String,
     subtitle: String,
     subtitleColor: Color,
@@ -232,18 +232,31 @@ private fun BentoOperationalHorizontalCard(
     contentDescriptionText: String,
     testTagName: String,
     isCompact: Boolean,
+    isTight: Boolean,
+    isSpaciousVertical: Boolean = false,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconContent: @Composable () -> Unit
 ) {
     val toyaColors = MaterialTheme.toyaColors
-    val cardShape = RoundedCornerShape(ToyaCardDefaults.cornerRadius)
-    val padH = if (isCompact) 8.dp else 10.dp
-    val padV = if (isCompact) 8.dp else 10.dp
-    val iconBoxSize = if (isCompact) 30.dp else 32.dp
-    val iconGlyphSize = ToyaIconSize.md
-    val itemGap = if (isCompact) 6.dp else 8.dp
-
-    val useVerticalStack = isCompact || LocalDensity.current.fontScale >= 1.15f
+    val cardShape = RoundedCornerShape(16.dp)
+    val padH = if (isTight) 6.dp else 9.dp
+    val padV = when {
+        isCompact -> 7.dp
+        isSpaciousVertical -> 11.dp
+        else -> 8.dp
+    }
+    val innerGap = if (isTight) 5.dp else 7.dp
+    val iconBoxSize = when {
+        isTight -> 28.dp
+        isSpaciousVertical -> 34.dp
+        else -> 30.dp
+    }
+    val minCardHeight = when {
+        isCompact -> 50.dp
+        isSpaciousVertical -> 58.dp
+        else -> 52.dp
+    }
 
     Surface(
         shape = cardShape,
@@ -251,130 +264,63 @@ private fun BentoOperationalHorizontalCard(
         border = BorderStroke(ToyaCardDefaults.borderWidth, borderColor),
         shadowElevation = ToyaCardDefaults.elevation,
         modifier = modifier
-            .defaultMinSize(minHeight = ToyaSize.touchTarget)
+            .defaultMinSize(minHeight = maxOf(ToyaSize.touchTarget, minCardHeight))
             .clip(cardShape)
             .pressClickEffect(onClick = onClick)
             .testTag(testTagName)
-            .semantics {
+            .semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = contentDescriptionText
             }
     ) {
-        if (useVerticalStack) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = padH, vertical = padV),
-                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.Start
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(iconBoxSize)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(ToyaRadius.xs))
-                            .background(iconContainerColor)
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = iconTint,
-                            modifier = Modifier.size(iconGlyphSize)
-                        )
-                    }
-
-                    if (showStatusDot) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(statusDotColor)
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(1.dp)
-                ) {
-                    Text(
-                        text = title,
-                        style = ToyaOperationalTypography.statusLabel,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = subtitle,
-                        style = ToyaOperationalTypography.metaLabel,
-                        fontWeight = if (subtitleBold) FontWeight.SemiBold else FontWeight.Normal,
-                        color = subtitleColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        } else {
+        Box(
+            contentAlignment = Alignment.CenterStart,
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = maxOf(ToyaSize.touchTarget, minCardHeight))
+        ) {
             Row(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .padding(horizontal = padH, vertical = padV),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(itemGap)
+                horizontalArrangement = Arrangement.spacedBy(innerGap)
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(iconBoxSize)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(ToyaRadius.xs))
-                            .background(iconContainerColor)
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = iconTint,
-                            modifier = Modifier.size(iconGlyphSize)
-                        )
-                    }
-
-                    if (showStatusDot) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(statusDotColor)
-                        )
-                    }
-                }
+                BentoOperationalIconBadge(
+                    iconContainerColor = iconContainerColor,
+                    iconBorderColor = iconBorderColor,
+                    iconBoxSize = iconBoxSize,
+                    showStatusDot = showStatusDot,
+                    statusDotColor = statusDotColor,
+                    dotRingColor = toyaColors.surfaceContainerLowest,
+                    iconContent = iconContent
+                )
 
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
-                    Text(
+                    ToyaAdaptiveSingleLineText(
                         text = title,
-                        style = ToyaOperationalTypography.statusLabel,
+                        style = ToyaOperationalTypography.statusLabel.copy(
+                            fontSize = if (isTight) 11.5.sp else 12.5.sp,
+                            lineHeight = 15.sp
+                        ),
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        minFontSize = 8.5.sp,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    Text(
+                    ToyaAdaptiveSingleLineText(
                         text = subtitle,
-                        style = ToyaOperationalTypography.metaLabel,
+                        style = ToyaOperationalTypography.metaLabel.copy(
+                            fontSize = if (isTight) 10.5.sp else 11.sp,
+                            lineHeight = 14.sp
+                        ),
                         fontWeight = if (subtitleBold) FontWeight.SemiBold else FontWeight.Normal,
                         color = subtitleColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        minFontSize = 8.5.sp,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -382,409 +328,41 @@ private fun BentoOperationalHorizontalCard(
     }
 }
 
-/**
- * Dialog Input Cepat TDS Air RO langsung dari Beranda (3 detik).
- */
 @Composable
-fun QuickTdsInputDialog(
-    initialTdsBaku: String,
-    initialTdsJadi: String,
-    onDismiss: () -> Unit,
-    onSaveQuickTds: (tdsBaku: String, tdsJadi: String) -> Unit,
-    onOpenFullCalculator: () -> Unit
+private fun BentoOperationalIconBadge(
+    iconContainerColor: Color,
+    iconBorderColor: Color,
+    iconBoxSize: Dp,
+    showStatusDot: Boolean,
+    statusDotColor: Color,
+    dotRingColor: Color,
+    iconContent: @Composable () -> Unit
 ) {
-    val toyaColors = MaterialTheme.toyaColors
-    val softFieldColors = ToyaFieldDefaults.softOutlinedColors()
-
-    var tdsBaku by remember(initialTdsBaku) { mutableStateOf(initialTdsBaku) }
-    var tdsJadi by remember(initialTdsJadi) { mutableStateOf(initialTdsJadi) }
-
-    val parsedBaku = RoMembraneCalculator.parseDecimalInput(tdsBaku, allowThousandsDot = true)
-    val parsedJadi = RoMembraneCalculator.parseDecimalInput(tdsJadi, allowThousandsDot = true)
-
-    val isJadiValid = parsedJadi != null && parsedJadi >= 0.0
-    val isBakuConflict = parsedBaku != null && parsedJadi != null && parsedJadi > parsedBaku
-    val canSave = isJadiValid && !isBakuConflict && (tdsBaku.isBlank() || (parsedBaku != null && parsedBaku > 0.0))
-
-    val previewQuality = if (parsedJadi != null && parsedJadi >= 0.0) {
-        PerawatanAnalyticsEngine.classifyTdsQuality(parsedJadi)
-    } else null
-    val previewRejection = if (
-        parsedJadi != null &&
-        parsedBaku != null &&
-        parsedBaku > 0.0 &&
-        parsedJadi <= parsedBaku
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(iconBoxSize)
     ) {
-        (((parsedBaku - parsedJadi) / parsedBaku) * 100.0).coerceIn(0.0, 100.0)
-    } else null
-
-    val fontScale = LocalDensity.current.fontScale
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(ToyaRadius.xxl),
-        containerColor = toyaColors.sheetSurface,
-        icon = {
-            ToyaIconBadge(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                size = 46.dp,
-                cornerRadius = ToyaRadius.sm
-            ) {
-                Icon(
-                    imageVector = IconixtoIcons.Linear.WaterDrop,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        },
-        title = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = stringResource(R.string.dashboard_quick_tds_dialog_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = stringResource(R.string.dashboard_quick_tds_dialog_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        text = {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val stackFieldsVertically = maxWidth < 300.dp || fontScale >= 1.15f
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (stackFieldsVertically) {
-                        OutlinedTextField(
-                            value = tdsJadi,
-                            onValueChange = { tdsJadi = it },
-                            label = { Text(stringResource(R.string.ro_calc_tds_jadi_label)) },
-                            placeholder = { Text(stringResource(R.string.ro_calc_tds_jadi_hint)) },
-                            isError = isBakuConflict,
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            shape = RoundedCornerShape(ToyaRadius.lg),
-                            colors = softFieldColors,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("input_quick_tds_jadi")
-                        )
-
-                        OutlinedTextField(
-                            value = tdsBaku,
-                            onValueChange = { tdsBaku = it },
-                            label = { Text(stringResource(R.string.ro_calc_tds_baku_label)) },
-                            placeholder = { Text(stringResource(R.string.ro_calc_tds_baku_hint)) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            shape = RoundedCornerShape(ToyaRadius.lg),
-                            colors = softFieldColors,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("input_quick_tds_baku")
-                        )
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedTextField(
-                                value = tdsJadi,
-                                onValueChange = { tdsJadi = it },
-                                label = { Text(stringResource(R.string.ro_calc_tds_jadi_label)) },
-                                placeholder = { Text(stringResource(R.string.ro_calc_tds_jadi_hint)) },
-                                isError = isBakuConflict,
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                shape = RoundedCornerShape(ToyaRadius.lg),
-                                colors = softFieldColors,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("input_quick_tds_jadi")
-                            )
-
-                            OutlinedTextField(
-                                value = tdsBaku,
-                                onValueChange = { tdsBaku = it },
-                                label = { Text(stringResource(R.string.ro_calc_tds_baku_label)) },
-                                placeholder = { Text(stringResource(R.string.ro_calc_tds_baku_hint)) },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                shape = RoundedCornerShape(ToyaRadius.lg),
-                                colors = softFieldColors,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("input_quick_tds_baku")
-                            )
-                        }
-                    }
-
-                    if (previewQuality != null && !isBakuConflict) {
-                        val (previewLabel, previewBg, previewFg) = when (previewQuality) {
-                            TdsWaterQuality.MURNI -> Triple(
-                                stringResource(R.string.dashboard_water_status_pure),
-                                toyaColors.successContainer,
-                                toyaColors.onSuccessContainer
-                            )
-                            TdsWaterQuality.LAYAK -> Triple(
-                                stringResource(R.string.dashboard_water_status_normal),
-                                MaterialTheme.colorScheme.primaryContainer,
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            TdsWaterQuality.PERLU_CEK -> Triple(
-                                stringResource(R.string.dashboard_water_status_check),
-                                MaterialTheme.colorScheme.errorContainer,
-                                MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(ToyaRadius.md),
-                            color = toyaColors.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("quick_tds_who_preview")
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(ToyaRadius.pill),
-                                    color = previewBg
-                                ) {
-                                    Text(
-                                        text = previewLabel,
-                                        style = ToyaOperationalTypography.statusLabel,
-                                        color = previewFg,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                    )
-                                }
-
-                                Text(
-                                    text = if (previewRejection != null) {
-                                        stringResource(
-                                            R.string.dashboard_quick_tds_preview_rejection_fmt,
-                                            RoMembraneCalculator.formatDecimalId(previewRejection, 1)
-                                        )
-                                    } else {
-                                        stringResource(R.string.dashboard_tds_bar_who_standard_tag)
-                                    },
-                                    style = ToyaOperationalTypography.metaLabel,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-
-                    TextButton(
-                        onClick = onOpenFullCalculator,
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                        modifier = Modifier
-                            .heightIn(min = ToyaSize.touchTarget)
-                            .testTag("btn_quick_tds_open_full")
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_quick_tds_open_full_calc),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            }
-        },
-        dismissButton = {
-            OutlinedButton(
-                onClick = onDismiss,
-                shape = RoundedCornerShape(ToyaRadius.pill),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                ),
-                modifier = Modifier.heightIn(min = ToyaSize.touchTarget)
-            ) {
-                Text(
-                    text = stringResource(R.string.action_cancel),
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSaveQuickTds(tdsBaku, tdsJadi) },
-                enabled = canSave,
-                shape = RoundedCornerShape(ToyaRadius.pill),
-                modifier = Modifier
-                    .heightIn(min = ToyaSize.touchTarget)
-                    .testTag("btn_save_quick_tds")
-            ) {
-                Text(
-                    text = stringResource(R.string.action_save),
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    )
-}
-
-/**
- * Strip pengingat perawatan mesin RO (dipertahankan untuk kompatibilitas).
- */
-@Composable
-fun DashboardPerawatanReminderStrip(
-    reminders: List<PerawatanEvaluation>,
-    isCompact: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    if (reminders.isEmpty()) return
-
-    val toyaColors = MaterialTheme.toyaColors
-    val overdueCount = reminders.count { it.status == PerawatanStatus.TERLAMBAT }
-    val todayCount = reminders.count { it.status == PerawatanStatus.HARI_INI }
-    val soonCount = reminders.count { it.status == PerawatanStatus.MENDEKATI }
-
-    val isOverdue = overdueCount > 0
-    val accentColor = if (isOverdue) MaterialTheme.colorScheme.error else toyaColors.warning
-    val onAccentColor = if (isOverdue) MaterialTheme.colorScheme.onError else toyaColors.onWarning
-    val badgeBg = if (isOverdue) {
-        MaterialTheme.colorScheme.errorContainer
-    } else {
-        toyaColors.warningContainer
-    }
-    val badgeFg = if (isOverdue) {
-        MaterialTheme.colorScheme.onErrorContainer
-    } else {
-        toyaColors.onWarningContainer
-    }
-
-    val overdueText = if (overdueCount > 0) {
-        stringResource(R.string.dashboard_perawatan_status_overdue, overdueCount)
-    } else null
-    val todayText = if (todayCount > 0) {
-        stringResource(R.string.dashboard_perawatan_status_today, todayCount)
-    } else null
-    val soonText = if (soonCount > 0) {
-        stringResource(R.string.dashboard_perawatan_status_soon, soonCount)
-    } else null
-
-    val statusSummary = listOfNotNull(overdueText, todayText, soonText).joinToString(" • ")
-    val leadItemName = reminders.first().item.nama
-    val subtitleText = stringResource(
-        R.string.dashboard_perawatan_single_line,
-        leadItemName,
-        statusSummary
-    )
-    val cdText = stringResource(R.string.dashboard_perawatan_open_cd)
-    val shape = RoundedCornerShape(ToyaRadius.lg)
-
-    Surface(
-        shape = shape,
-        color = badgeBg,
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
-        shadowElevation = 0.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = ToyaSize.touchTarget)
-            .clip(shape)
-            .pressClickEffect(onClick = onClick)
-            .testTag("card_dashboard_perawatan_reminder")
-            .semantics(mergeDescendants = true) {
-                role = Role.Button
-                contentDescription = cdText
-            }
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = 12.dp,
-                    end = 11.dp,
-                    top = if (isCompact) 9.dp else 10.dp,
-                    bottom = if (isCompact) 9.dp else 10.dp
-                ),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            shape = CircleShape,
+            color = iconContainerColor,
+            border = BorderStroke(1.dp, iconBorderColor.copy(alpha = 0.28f)),
+            shadowElevation = 0.dp,
+            modifier = Modifier.size(iconBoxSize)
         ) {
+            Box(contentAlignment = Alignment.Center) {
+                iconContent()
+            }
+        }
+
+        if (showStatusDot) {
             Box(
-                contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(ToyaRadius.xs))
-                    .background(toyaColors.surfaceContainerLowest)
-            ) {
-                Icon(
-                    imageVector = IconixtoIcons.Linear.Build,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.dashboard_perawatan_title, reminders.size),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = badgeFg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitleText,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Normal,
-                    color = badgeFg.copy(alpha = 0.9f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Surface(
-                shape = RoundedCornerShape(ToyaRadius.xs),
-                color = accentColor
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.dashboard_perawatan_manage),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = onAccentColor,
-                        maxLines = 1
-                    )
-                    Spacer(modifier = Modifier.width(3.dp))
-                    Icon(
-                        imageVector = IconixtoIcons.Linear.ArrowForward,
-                        contentDescription = null,
-                        tint = onAccentColor,
-                        modifier = Modifier.size(11.dp)
-                    )
-                }
-            }
+                    .align(Alignment.TopEnd)
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(statusDotColor)
+                    .border(1.dp, dotRingColor, CircleShape)
+            )
         }
     }
 }

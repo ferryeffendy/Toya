@@ -243,12 +243,16 @@ internal object LaporanTrendAndBreakdownBuilder {
         val activeTx = allTransaksi.filter { !KaryawanScopeHelper.isDeletedTransaksi(it.transaksi) }
         val effectiveLogs = LaporanFinanceCalculator.filterEffectiveKasbonLogs(allTransaksi, allKasbonLogs)
         val today = Instant.ofEpochMilli(nowMillis).atZone(zoneId).toLocalDate()
-        val windowStart = today.minusDays(6)
-        val prevWindowStart = today.minusDays(13)
-        val prevWindowEnd = today.minusDays(7)
+        val chartWindowStart = today.minusDays(6)
 
-        val windowStartMillis = prevWindowStart.atStartOfDay(zoneId).toInstant().toEpochMilli()
-        val windowEndMillis = today.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli() - 1L
+        // Jendela perbandingan tren: 7 hari lengkap (H-7 s.d. Kemarin) vs 7 hari lengkap sebelumnya (H-14 s.d. H-8)
+        val completedCurrStart = today.minusDays(7)
+        val completedCurrEnd = today.minusDays(1)
+        val completedPrevStart = today.minusDays(14)
+        val completedPrevEnd = today.minusDays(8)
+
+        val queryStartMillis = completedPrevStart.atStartOfDay(zoneId).toInstant().toEpochMilli()
+        val queryEndMillis = today.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli() - 1L
 
         val initialCashByTxId = LaporanFinanceCalculator.computeInitialCashByTxId(allTransaksi, effectiveLogs)
 
@@ -264,14 +268,15 @@ internal object LaporanTrendAndBreakdownBuilder {
             dayMap[today.minusDays(offset.toLong())] = DayAccumulator()
         }
 
-        var prev7dKasMasuk = 0.0
+        var completedCurr7dKasMasuk = 0.0
+        var completedPrev7dKasMasuk = 0.0
 
         for (detail in activeTx) {
             val tx = detail.transaksi
-            if (tx.tanggal !in windowStartMillis..windowEndMillis) continue
+            if (tx.tanggal !in queryStartMillis..queryEndMillis) continue
             val txDate = Instant.ofEpochMilli(tx.tanggal).atZone(zoneId).toLocalDate()
             val txCash = initialCashByTxId[tx.id] ?: 0.0
-            if (!txDate.isBefore(windowStart) && !txDate.isAfter(today)) {
+            if (!txDate.isBefore(chartWindowStart) && !txDate.isAfter(today)) {
                 val acc = dayMap[txDate]
                 if (acc != null) {
                     acc.kasMasuk += txCash
@@ -279,19 +284,25 @@ internal object LaporanTrendAndBreakdownBuilder {
                     acc.galon += tx.jumlah.coerceAtLeast(0)
                     acc.orders += 1
                 }
-            } else if (!txDate.isBefore(prevWindowStart) && !txDate.isAfter(prevWindowEnd)) {
-                prev7dKasMasuk += txCash
+            }
+            if (!txDate.isBefore(completedCurrStart) && !txDate.isAfter(completedCurrEnd)) {
+                completedCurr7dKasMasuk += txCash
+            } else if (!txDate.isBefore(completedPrevStart) && !txDate.isAfter(completedPrevEnd)) {
+                completedPrev7dKasMasuk += txCash
             }
         }
 
         for (log in effectiveLogs) {
-            if (log.tanggal !in windowStartMillis..windowEndMillis) continue
+            if (log.tanggal !in queryStartMillis..queryEndMillis) continue
             val logDate = Instant.ofEpochMilli(log.tanggal).atZone(zoneId).toLocalDate()
             val paid = log.jumlah_bayar.coerceAtLeast(0.0)
-            if (!logDate.isBefore(windowStart) && !logDate.isAfter(today)) {
+            if (!logDate.isBefore(chartWindowStart) && !logDate.isAfter(today)) {
                 dayMap[logDate]?.let { it.kasMasuk += paid }
-            } else if (!logDate.isBefore(prevWindowStart) && !logDate.isAfter(prevWindowEnd)) {
-                prev7dKasMasuk += paid
+            }
+            if (!logDate.isBefore(completedCurrStart) && !logDate.isAfter(completedCurrEnd)) {
+                completedCurr7dKasMasuk += paid
+            } else if (!logDate.isBefore(completedPrevStart) && !logDate.isAfter(completedPrevEnd)) {
+                completedPrev7dKasMasuk += paid
             }
         }
 
@@ -310,8 +321,8 @@ internal object LaporanTrendAndBreakdownBuilder {
 
         val total7dCash = points.sumOf { it.kasMasuk }
         val total7dGalon = points.sumOf { it.totalGalon }
-        val deltaPct = if (prev7dKasMasuk >= 1.0) {
-            LaporanFinanceCalculator.calculateGrowthPercent(total7dCash, prev7dKasMasuk)
+        val deltaPct = if (completedPrev7dKasMasuk >= 1.0) {
+            LaporanFinanceCalculator.calculateGrowthPercent(completedCurr7dKasMasuk, completedPrev7dKasMasuk)
         } else {
             null
         }
@@ -320,7 +331,7 @@ internal object LaporanTrendAndBreakdownBuilder {
             points = points,
             totalKasMasuk7d = total7dCash,
             totalGalon7d = total7dGalon,
-            previous7dKasMasuk = prev7dKasMasuk,
+            previous7dKasMasuk = completedPrev7dKasMasuk,
             deltaPercent = deltaPct
         )
     }

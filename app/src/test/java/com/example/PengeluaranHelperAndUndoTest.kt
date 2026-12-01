@@ -91,6 +91,9 @@ class PengeluaranHelperAndUndoTest {
     fun `category normalization and share calculation sort descending and sum to 100 percent`() {
         assertEquals("Listrik & Air", PengeluaranHelper.normalizeCategory("Bahan Baku"))
         assertEquals("Tisu & Segel Galon", PengeluaranHelper.normalizeCategory("Tutup & Tisu Galon"))
+        assertEquals("Tutup Galon", PengeluaranHelper.normalizeCategory("Tutup Galon"))
+        assertEquals("Tutup Galon", PengeluaranHelper.normalizeCategory("tutup"))
+        assertTrue(PengeluaranHelper.CANONICAL_CATEGORIES.contains("Tutup Galon"))
 
         val items = listOf(
             Pengeluaran(id = 1, tanggal = 1000L, nama_item = "Token", kategori = "Listrik & Air", nominal = 100_000.0),
@@ -104,6 +107,15 @@ class PengeluaranHelperAndUndoTest {
         assertEquals(100_000.0, shares[0].totalAmount, 0.01)
         assertEquals(50f, shares[0].percentage, 0.01f)
         assertEquals(100f, shares.sumOf { it.percentage.toDouble() }.toFloat(), 0.01f)
+
+        val sortedHigh = PengeluaranHelper.sortItems(items, com.example.util.ExpenseSortOrder.NOMINAL_TERTINGGI)
+        assertEquals(listOf(1, 3, 2), sortedHigh.map { it.id })
+        val sortedLow = PengeluaranHelper.sortItems(items, com.example.util.ExpenseSortOrder.NOMINAL_TERENDAH)
+        assertEquals(listOf(3, 2, 1), sortedLow.map { it.id })
+
+        val delta = PengeluaranHelper.calculatePeriodComparison(currentTotal = 75_000.0, previousTotal = 100_000.0)
+        assertNotNull(delta)
+        assertEquals(-25.0, delta!!.deltaPercent, 0.01)
     }
 
     @Test

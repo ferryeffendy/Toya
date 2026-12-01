@@ -44,7 +44,7 @@ import com.example.viewmodel.ToyaScreen
 @Immutable
 data class ToyaNavDestination(
     val screen: ToyaScreen,
-    @StringRes val labelRes: Int,
+    @param:StringRes val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 )
@@ -340,6 +340,34 @@ fun ToyaNavDuotoneIcon(
                 drawCircle(tint, radius = hubOuterR, center = Offset(cx, cy), style = stroke)
                 drawCircle(tint, radius = hubCoreR, center = Offset(cx, cy))
             }
+
+            ToyaScreen.HELP_CENTER -> {
+                val r = size.minDimension * 0.38f
+                val c = Offset(w * 0.50f, h * 0.50f)
+                if (selected) drawCircle(fillColor, radius = r, center = c)
+                drawCircle(tint, radius = r, center = c, style = stroke)
+                val qPath = Path().apply {
+                    moveTo(w * 0.41f, h * 0.39f)
+                    cubicTo(w * 0.41f, h * 0.31f, w * 0.59f, h * 0.31f, w * 0.59f, h * 0.41f)
+                    cubicTo(w * 0.59f, h * 0.48f, w * 0.50f, h * 0.50f, w * 0.50f, h * 0.57f)
+                }
+                drawPath(qPath, color = tint, style = stroke)
+                drawCircle(tint, radius = w * 0.045f, center = Offset(w * 0.50f, h * 0.69f))
+            }
+
+            ToyaScreen.SUPER_ADMIN -> {
+                val shield = Path().apply {
+                    moveTo(w * 0.50f, h * 0.14f)
+                    lineTo(w * 0.80f, h * 0.27f)
+                    lineTo(w * 0.80f, h * 0.53f)
+                    cubicTo(w * 0.80f, h * 0.72f, w * 0.66f, h * 0.82f, w * 0.50f, h * 0.88f)
+                    cubicTo(w * 0.34f, h * 0.82f, w * 0.20f, h * 0.72f, w * 0.20f, h * 0.53f)
+                    lineTo(w * 0.20f, h * 0.27f)
+                    close()
+                }
+                drawPath(shield, color = fillColor)
+                drawPath(shield, color = tint, style = stroke)
+            }
         }
     }
 }
@@ -348,55 +376,55 @@ object ToyaNavIcons {
     private val dashboard = ToyaNavDestination(
         screen = ToyaScreen.DASHBOARD,
         labelRes = R.string.nav_rail_dashboard,
-        selectedIcon = IconixtoIcons.Linear.Home,
+        selectedIcon = IconixtoIcons.Bulk.Home,
         unselectedIcon = IconixtoIcons.Linear.Home
     )
     private val transaksi = ToyaNavDestination(
         screen = ToyaScreen.TRANSAKSI,
         labelRes = R.string.nav_rail_transaksi,
-        selectedIcon = IconixtoIcons.Linear.PointOfSale,
+        selectedIcon = IconixtoIcons.Bulk.PointOfSale,
         unselectedIcon = IconixtoIcons.Linear.PointOfSale
     )
     private val pelanggan = ToyaNavDestination(
         screen = ToyaScreen.PELANGGAN,
         labelRes = R.string.nav_rail_pelanggan,
-        selectedIcon = IconixtoIcons.Linear.People,
+        selectedIcon = IconixtoIcons.Bulk.People,
         unselectedIcon = IconixtoIcons.Linear.People
     )
     private val pengeluaran = ToyaNavDestination(
         screen = ToyaScreen.PENGELUARAN,
         labelRes = R.string.nav_rail_pengeluaran,
-        selectedIcon = IconixtoIcons.Linear.AccountBalanceWallet,
+        selectedIcon = IconixtoIcons.Bulk.AccountBalanceWallet,
         unselectedIcon = IconixtoIcons.Linear.AccountBalanceWallet
     )
     private val laporan = ToyaNavDestination(
         screen = ToyaScreen.LAPORAN,
         labelRes = R.string.nav_rail_laporan,
-        selectedIcon = IconixtoIcons.Linear.Assessment,
+        selectedIcon = IconixtoIcons.Bulk.Assessment,
         unselectedIcon = IconixtoIcons.Linear.Assessment
     )
     private val perawatan = ToyaNavDestination(
         screen = ToyaScreen.PERAWATAN,
         labelRes = R.string.nav_bar_perawatan,
-        selectedIcon = IconixtoIcons.Linear.WaterDrop,
+        selectedIcon = IconixtoIcons.Bulk.WaterDrop,
         unselectedIcon = IconixtoIcons.Linear.WaterDrop
     )
     private val produk = ToyaNavDestination(
         screen = ToyaScreen.PRODUK,
         labelRes = R.string.nav_rail_produk,
-        selectedIcon = IconixtoIcons.Linear.Inventory2,
+        selectedIcon = IconixtoIcons.Bulk.Inventory2,
         unselectedIcon = IconixtoIcons.Linear.Inventory2
     )
     private val kurir = ToyaNavDestination(
         screen = ToyaScreen.KURIR,
         labelRes = R.string.nav_rail_kurir,
-        selectedIcon = IconixtoIcons.Linear.LocalShipping,
+        selectedIcon = IconixtoIcons.Bulk.LocalShipping,
         unselectedIcon = IconixtoIcons.Linear.LocalShipping
     )
     private val settings = ToyaNavDestination(
         screen = ToyaScreen.SETTINGS,
         labelRes = R.string.nav_rail_settings,
-        selectedIcon = IconixtoIcons.Linear.Settings,
+        selectedIcon = IconixtoIcons.Bulk.Settings,
         unselectedIcon = IconixtoIcons.Linear.Settings
     )
 

@@ -201,8 +201,16 @@ val RankBronzeContainer = Color(0xFFFFEDD5)
 val OnRankBronze = Color(0xFF7C2D12)
 
 val RankGoldDark = Color(0xFFFBBF24)
+val RankGoldContainerDark = Color(0xFF3A280E)
+val OnRankGoldDark = Color(0xFFFDE68A)
+
 val RankSilverDark = Color(0xFFCBD5E1)
+val RankSilverContainerDark = Color(0xFF1E3248)
+val OnRankSilverDark = Color(0xFFE2E8F0)
+
 val RankBronzeDark = Color(0xFFF59E0B)
+val RankBronzeContainerDark = Color(0xFF3B2110)
+val OnRankBronzeDark = Color(0xFFFED7AA)
 
 // Hero & Accent Tokens (Preserved public symbols)
 val HeroGradientStart = Color(0xFF1668C4)

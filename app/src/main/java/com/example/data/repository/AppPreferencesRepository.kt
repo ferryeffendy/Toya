@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -47,14 +49,17 @@ enum class ToyaThemeMode {
 }
 
 /**
- * Ringkasan preferensi perangkat lokal untuk printer thermal Bluetooth dan tampilan tema.
+ * Ringkasan preferensi perangkat lokal untuk printer thermal Bluetooth, tampilan tema,
+ * serta progres panduan & tur pengguna baru.
  */
 @Immutable
 data class AppPreferencesState(
     val printerAddress: String? = null,
     val printerName: String? = null,
     val paperWidth: ReceiptPaperWidth = ReceiptPaperWidth.PAPER_58MM,
-    val themeMode: ToyaThemeMode = ToyaThemeMode.LIGHT
+    val themeMode: ToyaThemeMode = ToyaThemeMode.LIGHT,
+    val hasCompletedFirstRunTour: Boolean = false,
+    val completedHelpSteps: Set<String> = emptySet()
 ) {
     fun hasCustomPrinter(): Boolean = !printerAddress.isNullOrBlank()
 
@@ -65,7 +70,7 @@ data class AppPreferencesState(
 
 /**
  * Repository penyimpanan preferensi perangkat lokal berbasis Jetpack Preferences DataStore
- * untuk konfigurasi printer thermal Bluetooth dan mode tema aplikasi.
+ * untuk konfigurasi printer thermal Bluetooth, mode tema aplikasi, dan progres panduan pemula.
  */
 class AppPreferencesRepository(
     private val dataStore: DataStore<Preferences>
@@ -85,7 +90,9 @@ class AppPreferencesRepository(
                 printerAddress = prefs[KEY_PRINTER_ADDRESS]?.takeIf { it.isNotBlank() },
                 printerName = prefs[KEY_PRINTER_NAME]?.takeIf { it.isNotBlank() },
                 paperWidth = ReceiptPaperWidth.fromStorage(prefs[KEY_PAPER_WIDTH]),
-                themeMode = ToyaThemeMode.fromStorage(prefs[KEY_THEME_MODE])
+                themeMode = ToyaThemeMode.fromStorage(prefs[KEY_THEME_MODE]),
+                hasCompletedFirstRunTour = prefs[KEY_FIRST_RUN_TOUR_DONE] ?: false,
+                completedHelpSteps = prefs[KEY_HELP_COMPLETED_STEPS] ?: emptySet()
             )
         }
 
@@ -115,10 +122,41 @@ class AppPreferencesRepository(
         }
     }
 
+    suspend fun setFirstRunTourCompleted(completed: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_FIRST_RUN_TOUR_DONE] = completed
+        }
+    }
+
+    suspend fun toggleHelpChecklistStep(stepId: String) {
+        val clean = stepId.trim()
+        if (clean.isBlank()) return
+        dataStore.edit { prefs ->
+            val current = prefs[KEY_HELP_COMPLETED_STEPS].orEmpty().toMutableSet()
+            if (!current.add(clean)) {
+                current.remove(clean)
+            }
+            prefs[KEY_HELP_COMPLETED_STEPS] = current
+        }
+    }
+
+    suspend fun markHelpChecklistStepDone(stepId: String) {
+        val clean = stepId.trim()
+        if (clean.isBlank()) return
+        dataStore.edit { prefs ->
+            val current = prefs[KEY_HELP_COMPLETED_STEPS].orEmpty().toMutableSet()
+            if (current.add(clean)) {
+                prefs[KEY_HELP_COMPLETED_STEPS] = current
+            }
+        }
+    }
+
     companion object {
         private val KEY_PRINTER_ADDRESS = stringPreferencesKey("printer_address")
         private val KEY_PRINTER_NAME = stringPreferencesKey("printer_name")
         private val KEY_PAPER_WIDTH = stringPreferencesKey("paper_width")
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
+        private val KEY_FIRST_RUN_TOUR_DONE = booleanPreferencesKey("first_run_tour_done")
+        private val KEY_HELP_COMPLETED_STEPS = stringSetPreferencesKey("help_completed_steps")
     }
 }

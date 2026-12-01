@@ -59,7 +59,9 @@ enum class ToyaScreen(val ownerOnly: Boolean = false) {
     PENGELUARAN(ownerOnly = true),
     LAPORAN(ownerOnly = true),
     SETTINGS(ownerOnly = true),
-    PERAWATAN(ownerOnly = true)
+    PERAWATAN(ownerOnly = true),
+    HELP_CENTER(ownerOnly = false),
+    SUPER_ADMIN(ownerOnly = true)
 }
 
 @Immutable
@@ -276,6 +278,17 @@ class ToyaSharedDependencies(val application: Application) {
     private val _previousScreen = MutableStateFlow<ToyaScreen?>(null)
 
     fun navigateTo(screen: ToyaScreen) {
+        if (screen == ToyaScreen.SUPER_ADMIN) {
+            val firebaseUser = try {
+                Firebase.auth.currentUser
+            } catch (_: Exception) {
+                null
+            }
+            if (isOfflineLocalSession.value || !com.example.util.SuperAdminConfig.isSuperAdminUser(firebaseUser)) {
+                showSnackbar(appString(R.string.super_admin_access_denied))
+                return
+            }
+        }
         if (screen.ownerOnly && isUserKaryawan()) {
             val msgRes = when (screen) {
                 ToyaScreen.PERAWATAN -> R.string.msg_owner_only_perawatan
@@ -291,9 +304,10 @@ class ToyaSharedDependencies(val application: Application) {
         if (current != screen) {
             _previousScreen.value = when (screen) {
                 ToyaScreen.DASHBOARD -> null
-                ToyaScreen.PRODUK, ToyaScreen.KURIR, ToyaScreen.PERAWATAN -> {
+                ToyaScreen.PRODUK, ToyaScreen.KURIR, ToyaScreen.PERAWATAN, ToyaScreen.SUPER_ADMIN -> {
                     if (current == ToyaScreen.SETTINGS) ToyaScreen.SETTINGS else null
                 }
+                ToyaScreen.HELP_CENTER -> current.takeIf { it != ToyaScreen.DASHBOARD && it != ToyaScreen.HELP_CENTER }
                 else -> null
             }
             _currentScreen.value = screen
@@ -304,8 +318,11 @@ class ToyaSharedDependencies(val application: Application) {
         val current = _currentScreen.value
         if (current == ToyaScreen.DASHBOARD) return
         val target = when (current) {
-            ToyaScreen.PRODUK, ToyaScreen.KURIR, ToyaScreen.PERAWATAN -> {
+            ToyaScreen.PRODUK, ToyaScreen.KURIR, ToyaScreen.PERAWATAN, ToyaScreen.SUPER_ADMIN -> {
                 if (_previousScreen.value == ToyaScreen.SETTINGS) ToyaScreen.SETTINGS else ToyaScreen.DASHBOARD
+            }
+            ToyaScreen.HELP_CENTER -> {
+                _previousScreen.value?.takeIf { it != ToyaScreen.HELP_CENTER } ?: ToyaScreen.DASHBOARD
             }
             else -> ToyaScreen.DASHBOARD
         }

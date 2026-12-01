@@ -21,16 +21,16 @@ interface TransaksiDao {
     @Query("SELECT * FROM transaksi ORDER BY tanggal DESC")
     fun getTransaksiPaged(): PagingSource<Int, Transaksi>
 
-    @Query("SELECT * FROM transaksi WHERE isDeleted = 0 AND LOWER(status) != 'dihapus' ORDER BY tanggal DESC")
+    @Query("SELECT * FROM transaksi WHERE isDeleted = 0 AND status NOT IN ('Dihapus', 'dihapus', 'DIHAPUS') ORDER BY tanggal DESC")
     fun getActiveTransaksiPaged(): PagingSource<Int, Transaksi>
 
-    @Query("SELECT * FROM transaksi WHERE isDeleted = 0 AND LOWER(status) != 'dihapus' AND id_kurir = :kurirId ORDER BY tanggal DESC")
+    @Query("SELECT * FROM transaksi WHERE isDeleted = 0 AND status NOT IN ('Dihapus', 'dihapus', 'DIHAPUS') AND id_kurir = :kurirId ORDER BY tanggal DESC")
     fun getActiveTransaksiByKurirPaged(kurirId: Int): PagingSource<Int, Transaksi>
 
-    @Query("SELECT COUNT(*) FROM transaksi WHERE isDeleted = 0 AND LOWER(status) != 'dihapus'")
+    @Query("SELECT COUNT(*) FROM transaksi WHERE isDeleted = 0 AND status NOT IN ('Dihapus', 'dihapus', 'DIHAPUS')")
     fun observeActiveCount(): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM transaksi WHERE isDeleted = 0 AND LOWER(status) != 'dihapus' AND id_kurir = :kurirId")
+    @Query("SELECT COUNT(*) FROM transaksi WHERE isDeleted = 0 AND status NOT IN ('Dihapus', 'dihapus', 'DIHAPUS') AND id_kurir = :kurirId")
     fun observeActiveCountByKurir(kurirId: Int): Flow<Int>
 
     @Transaction
@@ -38,10 +38,10 @@ interface TransaksiDao {
         """
         SELECT * FROM transaksi
         WHERE tanggal >= :lookbackStart
-           OR LOWER(status) = 'kasbon'
+           OR status IN ('Kasbon', 'kasbon', 'KASBON')
            OR (tanggalBayar IS NOT NULL AND tanggalBayar >= :lookbackStart)
            OR (
-               (isDeleted = 1 OR LOWER(status) = 'dihapus')
+               (isDeleted = 1 OR status IN ('Dihapus', 'dihapus', 'DIHAPUS'))
                AND id_pelanggan IN (SELECT DISTINCT id_pelanggan FROM kasbon_log WHERE tanggal >= :lookbackStart)
            )
         ORDER BY tanggal DESC
@@ -54,7 +54,7 @@ interface TransaksiDao {
     fun getByDateRangeWithDetail(startTime: Long, endTime: Long): Flow<List<TransaksiDetail>>
 
     @Transaction
-    @Query("SELECT * FROM transaksi WHERE LOWER(status) = 'kasbon' ORDER BY tanggal DESC")
+    @Query("SELECT * FROM transaksi WHERE status IN ('Kasbon', 'kasbon', 'KASBON') ORDER BY tanggal DESC")
     fun getAllKasbonWithDetail(): Flow<List<TransaksiDetail>>
 
     @Transaction
@@ -71,13 +71,13 @@ interface TransaksiDao {
     @Query("SELECT * FROM transaksi WHERE id = :id LIMIT 1")
     suspend fun getDetailById(id: Int): TransaksiDetail?
 
-    @Query("SELECT * FROM transaksi WHERE id_pelanggan = :pelangganId AND LOWER(status) = 'kasbon' AND isDeleted = 0 ORDER BY tanggal ASC, id ASC")
+    @Query("SELECT * FROM transaksi WHERE id_pelanggan = :pelangganId AND status IN ('Kasbon', 'kasbon', 'KASBON') AND isDeleted = 0 ORDER BY tanggal ASC, id ASC")
     suspend fun getUnpaidByPelanggan(pelangganId: Int): List<Transaksi>
 
     @Query("SELECT * FROM transaksi WHERE id_pelanggan = :pelangganId ORDER BY tanggal ASC, id ASC")
     suspend fun getByPelangganOnce(pelangganId: Int): List<Transaksi>
 
-    @Query("SELECT * FROM transaksi WHERE LOWER(status) = 'kasbon' AND isDeleted = 0 ORDER BY tanggal ASC, id ASC")
+    @Query("SELECT * FROM transaksi WHERE status IN ('Kasbon', 'kasbon', 'KASBON') AND isDeleted = 0 ORDER BY tanggal ASC, id ASC")
     suspend fun getAllUnpaidOnce(): List<Transaksi>
 
     @Query("SELECT * FROM transaksi ORDER BY tanggal DESC")
@@ -113,19 +113,19 @@ interface TransaksiDao {
     @Query("UPDATE transaksi SET id_kurir = NULL, updatedAt = :updatedAt WHERE id_kurir = :kurirId")
     suspend fun clearKurirFromTransaksi(kurirId: Int, updatedAt: Long = System.currentTimeMillis())
 
-    @Query("SELECT tanggal, SUM(total_harga) as total FROM transaksi WHERE tanggal >= :startTime AND LOWER(status) != 'dihapus' AND isDeleted = 0 GROUP BY tanggal ORDER BY tanggal ASC")
+    @Query("SELECT tanggal, SUM(total_harga) as total FROM transaksi WHERE tanggal >= :startTime AND status NOT IN ('Dihapus', 'dihapus', 'DIHAPUS') AND isDeleted = 0 GROUP BY tanggal ORDER BY tanggal ASC")
     fun getDailyRevenueLast30Days(startTime: Long): Flow<List<DailyRevenue>>
 
     @Query(
         """
         SELECT COALESCE(SUM(
             CASE 
-                WHEN LOWER(status) = 'lunas' THEN total_harga 
+                WHEN status IN ('Lunas', 'lunas', 'LUNAS') THEN total_harga 
                 ELSE CAST(uangMuka AS REAL) 
             END
         ), 0.0)
         FROM transaksi
-        WHERE tanggal >= :startTime AND tanggal <= :endTime AND LOWER(status) != 'dihapus' AND isDeleted = 0
+        WHERE tanggal >= :startTime AND tanggal <= :endTime AND status NOT IN ('Dihapus', 'dihapus', 'DIHAPUS') AND isDeleted = 0
         """
     )
     fun getTotalPendapatanByDateRange(startTime: Long, endTime: Long): Flow<Double>

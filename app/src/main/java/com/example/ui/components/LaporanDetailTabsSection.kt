@@ -94,19 +94,19 @@ fun LazyGridScope.laporanDetailTabsSection(
                     label = txTabLabel,
                     testTag = "tab_laporan_transaksi",
                     icon = IconixtoIcons.Linear.ReceiptLong,
-                    selectedIcon = IconixtoIcons.Linear.ReceiptLong
+                    selectedIcon = IconixtoIcons.Bulk.ReceiptLong
                 ),
                 ToyaTabPillItem(
                     label = pelunasanTabLabel,
                     testTag = "tab_laporan_pelunasan",
                     icon = IconixtoIcons.Linear.Payments,
-                    selectedIcon = IconixtoIcons.Linear.Payments
+                    selectedIcon = IconixtoIcons.Bulk.Payments
                 ),
                 ToyaTabPillItem(
                     label = expenseTabLabel,
                     testTag = "tab_laporan_pengeluaran",
                     icon = IconixtoIcons.Linear.AccountBalanceWallet,
-                    selectedIcon = IconixtoIcons.Linear.AccountBalanceWallet
+                    selectedIcon = IconixtoIcons.Bulk.AccountBalanceWallet
                 )
             )
         }
@@ -455,9 +455,12 @@ private fun LaporanDetailSubtotalBanner(
 ) {
     val toyaColors = MaterialTheme.toyaColors
     Surface(
-        shape = RoundedCornerShape(ToyaRadius.DEFAULT),
-        color = toyaColors.surfaceContainerLowest,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(ToyaRadius.lg),
+        color = toyaColors.pastelBlueCard,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+        ),
         shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
@@ -482,8 +485,8 @@ private fun LaporanDetailSubtotalBanner(
                     fontFamily = ToyaNumericFontFamily,
                     fontFeatureSettings = "tnum"
                 ),
-                fontWeight = FontWeight.SemiBold,
-                color = toyaColors.onPastelCard,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)

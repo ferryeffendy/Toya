@@ -41,6 +41,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -55,6 +58,7 @@ import com.example.ui.icons.IconixtoIcons
 import com.example.ui.theme.ToyaFieldDefaults
 import com.example.ui.theme.ToyaRadius
 import com.example.ui.theme.ToyaSize
+import com.example.ui.theme.pressClickEffect
 import com.example.ui.theme.toyaColors
 import com.example.util.ToyaReceiptHelper
 
@@ -437,14 +441,18 @@ fun DashboardDepotReminderCard(
     val toyaColors = MaterialTheme.toyaColors
     val shape = RoundedCornerShape(ToyaRadius.card)
     Surface(
-        onClick = onSetupClick,
         shape = shape,
         color = toyaColors.sheetSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
         shadowElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = ToyaSize.touchTarget)
             .clip(shape)
+            .pressClickEffect(onClick = onSetupClick)
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+            }
             .testTag("card_dashboard_depot_reminder")
     ) {
         Row(

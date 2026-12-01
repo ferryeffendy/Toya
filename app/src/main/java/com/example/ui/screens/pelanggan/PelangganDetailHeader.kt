@@ -47,17 +47,18 @@ import com.example.ui.components.ToyaAdaptiveCurrencyText
 import com.example.ui.components.ToyaAdaptiveTabPillRow
 import com.example.ui.components.ToyaTabPillItem
 import com.example.ui.components.ToyaTopBarIconButton
+import com.example.ui.components.pureAzureHeroWaves
 import com.example.ui.icons.AddShoppingCart
 import com.example.ui.icons.ArrowBack
 import com.example.ui.icons.ArrowForward
 import com.example.ui.icons.Close
 import com.example.ui.icons.Edit
 import com.example.ui.icons.IconixtoIcons
-import com.example.ui.icons.LocalShipping
 import com.example.ui.icons.Payments
 import com.example.ui.icons.People
 import com.example.ui.icons.ReceiptLong
 import com.example.ui.theme.ToyaBreakpoint
+import com.example.ui.theme.ToyaCardDefaults
 import com.example.ui.theme.ToyaIconSize
 import com.example.ui.theme.ToyaNumericFontFamily
 import com.example.ui.theme.ToyaRadius
@@ -166,11 +167,16 @@ fun PelangganDetailProfileHeader(
                 .padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            val initials = remember(pelanggan.nama) { customerInitials(pelanggan.nama) }
+            val heroAccent = if (hasDebt) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             Surface(
-                shape = RoundedCornerShape(ToyaRadius.bentoCard),
-                color = toyaColors.surfaceContainerLowest,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 0.dp,
+                shape = RoundedCornerShape(ToyaCardDefaults.cornerRadius),
+                color = toyaColors.heroCardSurface,
+                border = BorderStroke(
+                    ToyaCardDefaults.borderWidth,
+                    heroAccent.copy(alpha = 0.2f)
+                ),
+                shadowElevation = ToyaCardDefaults.heroElevation,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = ToyaSpacing.pageHorizontal)
@@ -178,6 +184,7 @@ fun PelangganDetailProfileHeader(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .pureAzureHeroWaves(heroAccent)
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -188,15 +195,16 @@ fun PelangganDetailProfileHeader(
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = toyaColors.pastelBlueCard,
-                            modifier = Modifier.size(38.dp)
+                            color = if (hasDebt) MaterialTheme.colorScheme.errorContainer else toyaColors.pastelBlueCard,
+                            border = BorderStroke(1.25.dp, heroAccent.copy(alpha = 0.28f)),
+                            modifier = Modifier.size(40.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = IconixtoIcons.Linear.LocalShipping,
-                                    contentDescription = null,
-                                    tint = toyaColors.onPastelCard,
-                                    modifier = Modifier.size(ToyaIconSize.md)
+                                Text(
+                                    text = initials,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (hasDebt) MaterialTheme.colorScheme.onErrorContainer else toyaColors.onPastelCard
                                 )
                             }
                         }

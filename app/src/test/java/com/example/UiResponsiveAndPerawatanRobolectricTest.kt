@@ -482,23 +482,112 @@ class UiResponsiveAndPerawatanRobolectricTest {
             .also { it.assertWithinViewport("dashboard_summary_today_card", maxWidthDp = 840.dp) }
             .getBoundsInRoot()
 
-        val rightKasirBounds = composeTestRule.onNodeWithTag("dashboard_bento_kasir_card")
+        val rightTdsBounds = composeTestRule.onNodeWithTag("dashboard_bento_tds_meter_bar")
             .assertIsDisplayed()
-            .also { it.assertWithinViewport("dashboard_bento_kasir_card", maxWidthDp = 840.dp) }
+            .also { it.assertWithinViewport("dashboard_bento_tds_meter_bar", maxWidthDp = 840.dp) }
             .getBoundsInRoot()
 
         assertTrue(
-            "Expected left hero column (${leftHeroBounds.right}) to sit strictly left of right kasir column (${rightKasirBounds.left})",
-            leftHeroBounds.right <= rightKasirBounds.left
+            "Expected left hero column (${leftHeroBounds.right}) to sit strictly left of right TDS column (${rightTdsBounds.left})",
+            leftHeroBounds.right <= rightTdsBounds.left
         )
 
-        composeTestRule.onNodeWithTag("btn_pos_catat_nota_baru")
+        composeTestRule.onNodeWithTag("dashboard_hero_7d_momentum_tray", useUnmergedTree = true)
             .assertIsDisplayed()
-            .assertWithinViewport("btn_pos_catat_nota_baru", maxWidthDp = 840.dp, minHeightDp = 48.dp)
+            .assertWithinViewport("dashboard_hero_7d_momentum_tray", maxWidthDp = 840.dp)
+
+        composeTestRule.onNodeWithTag("dashboard_bento_kasir_card").assertDoesNotExist()
 
         composeTestRule.onNodeWithTag("dashboard_bento_ops_section")
             .assertIsDisplayed()
             .assertWithinViewport("dashboard_bento_ops_section", maxWidthDp = 840.dp)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w411dp-h915dp")
+    fun `dashboardScreen in darkTheme renders 7d momentum tray inside hero card and all bento sections within viewport`() {
+        val now = System.currentTimeMillis()
+        val viewModel = ToyaViewModel(app)
+        val transaksiViewModel = TransaksiViewModel(app, viewModel.sharedDeps)
+        val pelangganViewModel = PelangganViewModel(app, viewModel.sharedDeps)
+        val laporanViewModel = LaporanViewModel(app, viewModel.sharedDeps)
+        val perawatanViewModel = PerawatanViewModel(app, viewModel.sharedDeps)
+
+        val pelanggan = Pelanggan(
+            id = 501,
+            nama = "Depot Mitra Jaya",
+            alamat = "Jl. Tirta No. 8",
+            no_hp = "081233334444",
+            sisa_kasbon = 0.0,
+            syncId = "pel_dark_501"
+        )
+        val produk = Produk(
+            id = 1,
+            nama_produk = "Air RO 19L",
+            harga = 8_000.0,
+            syncId = "prod_dark_1"
+        )
+        val txList = listOf(
+            TransaksiDetail(
+                transaksi = Transaksi(
+                    id = 502,
+                    tanggal = now,
+                    id_pelanggan = pelanggan.id,
+                    id_kurir = null,
+                    id_produk = produk.id,
+                    jumlah = 4,
+                    harga_satuan = 8_000.0,
+                    total_harga = 32_000.0,
+                    total_komisi = 0.0,
+                    metode_bayar = "Cash",
+                    status = "Lunas",
+                    syncId = "tx_dark_502"
+                ),
+                pelanggan = pelanggan,
+                kurir = null,
+                produk = produk
+            )
+        )
+
+        composeTestRule.setContent {
+            ToyaTheme(darkTheme = true) {
+                DashboardScreen(
+                    viewModel = viewModel,
+                    transaksiViewModel = transaksiViewModel,
+                    pelangganViewModel = pelangganViewModel,
+                    laporanViewModel = laporanViewModel,
+                    perawatanViewModel = perawatanViewModel,
+                    transaksiList = txList,
+                    pelangganList = listOf(pelanggan),
+                    pengeluaranList = emptyList(),
+                    isOfflineMode = true,
+                    isKaryawan = false
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("dashboard_wave_header")
+            .assertIsDisplayed()
+            .assertWithinViewport("dashboard_wave_header", maxWidthDp = 411.dp)
+
+        composeTestRule.onNodeWithTag("dashboard_summary_today_card")
+            .assertIsDisplayed()
+            .assertWithinViewport("dashboard_summary_today_card", maxWidthDp = 411.dp)
+
+        composeTestRule.onNodeWithTag("dashboard_hero_7d_momentum_tray", useUnmergedTree = true)
+            .assertIsDisplayed()
+            .assertWithinViewport("dashboard_hero_7d_momentum_tray", maxWidthDp = 411.dp)
+
+        composeTestRule.onNodeWithTag("dashboard_bento_kasir_card").assertDoesNotExist()
+
+        composeTestRule.onNodeWithTag("dashboard_bento_tds_meter_bar")
+            .assertIsDisplayed()
+            .assertWithinViewport("dashboard_bento_tds_meter_bar", maxWidthDp = 411.dp)
+
+        composeTestRule.onNodeWithTag("dashboard_bento_ops_section")
+            .assertIsDisplayed()
+            .assertWithinViewport("dashboard_bento_ops_section", maxWidthDp = 411.dp)
     }
 
     @Test
